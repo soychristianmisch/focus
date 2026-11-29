@@ -3226,12 +3226,13 @@ function syncPlanDays(){
     const plan=computePlan();let ch=false;
     for(const t of s.tasks){
       if(t.done||isRecur(t)||t.nuevo)continue;
+      if(t.hoyMark&&isManual(objective(t.objective))){delete t.hoyMark;ch=true;}
       if(t.imp){const td=day();if(!t.days.includes(td)){t.days=[...t.days.filter(d=>d>td),td].sort();delete t.autoDays;delete t.plan;ch=true;}continue;}
       if(!(isAuto(t)||!t.days.length||pushable(t)))continue;
       const a=plan.get(t.objective||'')?.asg?.get(t.id),days=a?[...a.keys()].sort():[],pl={};
       for(const d of days)pl[d]=Math.round(a.get(d)*100)/100;
       if(JSON.stringify(days)===JSON.stringify(t.days)&&JSON.stringify(pl)===JSON.stringify(t.plan||{})&&(!days.length||isAuto(t)))continue;
-      if(pushable(t)&&t.days.includes(day())&&!days.includes(day()))t.hoyMark=day();else if(days.includes(day()))delete t.hoyMark;
+      if(pushable(t)&&t.days.includes(day())&&!days.includes(day())&&!laterBlock(objective(t.objective))&&!isManual(objective(t.objective)))t.hoyMark=day();else delete t.hoyMark;
       t.days=days;if(days.length){t.autoDays=[...days];t.plan=pl;}else{delete t.autoDays;delete t.plan;}ch=true;
     }
     if(ch)save();
@@ -3267,7 +3268,7 @@ const onDay=(t,d)=>t.days.includes(d);
 const isAuto=t=>!!t.autoDays&&JSON.stringify(t.days)===JSON.stringify(t.autoDays);
 const dayMin=(t,d)=>{const ml=minutesLeft(t);if(isAuto(t)&&t.plan&&t.plan[d]!=null)return Math.min(t.plan[d],ml);const fd=t.days.filter(x=>x>=day());return fd.includes(d)?ml/Math.max(1,fd.length):ml;};
 const secTimeDay=(allL,list,d)=>{const tot=sumMin(allL,minutesLeft);if(tot<1)return '';const dm=list.reduce((a,t)=>a+dayMin(t,d),0);return hrs(tot)+(dm>=1&&dm<tot-1?' <span class="smd">('+hrs(dm)+')</span>':'');};
-const isPushed=t=>!!t&&!t.done&&t.hoyMark===day()&&!t.days.includes(day()); /* marcada para hoy, pero ya no cabe: pasa a mañana */
+const isPushed=t=>!!t&&!t.done&&t.hoyMark===day()&&!t.days.includes(day())&&!isManual(objective(t.objective)); /* marcada para hoy, pero ya no cabe: pasa a mañana */
 const queue=d=>{
   const ids=s.order[d]??[];
   const rank=t=>ids.includes(t.id)?ids.indexOf(t.id):ids.length;
@@ -4176,7 +4177,12 @@ function freezePast(){
 }
 /* reparto por bandas: cada banda tiene sus horas al día; las secciones se colocan en sucesión y lo que no cabe pasa al día siguiente */
 /* lo marcado para hoy (o atrasado) sin importancia ni en curso se puede empujar a mañana si ya no cabe; lo de días futuros no se toca */
-const pushable=t=>!t.imp&&!!t.objective&&!t.done&&t.days.length>0&&t.days.every(d=>d<=day())&&s.running?.id!==t.id&&s.pauseId!==t.id;
+const laterBlock=o=>!!(o&&((o.startOn&&o.startOn>day())||(o.unit&&s.objectives.some(x=>x.unit===o.unit&&x.startOn&&x.startOn>day())))); /* objetivo/bloque movido a un día posterior */
+const pushable=t=>{
+  if(t.imp||!t.objective||t.done||!t.days.length||s.running?.id===t.id||s.pauseId===t.id)return false;
+  if(t.days.every(d=>d<=day()))return true;
+  return t.days.some(d=>d<=day())&&laterBlock(objective(t.objective)); /* lo suyo ya no empieza hoy: se replanifica desde su nuevo día */
+};
 function computePlan(){
   const today=day(),from0=s.planStart&&s.planStart>today?s.planStart:today,res=new Map(),used=new Map(),usedT=usedOn(today);
   const base=(b,d)=>d===today?usedT*(bandCap(b,d)/(bandSum(d)||1)):0;
@@ -6008,6 +6014,7 @@ function flipTl(fn){
     return el.className.split(' ')[0]+'|'+g+'|'+sec+'|'+idx;};
   const snap=new Map();document.querySelectorAll(sel).forEach(el=>snap.set(keyOf(el),el.getBoundingClientRect()));
   fn();
+  try{_plan=null;syncPlanDays();}catch{}
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   document.querySelectorAll(sel).forEach(el=>{const o=snap.get(keyOf(el));if(!o)return;const r=el.getBoundingClientRect(),dx=o.left-r.left,dy=o.top-r.top;
     if(Math.abs(dx)>1||Math.abs(dy)>1)el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'});});
