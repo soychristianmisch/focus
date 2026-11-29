@@ -2968,6 +2968,9 @@ html body.paused .flcard.paused{background:transparent!important}
 .tb-reset.band{width:20px;height:20px;margin-left:8px}
 :root[data-theme=dark] .tb-reset{background:#6f6f69!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tb-reset{background:#6f6f69!important}}
+.tl-pbox.drop-before,.tl-pbox.drop-after{background:none!important;box-shadow:none!important}
+.tl-pbox.drop-before:before,.tl-pbox.drop-after:after{display:block!important;content:"";position:absolute;left:0;right:0;height:3px;background:var(--accent);border-radius:2px;z-index:30;pointer-events:none}
+.tl-pbox.drop-before:before{top:-6px}.tl-pbox.drop-after:after{bottom:-6px}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -6021,18 +6024,16 @@ function dropInfo(e){
   if(k==='tlmove'){
     const tl=document.getElementById('tl');
     if(tl&&drag.st){const px=+tl.dataset.px,n=Math.round((e.clientX-drag.x0)/px),d=shift(drag.st,n);
-      if(n===0){
-        if(drag.mk==='obj'){const so=objective(drag.id),g=el.closest('.tl-group[data-obj]');
-          if(so&&g&&g.dataset.obj!==drag.id){const ro=objective(g.dataset.obj);if(ro&&ro.project===so.project){const a=half(g);return {type:'tlobj',el:g,after:a,cls:a?'drop-after':'drop-before'};}}
-          return null;}
-        if(drag.mk==='proj'){const dp=project(drag.id);if(!dp)return null;
-          const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
+      /* si el puntero está sobre un hermano: línea azul arriba o abajo = colocarlo antes o después de él (con el día donde lo sueltes) */
+      let tg=null;
+      if(drag.mk==='obj'){const so=objective(drag.id),g=el.closest('.tl-group[data-obj]');
+        if(so&&g&&g.dataset.obj!==drag.id){const ro=objective(g.dataset.obj);if(ro&&ro.project===so.project)tg={el:g,id:ro.id,after:half(g)};}}
+      else if(drag.mk==='proj'){const dp=project(drag.id);
+        if(dp){const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
           let nb=el.closest('.tl-pbox[data-proj]');
-          while(nb){const q=project(nb.dataset.proj);if(nb.dataset.proj===drag.id)return null;if(q&&par(q)===par(dp)&&(par(q)||q.area===dp.area)&&!isDesc(q.id,dp.id))break;nb=nb.parentElement?.closest('.tl-pbox[data-proj]');}
-          if(!nb)return null;
-          const a=s.projects.indexOf(dp)<s.projects.indexOf(project(nb.dataset.proj));
-          return {type:'pproj',el:nb,after:a,cls:a?'drop-after':'drop-before'};}
-      }
+          while(nb){const q=project(nb.dataset.proj);if(nb.dataset.proj===drag.id){nb=null;break;}if(q&&par(q)===par(dp)&&(par(q)||q.area===dp.area)&&!isDesc(q.id,dp.id))break;nb=nb.parentElement?.closest('.tl-pbox[data-proj]');}
+          if(nb)tg={el:nb,id:nb.dataset.proj,after:half(nb)};}}
+      if(tg)return {type:'tlshift',el:tg.el,date:d,n,ref:{id:tg.id,after:tg.after},cls:tg.after?'drop-after':'drop-before',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};
       return {type:'tlshift',el:tl,date:d,n,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};}
     return null;
   }
@@ -6200,13 +6201,16 @@ document.addEventListener('drop',e=>{
   if(i.type==='tobj'){const o=objective(dr.id),ref=objective(i.el.dataset.obj);if(o&&ref){if(focusOn())o.status=ref.status;mv(s.objectives,o,ref,i.after);save();}return;}
   if(i.type==='tldate'){const o=objective(dr.id);if(o){setObjStart(o.id,i.date);if(!s.tasks.some(t=>t.objective===o.id&&!t.done))noticeModal('«'+o.name+'» no aparece en la planificación','Te falta añadir una tarea pendiente a este objetivo. Sin tareas no hay tiempo que colocar en la línea de tiempo.');}return;}
   if(i.type==='tlshift'){
-    const n=i.n;if(!n)return;const f0=s.planStart&&s.planStart>day()?s.planStart:day();
+    const n=i.n;if(!n&&!i.ref)return;const f0=s.planStart&&s.planStart>day()?s.planStart:day();
     const mem=(dr.mem||'').split(',').map(m=>m.split('@')).filter(([id,st0])=>objective(id)&&st0);
-    flipTl(()=>{pinUnits(mem.map(([id,st0])=>[id,shift(st0,n)]));
-      const ids=mem.map(m=>m[0]);if(n>0)unpinUnit(ids);
-      if(dr.mk==='obj'||dr.mk==='proj'){settleOrder(dr.mk,dr.id);
+    flipTl(()=>{const ids=mem.map(m=>m[0]);
+      if(n){pinUnits(mem.map(([id,st0])=>[id,shift(st0,n)]));if(n>0)unpinUnit(ids);}
+      if(i.ref){/* colocación explícita: antes o después del hermano señalado */
+        if(dr.mk==='obj'){const me=objective(dr.id),ref=objective(i.ref.id);if(me&&ref)mv(s.objectives,me,ref,i.ref.after);}
+        else{const me=project(dr.id),ref=project(i.ref.id);if(me&&ref)moveProjUnit(me,ref,i.ref.after);}
+      }else if(dr.mk==='obj'||dr.mk==='proj'){settleOrder(dr.mk,dr.id);
         if(dr.mk==='obj'){const oo=objective(dr.id);if(oo&&s.objectives.filter(x=>x.project===oo.project&&!objHidden(x)).length<=1&&project(oo.project))settleOrder('proj',oo.project);}}
-      dropNatural(ids.map(objective).filter(Boolean));save();});return;
+      if(n)dropNatural(ids.map(objective).filter(Boolean));save();});return;
   }
   if(i.type==='tlproj'){const dp=project(dr.id);if(dp){const f0=s.planStart&&s.planStart>day()?s.planStart:day(),ids=new Set(descIds(dp.id)),plan0=computePlan();
       let anc=dp,n=0;while(anc&&n++<12){const k=s.hideP.indexOf(anc.id);if(k>=0)s.hideP.splice(k,1);anc=anc.parent&&anc.parent!==anc.id?project(anc.parent):null;}
