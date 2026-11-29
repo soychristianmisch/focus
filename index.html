@@ -3214,7 +3214,8 @@ function syncPlanDays(){
     const plan=computePlan();let ch=false;
     for(const t of s.tasks){
       if(t.done||isRecur(t)||t.nuevo)continue;
-      if(!(isAuto(t)||!t.days.length))continue;
+      if(t.imp){const td=day();if(!t.days.includes(td)){t.days=[...t.days.filter(d=>d>td),td].sort();delete t.autoDays;delete t.plan;ch=true;}continue;}
+      if(!(isAuto(t)||!t.days.length||pushable(t)))continue;
       const a=plan.get(t.objective||'')?.asg?.get(t.id),days=a?[...a.keys()].sort():[],pl={};
       for(const d of days)pl[d]=Math.round(a.get(d)*100)/100;
       if(JSON.stringify(days)===JSON.stringify(t.days)&&JSON.stringify(pl)===JSON.stringify(t.plan||{})&&(!days.length||isAuto(t)))continue;
@@ -4160,13 +4161,20 @@ function freezePast(){
   }
 }
 /* reparto por bandas: cada banda tiene sus horas al día; las secciones se colocan en sucesión y lo que no cabe pasa al día siguiente */
+/* lo marcado para hoy (o atrasado) sin importancia ni en curso se puede empujar a mañana si ya no cabe; lo de días futuros no se toca */
+const pushable=t=>!t.imp&&!!t.objective&&!t.done&&t.days.length>0&&t.days.every(d=>d<=day())&&s.running?.id!==t.id&&s.pauseId!==t.id;
 function computePlan(){
   const today=day(),from0=s.planStart&&s.planStart>today?s.planStart:today,res=new Map(),used=new Map(),usedT=usedOn(today);
   const base=(b,d)=>d===today?usedT*(bandCap(b,d)/(bandSum(d)||1)):0;
-  const free=(b,d)=>Math.max(0,bandCap(b,d)-base(b,d)-(used.get(b+'|'+d)??0));
+  const free=(b,d)=>Math.max(0,(d===today?(capT.get(b)??0):bandCap(b,d)-base(b,d))-(used.get(b+'|'+d)??0));
   const mk=b=>({days:new Map(),over:0,pin:new Map(),segs:[],band:b});
-  const put=(r,b,d,sec,m,pinned)=>{
-    if(m<=0)return;const k=b+'|'+d,u=used.get(k)??0,off=base(b,d)+u;used.set(k,u+m);
+  /* hoy: el tiempo real que queda hasta el fin de la jornada se reparte entre las bandas por prioridad (la de arriba primero) */
+  const clockLeft=Math.max(0,(dateAt(today,s.dayEnd||'20:00')-Date.now())/60000),capT=new Map();
+  {const rk=railRank(),bl=BL().map((x,i)=>{let m=1e9+i;for(const o of s.objectives)if(!objHidden(o)&&bandOf(o)===x.id)m=Math.min(m,rk.get(o.id)??1e9);return {id:x.id,m};}).sort((a,b)=>a.m-b.m);
+    let left=clockLeft;for(const {id} of bl){const c=Math.min(Math.max(0,bandCap(id,today)-base(id,today)),left);capT.set(id,c);left-=c;}}
+  const fullCap=(b,d)=>d===today?(capT.get(b)??0):bandCap(b,d)-base(b,d);
+  const put=(r,b,d,sec,m,pinned,nocap)=>{
+    if(m<=0)return;const k=b+'|'+d,u=used.get(k)??0,off=base(b,d)+u;if(!nocap)used.set(k,u+m);
     if(pinned)r.pin.set(d,(r.pin.get(d)??0)+m);
     let c=r.days.get(d);if(!c){c={m:0,sec:new Map()};r.days.set(d,c);}c.m+=m;c.sec.set(sec,(c.sec.get(sec)??0)+m);
     const l=r.segs.at(-1);if(l&&l.d===d&&l.sec===sec&&Math.abs(l.off+l.m-off)<.01)l.m+=m;else r.segs.push({d,sec,off,m});
@@ -4176,19 +4184,22 @@ function computePlan(){
     const o=objective(oid),b=o?bandOf(o):restBand().id,r=mk(b);res.set(oid,r);
     for(const t of s.tasks.filter(t=>t.objective===oid&&!t.done)){
       const m=minutesLeft(t),fd=t.days.filter(d=>d>=today);
-      if(fd.length&&!isAuto(t))fd.forEach(d=>put(r,b,d,t.section,m/fd.length,true));
+      if(t.imp){put(r,b,today,t.section,m,true,true);continue;} /* importantes: siempre hoy, sin comer tiempo de las bandas */
+      if(fd.length&&!isAuto(t)&&!pushable(t))fd.forEach(d=>put(r,b,d,t.section,m/fd.length,true));
     }
   }
   const cur=new Map();
   for(const oid of order){
     const o=objective(oid),r=res.get(oid),b=r.band,pool=new Map();
     for(const t of s.tasks.filter(t=>t.objective===oid&&!t.done)){
-      if(t.days.some(d=>d>=today)&&!isAuto(t))continue;
+      if(t.imp)continue;
+      if(t.days.some(d=>d>=today)&&!isAuto(t)&&!pushable(t))continue;
       const m=minutesLeft(t);if(m>.5)pool.set(t.section,[...(pool.get(t.section)||[]),{m,t}]);
     }
-    if(!pool.size)continue;
+    const ck=b+'|'+(o?(o.unit||(o.startOn?o.id:'free')):'free');
+    if(!pool.size){if(o?.unit&&o.startOn&&!cur.has(ck))cur.set(ck,o.startOn>from0?o.startOn:from0);continue;}
     let st=o?.startOn&&o.startOn>from0?o.startOn:(o?.window?.pin&&o.window.start>from0?o.window.start:from0);
-    if(!o?.startOn&&cur.get(b)&&cur.get(b)>st)st=cur.get(b); /* lo colocado a mano se queda en su día; solo usa el hueco que dejan los de arriba */ /* en orden: no empieza antes de que acabe el anterior de su banda */
+    if(!o?.startOn&&cur.get(ck)&&cur.get(ck)>st)st=cur.get(ck); /* lo colocado a mano se queda en su día; solo usa el hueco que dejan los de arriba */ /* en orden: no empieza antes de que acabe el anterior de su banda */
     let last='';
     const ds=daysIn(st,shift(st,400),b);let di=0;
     const sl=o?o.sections:(s.dailySections||[]),secs=['',...sl].filter(x=>pool.has(x));
@@ -4196,14 +4207,14 @@ function computePlan(){
     for(const sec of secs)for(const {m:m0,t:tk} of pool.get(sec)){
       let M=m0;
       while(M>.5&&di<ds.length){
-        const d=ds[di],av=free(b,d),full=bandCap(b,d)-base(b,d);
+        const d=ds[di],av=free(b,d),full=fullCap(b,d);
         if(av<=.5){di++;continue;}
         if(M>av+.5&&M<=full+.5&&av<full-.5){di++;continue;} /* la tarea entera no cabe: pasa al día siguiente */
         const g=Math.min(av,M);put(r,b,d,sec,g,false);last=d;M-=g;{const a=(r.asg??=new Map()),q=a.get(tk.id)??a.set(tk.id,new Map()).get(tk.id);q.set(d,(q.get(d)??0)+g);}
       }
       if(M>.5)r.over+=M;
     }
-    if(last&&o&&!o.startOn&&(!cur.get(b)||last>cur.get(b)))cur.set(b,last); /* Día a día va aparte */
+    if(last&&o&&(!cur.get(ck)||last>cur.get(ck)))cur.set(ck,last); /* Día a día va aparte */
   }
   return res;
 }
@@ -4404,7 +4415,7 @@ function timeline(projects,embedded=false,opts={}){
     const fdt=d=>fmt({day:'numeric',month:'short'},dateAt(d)).replace('.','');
     const since=o?.startOn&&!done?'<button type="button" class="tb-since" data-act="clearStart" data-id="'+oid+'" title="Quitar la fecha de inicio">desde '+fdt(o.startOn)+' ✕</button>':'';
     const path=p?projPath(p):'Día a día';
-    const resetB=isPinned(o)?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+o.project+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'';
+    const resetB=isInternal(o)?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+o.project+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'';
     const title='<div class="tb-title"'+(o?' draggable="true" data-drag="tlobj" data-id="'+oid+'" data-act="tlToggle" title="'+(open?'Plegar':'Desplegar')+' secciones · arrastra a otro día para fijar el inicio"':'')+' style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'">'+(depth?ARR:'')+
       '<div class="rt"><b>'+esc(o?o.name:'Día a día')+(o?chv(open):'')+(o?'<button type="button" class="tb-open" data-act="pjOpen" data-kind="obj" data-id="'+oid+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>':'')+resetB+'</b><div class="rm">'+(o?'<span class="atag sm">'+esc(rootProject(p)?.area||p.area)+'</span>':'')+'<small>'+(o?esc(path)+' · ':'')+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+(o?.deadline?' · límite '+fdt(o.deadline):'')+'</small>'+warn+since+'</div></div></div>';
     return '<div class="tl-group tb-g" data-obj="'+oid+'" style="--pc:'+ac+'">'+title+'<div class="tb-bub'+(o?' clk':'')+'"'+(o?' data-act="tlToggle" data-id="'+oid+'" draggable="true" data-drag="tlmove" data-mk="obj" data-st="'+b.start+'" data-mem="'+oid+'@'+b.start+'" title="'+(open?'Clic para plegar':'Clic para ver las secciones')+' · arrastra la barra para moverla en el tiempo"':'')+' style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px">'+(o?'<span class="tb-grip" aria-hidden="true"></span>':'')+'<div class="tb-r t">'+blk+'</div>'+srows+'</div></div>';
@@ -4417,7 +4428,7 @@ function timeline(projects,embedded=false,opts={}){
     const blk=[...byDay].map(([d,c])=>{const cp=dayCap(band,d),x=xOf(d)+Math.min(c.a,cp)/cp*px,w=Math.max(3,Math.min((c.z-c.a)/cp*px,xOf(d)+px-x)),tx=hf(c.m);
       return '<i class="tb-blk'+(d<today?' past':'')+'" style="left:'+rel(x)+'px;width:'+w+'px" title="'+d+' · '+dur(c.m)+'">'+(tx?'<b'+(w>=34?'':' class="ov"')+'>'+tx+'</b>':'')+'</i>';}).join('');
     if(thin){const kidsT=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
-      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?ARR:'')+esc(p.name)+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(!done&&rsub.some(r=>isPinned(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
+      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?ARR:'')+esc(p.name)+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(!done&&rsub.some(r=>isInternal(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
     const metric=rsub.reduce((a,r)=>a+(done?[...r.cells.values()].reduce((x,c)=>x+c.m,0):sumMin(s.tasks.filter(t=>t.objective===r.oid&&!t.done),minutesLeft)),0),nO=rsub.filter(r=>r.o).length;
     const kids=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
     return '<div class="tl-group tb-g pg" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-title" data-act="tlPFold" data-id="'+p.id+'" style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'" title="'+(open?'Plegar':'Desplegar')+'">'+(depth?ARR:'')+
@@ -4450,7 +4461,7 @@ function timeline(projects,embedded=false,opts={}){
     if(opts.scoped&&!rows.some(r=>r.band===bd.id))continue;
     const b=bd.id,rs=rows.filter(r=>r.band===b),pendB=rs.reduce((a,r)=>a+(done?[...r.cells.values()].reduce((x,c)=>x+c.m,0):sumMin(s.tasks.filter(t=>t.objective===r.oid&&!t.done),minutesLeft)),0),endB=rs.map(r=>r.b.end).sort().at(-1);
     const stdH=bd.hours.find(h=>h>0)??0,cells=px>=36&&!done?'<div class="tb-bd" style="left:'+LEFT+'px;width:'+W+'px">'+dates.map((d,i)=>{const ov=s.bandOn?.[b]?.[d]!=null;if(d<today)return '<span class="cp" style="left:'+i*px+'px;width:'+px+'px"></span>';return '<span class="cp" style="left:'+i*px+'px;width:'+px+'px"><input class="capin bcap'+(ov?' ov':'')+'" data-bcap="'+b+'|'+d+'" value="'+capShort(bandCap(b,d))+'" inputmode="text" aria-label="Horas de '+esc(bn(bd))+' el '+d+'"></span>';}).join('')+'</div>':'';
-    body+='<section class="tb-band" data-band="'+b+'" style="--bc:'+bandColor(b)+'"><div class="tb-bhead">'+cells+'<span class="tb-bl"><i></i><b>'+esc(bn(bd))+'</b>'+(done?'':'<input class="bandin" data-band="'+b+'" value="'+capShort(stdH*60)+'" inputmode="text" aria-label="Horas habituales al día para '+esc(bn(bd))+'"><small>al día</small>')+(!done&&s.objectives.some(o=>isPinned(o)&&bandOf(o)===b)?'<button type="button" class="tb-reset band" data-act="bandCompress" data-id="'+b+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal en toda esta banda" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'')+'</span></div>'+
+    body+='<section class="tb-band" data-band="'+b+'" style="--bc:'+bandColor(b)+'"><div class="tb-bhead">'+cells+'<span class="tb-bl"><i></i><b>'+esc(bn(bd))+'</b>'+(done?'':'<input class="bandin" data-band="'+b+'" value="'+capShort(stdH*60)+'" inputmode="text" aria-label="Horas habituales al día para '+esc(bn(bd))+'"><small>al día</small>')+(!done&&s.objectives.some(o=>isManual(o)&&bandOf(o)===b)?'<button type="button" class="tb-reset band" data-act="bandCompress" data-id="'+b+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal en toda esta banda" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'')+'</span></div>'+
       (rs.length?'<div class="tb-bn">'+dur(pendB)+(done?' trabajados':' pendientes')+(endB&&!done?' · hasta el '+fmt({day:'numeric',month:'short'},dateAt(endB)).replace('.',''):'')+'</div>':'')+
       (rs.length?renderBand(rs,bd):'<p class="tb-empty">Sin objetivos en esta banda. Arrastra uno desde Proyectos.</p>')+'</section>';
   }
@@ -5312,12 +5323,12 @@ function onClick(e){
     case 'pickGlyph':openPop(b,'<div class="glyphs">'+Object.keys(GLYPHS).map(k=>'<button data-act="setGlyph" data-val="'+k+'" title="'+k+'">'+glyph(k)+'</button>').join('')+'</div>',{id});break;
     case 'setGlyph':{const c=popCtx;closePop();const o=c&&objective(c.id);if(o){o.glyph=b.dataset.val;save();}break;}
     case 'noticeOk':document.getElementById('noticeM')?.remove();break;
-    case 'projCompress':{const ids=new Set(s.projects.filter(q=>q.id===id||isDesc(q.id,id)).map(q=>q.id)),os=s.objectives.filter(o=>ids.has(o.project)&&isPinned(o)),snap=os.map(o=>[o,o.startOn]);
+    case 'projCompress':{const ids=new Set(s.projects.filter(q=>q.id===id||isDesc(q.id,id)).map(q=>q.id)),os=s.objectives.filter(o=>ids.has(o.project)&&isInternal(o)),snap=os.map(o=>[o,o.startOn]);
       if(!os.length)break;flipTl(()=>{os.forEach(o=>{delete o.startOn;});save();});
       notify('Vuelve la cascada normal',()=>{flipTl(()=>{snap.forEach(([o,d])=>{o.startOn=d;});save();});});break;}
-    case 'bandCompress':{const os=s.objectives.filter(o=>isPinned(o)&&bandOf(o)===id),snap=os.map(o=>[o,o.startOn]);
-      if(!os.length)break;flipTl(()=>{os.forEach(o=>{delete o.startOn;});save();});
-      notify('Cascada normal en toda la banda',()=>{flipTl(()=>{snap.forEach(([o,d])=>{o.startOn=d;});save();});});break;}
+    case 'bandCompress':{const os=s.objectives.filter(o=>isManual(o)&&bandOf(o)===id),snap=os.map(o=>[o,o.startOn,o.unit]);
+      if(!os.length)break;flipTl(()=>{os.forEach(clearPin);save();});
+      notify('Cascada normal en toda la banda',()=>{flipTl(()=>{snap.forEach(([o,d,u])=>{if(d)o.startOn=d;if(u)o.unit=u;});save();});});break;}
     case 'tlArrange':arrange();break;
     case 'hoyOpen':{const k=id===DAILY.id?'':id;hoyOpen.clear();hoyOpen.add(id);wSolo=k;wLast=k;render();const c=$('.wcenter');if(c)c.scrollTop=0;break;}
     case 'hoyClose':hoyOpen.delete(id);doneOpen.delete(id);render();break;
@@ -5326,7 +5337,7 @@ function onClick(e){
     case 'projTab':projTab=id;if(id==='Cronología')tlScroll='today';render();break;
     case 'setAreaColor':{closePop();s.areaColors??={};s.areaColors[id]=b.dataset.val;s.projects.forEach(p=>{if(p.area===id)p.color=b.dataset.val;});save();break;}
     case 'plFold':plFold.has(id)?plFold.delete(id):plFold.add(id);plFoldSave();render();break;
-    case 'clearStart':{const o=objective(id);closePop();if(o){delete o.startOn;save();}break;}
+    case 'clearStart':{const o=objective(id);closePop();if(o){clearPin(o);save();}break;}
     case 'tlToggle':tlOpen.has(id)?tlOpen.delete(id):tlOpen.add(id);render();break;
     case 'tlView':if(b.closest('#pjm')&&pjm){pjm.mode=id;pjm.anim=true;}else{tlMode=id;tlScroll='anim';}render();break;
     case 'tlExpandAll':{const ids=s.objectives.map(o=>o.id);if(ids.length&&ids.every(x=>tlOpen.has(x)))tlOpen.clear();else ids.forEach(x=>tlOpen.add(x));render();break;}
@@ -5341,7 +5352,7 @@ function onClick(e){
     case 'prev':case 'next':selectedDate=shift(selectedDate,(act==='prev'?-1:1)*(calWeek?7:1));render();break;
     case 'dateToday':selectedDate=day();render();break;
     case 'calMode':calWeek=id==='1';render();break;
-    case 'toggleImp':if(t){t.imp=!t.imp;if(t.imp){delete t.nuevo;delete t.proj;}save();}break;
+    case 'toggleImp':if(t){t.imp=!t.imp;if(t.imp){delete t.nuevo;delete t.proj;if(!t.days.includes(day()))t.days=[...t.days,day()].sort();delete t.autoDays;delete t.plan;}save();}break;
     case 'taskNote':if(t)openTaskNote(t,b.ownerDocument||document);break;
     case 'toggleDone':if(t){if(t.done){t.done=0;{const ob=t.objective&&objective(t.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}save();}else finish(id);}break;
     case 'today':if(t&&!t.objective&&t.section===HOY&&onDay(t,day())&&!t.done){closePop();t.days=[];unHoy(t);dateClk={k:'t:'+t.id,n:0};save();break;}
@@ -6089,11 +6100,13 @@ function moveProjUnit(p,ref,after){
 /* al recolocar una unidad, sus tareas con fecha fija (hoy o futura) vuelven al flujo automático: si no, la anclan donde estaban */
 function unpinUnit(objIds){
   const td=day(),ids=new Set(objIds);
-  for(const t of s.tasks){if(!t.objective||!ids.has(t.objective)||t.done||isRecur(t))continue;
+  for(const t of s.tasks){if(!t.objective||!ids.has(t.objective)||t.done||t.imp||isRecur(t))continue;
     if(t.days.some(d=>d>=td)&&!isAuto(t)){t.days=t.days.filter(d=>d<td);delete t.autoDays;delete t.plan;}}
 }
 /* colocación a mano: cada unidad se queda en el día donde se suelta; solo se reordena si no hay solape con sus hermanas */
-const isPinned=o=>!!(o&&o.startOn&&o.status!=='Completado');
+const isInternal=o=>!!(o&&o.startOn&&!o.unit&&o.status!=='Completado'); /* colocado a mano dentro de su subproyecto */
+const isManual=o=>!!(o&&(o.startOn||o.unit)&&o.status!=='Completado'); /* fuera de la cascada normal (bloque movido o colocado a mano) */
+const clearPin=o=>{delete o.startOn;delete o.unit;};
 function unitIds(kind,id){return kind==='obj'?[id]:s.objectives.filter(o=>new Set(descIds(id)).has(o.project)).map(o=>o.id);}
 function unitSpan(kind,id,plan){
   const ds=unitIds(kind,id).flatMap(i=>[...(plan.get(i)?.days.keys()??[])]).sort();return ds.length?{a:ds[0],z:ds.at(-1)}:null;
@@ -6115,15 +6128,25 @@ function settleOrder(kind,id){
 }
 /* fija el inicio de varias unidades; si coincide con lo que haría la cascada, no deja marca */
 function pinUnits(starts){
-  const f0=s.planStart&&s.planStart>day()?s.planStart:day(),objs=starts.map(([id])=>objective(id)).filter(Boolean);
+  const f0=s.planStart&&s.planStart>day()?s.planStart:day();
   for(const [id,d] of starts){const o=objective(id);if(!o)continue;if(!o.sched){o.sched=true;s.objectives=s.objectives.filter(x=>x!==o);s.objectives.push(o);}o.startOn=d>f0?d:f0;}
+}
+/* mueve un bloque entero (subproyecto): solo el primero de sus objetivos lleva la fecha; el resto sigue en cascada tras él */
+function pinGroup(ids,tag,n,startFor){
+  const f0=s.planStart&&s.planStart>day()?s.planStart:day(),os=ids.map(objective).filter(Boolean);
+  if(!os.length)return;
+  for(const o of os){if(!o.sched){o.sched=true;s.objectives=s.objectives.filter(x=>x!==o);s.objectives.push(o);}}
+  const free=os.filter(o=>!isInternal(o));
+  for(const o of os)if(isInternal(o)&&n){const ns=shift(o.startOn,n);o.startOn=ns>f0?ns:f0;}
+  const first=free.slice().sort((a,b)=>(startFor(a.id)||'').localeCompare(startFor(b.id)||''))[0];
+  for(const o of free){o.unit=tag;if(o===first){const ns=n?shift(startFor(o.id),n):startFor(o.id);o.startOn=ns>f0?ns:f0;}else delete o.startOn;}
 }
 function dropNatural(objs){
   /* quita la marca de las que quedan igual sin ella */
-  const withPin=computePlan(),first=(pl,o)=>[...(pl.get(o.id)?.days.keys()??[])].sort()[0]||'',saved=objs.map(o=>[o,o.startOn]);
-  objs.forEach(o=>delete o.startOn);const nat=computePlan();
+  const withPin=computePlan(),first=(pl,o)=>{const d=[...(pl.get(o.id)?.days.keys()??[])].sort();return (d[0]||'')+'>'+(d.at(-1)||'');},saved=objs.map(o=>[o,o.startOn,o.unit]);
+  objs.forEach(clearPin);const nat=computePlan();
   const same=objs.every(o=>first(withPin,o)===first(nat,o));
-  if(!same)saved.forEach(([o,d])=>{o.startOn=d;});
+  if(!same)saved.forEach(([o,d,u])=>{if(d)o.startOn=d;else delete o.startOn;if(u)o.unit=u;else delete o.unit;});
 }
 function reorderByDate(kind,id,ns,plan0,dir=0){
   const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
@@ -6152,10 +6175,13 @@ function noticeModal(title,text){
   m.innerHTML='<div class="nm-box" role="alertdialog" aria-modal="true"><div class="nm-ic">!</div><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p><button type="button" class="btn solid" data-act="noticeOk">Aceptar</button></div>';
   document.body.appendChild(m);m.querySelector('button').focus();
 }
+const soleObj=o=>o&&s.objectives.filter(x=>x.project===o.project&&!objHidden(x)).length<=1&&!!project(o.project);
 function setObjStart(oid,date){
-  const o=objective(oid);if(!o)return;const f0=s.planStart&&s.planStart>day()?s.planStart:day();
-  flipTl(()=>{pinUnits([[oid,date]]);if(date>f0)unpinUnit([oid]);
-    settleOrder('obj',oid);const oo=objective(oid);if(oo&&s.objectives.filter(x=>x.project===oo.project&&!objHidden(x)).length<=1&&project(oo.project))settleOrder('proj',oo.project);
+  const o=objective(oid);if(!o)return;const f0=s.planStart&&s.planStart>day()?s.planStart:day(),plan0=computePlan(),st0=[...(plan0.get(oid)?.days.keys()??[])].sort()[0];
+  flipTl(()=>{
+    if(soleObj(o)){pinGroup([oid],'p:'+o.project,0,()=>date);settleOrder('proj',o.project);}
+    else{pinUnits([[oid,date]]);delete o.unit;settleOrder('obj',oid);}
+    if(date>f0)unpinUnit([oid]);
     dropNatural([objective(oid)]);save();});
 }
 function keepSlots(fn){
@@ -6203,26 +6229,31 @@ document.addEventListener('drop',e=>{
   if(i.type==='tlshift'){
     const n=i.n;if(!n&&!i.ref)return;const f0=s.planStart&&s.planStart>day()?s.planStart:day();
     const mem=(dr.mem||'').split(',').map(m=>m.split('@')).filter(([id,st0])=>objective(id)&&st0);
-    flipTl(()=>{const ids=mem.map(m=>m[0]);
-      if(n){pinUnits(mem.map(([id,st0])=>[id,shift(st0,n)]));if(n>0)unpinUnit(ids);}
+    flipTl(()=>{const ids=mem.map(m=>m[0]),st0=new Map(mem);
+      const grp=dr.mk==='proj'||(dr.mk==='obj'&&soleObj(objective(dr.id)));
+      if(n){
+        if(grp)pinGroup(ids,'p:'+(dr.mk==='proj'?dr.id:objective(dr.id).project),n,id=>st0.get(id));
+        else{pinUnits(mem.map(([id,st])=>[id,shift(st,n)]));ids.forEach(id=>{const o=objective(id);if(o)delete o.unit;});}
+        if(n>0)unpinUnit(ids);
+      }
       if(i.ref){/* colocación explícita: antes o después del hermano señalado */
         if(dr.mk==='obj'){const me=objective(dr.id),ref=objective(i.ref.id);if(me&&ref)mv(s.objectives,me,ref,i.ref.after);}
         else{const me=project(dr.id),ref=project(i.ref.id);if(me&&ref)moveProjUnit(me,ref,i.ref.after);}
       }else if(dr.mk==='obj'||dr.mk==='proj'){settleOrder(dr.mk,dr.id);
-        if(dr.mk==='obj'){const oo=objective(dr.id);if(oo&&s.objectives.filter(x=>x.project===oo.project&&!objHidden(x)).length<=1&&project(oo.project))settleOrder('proj',oo.project);}}
+        if(dr.mk==='obj'){const oo=objective(dr.id);if(oo&&soleObj(oo))settleOrder('proj',oo.project);}}
       if(n)dropNatural(ids.map(objective).filter(Boolean));save();});return;
   }
   if(i.type==='tlproj'){const dp=project(dr.id);if(dp){const f0=s.planStart&&s.planStart>day()?s.planStart:day(),ids=new Set(descIds(dp.id)),plan0=computePlan();
       let anc=dp,n=0;while(anc&&n++<12){const k=s.hideP.indexOf(anc.id);if(k>=0)s.hideP.splice(k,1);anc=anc.parent&&anc.parent!==anc.id?project(anc.parent):null;}
       for(const q of ids){const k=s.hideP.indexOf(q);if(k>=0)s.hideP.splice(k,1);}
       const os=s.objectives.filter(o=>ids.has(o.project)&&o.status!=='Completado'),withT=os.filter(o=>s.tasks.some(t=>t.objective===o.id&&!t.done));
-      flipTl(()=>{pinUnits(os.map(o=>[o.id,i.date]));if(i.date>f0)unpinUnit(os.map(o=>o.id));
+      flipTl(()=>{pinGroup(os.map(o=>o.id),'p:'+dp.id,0,()=>i.date);if(i.date>f0)unpinUnit(os.map(o=>o.id));
         if(withT.length){settleOrder('proj',dp.id);dropNatural(os);}save();});
       if(!os.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta crear un objetivo y una tarea dentro de este proyecto. Sin ellos no hay nada que colocar en la línea de tiempo.');
       else if(!withT.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta añadir una tarea pendiente a sus objetivos. Sin tareas no hay tiempo que colocar en la línea de tiempo.');}return;}
   if(i.type==='tlobj'){const o=objective(dr.id),ref=objective(i.el.dataset.obj);if(o&&ref)flipTl(()=>{keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
   if(i.type==='pitem'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){o.sched=!!ref.sched;keepSlots(()=>mv(s.objectives,o,ref,i.after));save();}return;}
-  if(i.type==='pzone'){const o=objective(dr.id);if(o){const on=i.el.dataset.pz==='1';o.sched=on;if(!on)delete o.startOn;s.objectives=s.objectives.filter(x=>x!==o);if(on)s.objectives.push(o);else s.objectives.push(o);save();}return;}
+  if(i.type==='pzone'){const o=objective(dr.id);if(o){const on=i.el.dataset.pz==='1';o.sched=on;if(!on)clearPin(o);s.objectives=s.objectives.filter(x=>x!==o);if(on)s.objectives.push(o);else s.objectives.push(o);save();}return;}
   if(i.type==='ritem'){
     {const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){if(focusOn())o.status=ref.status;mv(s.objectives,o,ref,i.after);save();}}
     return;
@@ -6248,7 +6279,7 @@ document.addEventListener('drop',e=>{
     const p=project(dr.id),ref=project(i.el.dataset.proj);if(!p||!ref)return;
     const inSub=id=>new Set(descIds(id)),mineP=inSub(p.id),refP=inSub(ref.id);
     flipTl(()=>{moveProjUnit(p,ref,i.after);
-      for(const o of s.objectives)if(mineP.has(o.project))delete o.startOn;/* el subproyecto movido se coloca en su nuevo turno, sin fecha fija */
+      for(const o of s.objectives)if(mineP.has(o.project))clearPin(o);/* el subproyecto movido se coloca en su nuevo turno, sin fecha fija */
       unpinUnit(s.objectives.filter(o=>mineP.has(o.project)).map(o=>o.id));
       save();});return;
   }
@@ -6915,6 +6946,6 @@ async function cloudInit(){
 }
 addEventListener('storage',e=>{if(e.key===SES_KEY&&e.newValue&&!cloud.session){try{startSession(JSON.parse(e.newValue));}catch{}}});
 cloudInit();
-setTimeout(schedSync,1200);setInterval(()=>{if(document.visibilityState==='visible')schedSync(300);},600000);
+setTimeout(schedSync,1200);setInterval(()=>{if(document.visibilityState==='visible')schedSync(300);},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedSync(500);});
 </script></body></html>
