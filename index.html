@@ -5666,6 +5666,10 @@ document.addEventListener('click',onClick);
 /* ---------- campos editables, teclado ---------- */
 function selectAll(el){const r=document.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r);}
 document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-edit]');if(!el)return;if(el.dataset.raw!=null)el.textContent=el.dataset.raw;el._orig=el.textContent;if(el.dataset.edit==='task.min')selectAll(el);else if(el.dataset.edit==='task.worked')placeEnd(el);});
+/* campos numéricos de horas: un clic selecciona todo */
+const numFld=el=>el?.matches?.('input[data-bcap],input[data-band],input[inputmode=decimal],input[inputmode=numeric]');
+document.addEventListener('focusin',e=>{if(numFld(e.target)){const i=e.target;setTimeout(()=>{try{i.select();}catch{}},0);i._selNext=1;}});
+document.addEventListener('mouseup',e=>{if(numFld(e.target)&&e.target._selNext){e.preventDefault();e.target._selNext=0;}},true);
 function placeEnd(el){const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r);}
 document.addEventListener('mousedown',e=>{
   const el=e.target.closest?.('.tworked[data-edit],.tmin[data-edit]');
