@@ -2981,6 +2981,8 @@ html body.paused .flcard.paused{background:transparent!important}
   #notice .nmsg{flex:1}
   #notice button{font-size:12px;flex:none;padding:2px 4px}
 }
+.plph.drop-in{background:color-mix(in srgb,var(--ac,#448361) 16%,transparent)!important;box-shadow:inset 0 0 0 2px var(--ac,#448361);border-radius:8px}
+.plo.drop-before,.plo.drop-after{position:relative}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4627,15 +4629,21 @@ function pjmRender(){
 }
 document.addEventListener('click',e=>{if(pjm&&(e.target.id==='pjm'||e.target.closest?.('.pjmx')))closePjm();});
 document.addEventListener('keydown',e=>{if(pjm&&e.key==='Escape'&&!(typeof pm!=='undefined'&&pm)&&!e.target.isContentEditable&&!document.getElementById('pop')?.classList.contains('open'))closePjm();},true);
+/* al crear algo nuevo, el nombre queda seleccionado para escribir encima sin borrar nada (se reintenta tras los redibujados) */
+function focusNew(kind,id){
+  const go=()=>{const els=$$('[data-edit="'+kind+'"]').filter(x=>x.dataset.id===id),el=els.find(x=>document.getElementById('pjm')?.contains(x))||els[0];
+    if(!el||!/^Nuevo /.test(el.textContent.trim()))return;focusEdit(kind,id,true);};
+  [30,160,420].forEach(ms=>setTimeout(go,ms));
+}
 function plNewObj(pid,afterId){
   const o={id:uid(),project:pid,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
   s.objectives.push(o);if(afterId){const ref=objective(afterId);if(ref)mv(s.objectives,o,ref,true);}
-  pjm={kind:'obj',id:o.id,px:0};if(!document.getElementById('pjm'))openPjm('obj',o.id);pjmFocus={kind:'obj.name',id:o.id,select:true};save();
+  pjm={kind:'obj',id:o.id,px:0};if(!document.getElementById('pjm'))openPjm('obj',o.id);pjmFocus={kind:'obj.name',id:o.id,select:true};save();focusNew('obj.name',o.id);
 }
 function plNewSub(parId){
   const par=project(parId);if(!par)return;
   const q={id:uid(),name:'Nuevo subproyecto',area:par.area,parent:par.id,color:par.color,icon:'',notes:'',notesHtml:'',description:'',notion:''};
-  s.projects.push(q);pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();
+  s.projects.push(q);pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();focusNew('proj.name',q.id);
 }
 /* ---------- analítica ---------- */
 let anTips=new Map(),tipEl=null;
@@ -5333,7 +5341,7 @@ function onClick(e){
     case 'objMoveTo':{const o=objective(id),np=project(b.dataset.val);closePop();if(!o||!np||o.project===np.id)break;const old=o.project;o.project=np.id;openProj=np.id;save();notify('Objetivo movido a «'+np.name+'»',()=>{o.project=old;openProj=old;save();});break;}
     case 'pjFold':pjFold.has(id)?pjFold.delete(id):pjFold.add(id);pjFoldSave();render();break;
     case 'pjFoldAll':{const fo=s.projects.filter(p=>kidsOf(p.id).length).map(p=>p.id);if(fo.every(x=>pjFold.has(x)))pjFold.clear();else fo.forEach(x=>pjFold.add(x));pjFoldSave();render();break;}
-    case 'addSubProject':{const par=project(id);if(!par)break;const p={id:uid(),name:'Nuevo subproyecto',area:par.area,parent:par.id,color:par.color,icon:'',notes:'',notesHtml:'',description:'',notion:''};s.projects.push(p);openProj=p.id;focusAfter={kind:'proj.name',id:p.id,select:true};save();break;}
+    case 'addSubProject':{const par=project(id);if(!par)break;const p={id:uid(),name:'Nuevo subproyecto',area:par.area,parent:par.id,color:par.color,icon:'',notes:'',notesHtml:'',description:'',notion:''};s.projects.push(p);openProj=p.id;focusAfter={kind:'proj.name',id:p.id,select:true};save();focusNew('proj.name',p.id);break;}
     case 'pickGlyph':openPop(b,'<div class="glyphs">'+Object.keys(GLYPHS).map(k=>'<button data-act="setGlyph" data-val="'+k+'" title="'+k+'">'+glyph(k)+'</button>').join('')+'</div>',{id});break;
     case 'setGlyph':{const c=popCtx;closePop();const o=c&&objective(c.id);if(o){o.glyph=b.dataset.val;save();}break;}
     case 'noticeOk':document.getElementById('noticeM')?.remove();break;
@@ -5415,17 +5423,17 @@ function onClick(e){
     }
     case 'addObj':{
       const o={id:uid(),project:id,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
-      s.objectives.push(o);pjOpenObj.add(o.id);pjOpenSave();wObj=o.id;wProj='';openObj=o.id;openProj=id;if(view==='Trabajo'&&!wHoy){wSolo=o.id;wLast=o.id;}focusAfter={kind:'obj.name',id:o.id,select:true};save();break;
+      s.objectives.push(o);pjOpenObj.add(o.id);pjOpenSave();wObj=o.id;wProj='';openObj=o.id;openProj=id;if(view==='Trabajo'&&!wHoy){wSolo=o.id;wLast=o.id;}focusAfter={kind:'obj.name',id:o.id,select:true};save();focusNew('obj.name',o.id);break;
     }
     case 'addProject':{
       const area=s.areas.includes(id)?id:s.areas[0];
       const p={id:uid(),name:'Nuevo proyecto',area,color:areaTone(area),icon:'📁',notes:'',notesHtml:'',description:'',notion:'',parent:''};
-      s.projects.push(p);openArea=area;openProj=p.id;openObj='';projTab='Nota maestra';if(view==='Planificación'){pjmFocus={kind:'proj.name',id:p.id,select:true};openPjm('proj',p.id);save();break;}focusAfter={kind:'proj.name',id:p.id,select:true};save();break;
+      s.projects.push(p);openArea=area;openProj=p.id;openObj='';projTab='Nota maestra';if(view==='Planificación'){pjmFocus={kind:'proj.name',id:p.id,select:true};openPjm('proj',p.id);save();focusNew('proj.name',p.id);break;}focusAfter={kind:'proj.name',id:p.id,select:true};save();focusNew('proj.name',p.id);break;
     }
     case 'addObjAt':{
       const o={id:uid(),project:'',name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
       s.objectives.push(o);const ref=objective(b.dataset.before);if(ref&&b.dataset.before!=='end')mv(s.objectives,o,ref,false);
-      focusAfter={kind:'obj.name',id:o.id,select:true};save();toBubble(o.id,120);break;
+      focusAfter={kind:'obj.name',id:o.id,select:true};save();toBubble(o.id,120);focusNew('obj.name',o.id);break;
     }
     case 'moveToday':{
       const td=day(),oid=nobj(id);
@@ -6072,7 +6080,7 @@ function dropInfo(e){
   }
   if((k==='ritem'||k==='tobj')&&focusOn()){const z=el.closest('[data-st]');if(z)return {type:'stzone',el:z,cls:'drop-in'};}
   if(k==='garea'){const g=el.closest('.agroup');if(g&&g.dataset.area!==drag.id){const a=half(g);return {type:'garea',el:g,after:a,cls:a?'drop-after':'drop-before'};}return null;}
-  if(k==='pitem'){const tl=el.closest('#tl');if(tl){const px=+tl.dataset.px,rect=tl.getBoundingClientRect(),d=shift(tl.dataset.first,Math.max(0,Math.floor((e.clientX-rect.left+tl.scrollLeft)/px)));return {type:'tldate',el:tl,date:d,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};}const it=el.closest('[data-drag=pitem]');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'pitem',el:it,after:a,cls:a?'drop-after':'drop-before'};}const z=el.closest('.pzone');if(z)return {type:'pzone',el:z,cls:'dropping'};}
+  if(k==='pitem'){const tl=el.closest('#tl');if(tl){const px=+tl.dataset.px,rect=tl.getBoundingClientRect(),d=shift(tl.dataset.first,Math.max(0,Math.floor((e.clientX-rect.left+tl.scrollLeft)/px)));return {type:'tldate',el:tl,date:d,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};}const it=el.closest('[data-drag=pitem]');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'pitem',el:it,after:a,cls:a?'drop-after':'drop-before'};}const ph=el.closest('.plph[data-drag=pproj]');if(ph)return {type:'pitemproj',el:ph,pid:ph.dataset.id,cls:'drop-in'};const z=el.closest('.pzone');if(z)return {type:'pzone',el:z,cls:'dropping'};}
   if(k==='ritem'){const it=el.closest('.ritem');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'ritem',el:it,after:a,cls:a?'drop-after':'drop-before'};}}
   if(k==='tobj'){const ob=el.closest('.bubble.tb,.bubble[data-obj]');if(ob&&ob.dataset.obj!==drag.id){const a=half(ob);return {type:'tobj',el:ob,after:a,cls:a?'drop-after':'drop-before'};}}
   if(k==='obj'){const ob=el.closest('.bubble[data-obj]');if(ob&&ob.dataset.obj!==drag.id){const a=e.clientY>ob.getBoundingClientRect().top+30;return {type:'obj',el:ob,after:false,cls:'drop-before'};}}
@@ -6269,7 +6277,11 @@ document.addEventListener('drop',e=>{
       if(!os.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta crear un objetivo y una tarea dentro de este proyecto. Sin ellos no hay nada que colocar en la línea de tiempo.');
       else if(!withT.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta añadir una tarea pendiente a sus objetivos. Sin tareas no hay tiempo que colocar en la línea de tiempo.');}return;}
   if(i.type==='tlobj'){const o=objective(dr.id),ref=objective(i.el.dataset.obj);if(o&&ref)flipTl(()=>{keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
-  if(i.type==='pitem'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){o.sched=!!ref.sched;keepSlots(()=>mv(s.objectives,o,ref,i.after));save();}return;}
+  if(i.type==='pitem'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){o.sched=!!ref.sched;if(o.project!==ref.project){o.project=ref.project;clearPin(o);}mv(s.objectives,o,ref,i.after);save();}return;}
+  if(i.type==='pitemproj'){const o=objective(dr.id),pj=project(i.pid);if(o&&pj){
+    if(o.project!==pj.id){o.project=pj.id;clearPin(o);}
+    const last=s.objectives.filter(x=>x!==o&&x.project===pj.id).at(-1);if(last)mv(s.objectives,o,last,true);
+    save();}return;}
   if(i.type==='pzone'){const o=objective(dr.id);if(o){const on=i.el.dataset.pz==='1';o.sched=on;if(!on)clearPin(o);s.objectives=s.objectives.filter(x=>x!==o);if(on)s.objectives.push(o);else s.objectives.push(o);save();}return;}
   if(i.type==='ritem'){
     {const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){if(focusOn())o.status=ref.status;mv(s.objectives,o,ref,i.after);save();}}
