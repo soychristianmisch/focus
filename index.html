@@ -4141,28 +4141,41 @@ function spanBar(o,plan){
 /* prioridad: fijados primero, luego por fecha límite, luego por el orden de la lista */
 const projHidden=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(s.hideP.includes(x.id))return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const objHidden=o=>!o.sched||projHidden(o.project);
-/* proyectos raíz en orden de planificación; en «Otras cosas» el orden es libre (s.restOrder), sin depender del área */
+/* proyectos raíz por área; el orden de «Otras cosas» es libre (s.restOrder: proyectos o subproyectos de cualquier área) */
 function orderedRoots(){
   const areas=[...s.areas];for(const p of s.projects)if(!areas.includes(p.area))areas.push(p.area);
   const roots=[];for(const ar of areas)for(const p of s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id)))roots.push(p);
-  const rb=restBand()?.id;
-  if(rb&&s.restOrder?.length){
-    const slots=[];roots.forEach((p,i)=>{if(bandOf({project:p.id})===rb)slots.push(i);});
-    const pos=id=>{const k=s.restOrder.indexOf(id);return k<0?1e6:k;};
-    const sorted=slots.map((i,k)=>[roots[i],k]).sort((a,b)=>pos(a[0].id)-pos(b[0].id)||a[1]-b[1]).map(x=>x[0]);
-    slots.forEach((ix,k)=>{roots[ix]=sorted[k];});
-  }
   return roots;
 }
-const isRestRoot=p=>!!p&&!(p.parent&&project(p.parent)&&p.parent!==p.id)&&bandOf({project:p.id})===restBand()?.id;
+const ancChain=p=>{const out=[];let q=p,d=0;while(q&&d++<12){out.push(q.id);q=q.parent&&q.parent!==q.id?project(q.parent):null;}return out;};
+const isRestUnit=p=>!!p&&bandOf({project:p.id})===restBand()?.id&&s.objectives.some(o=>ancChain(project(o.project)).includes(p.id));
+const isRestRoot=isRestUnit;
+const related=(a,b)=>ancChain(a).includes(b.id)||ancChain(b).includes(a.id);
+function restUnits(){
+  const rk=railRank(),rb=restBand()?.id,seen=new Set(),out=[];
+  for(const o of s.objectives.filter(o=>!objHidden(o)&&bandOf(o)===rb).sort((a,b)=>(rk.get(a.id)??1e9)-(rk.get(b.id)??1e9)))if(!seen.has(o.project)){seen.add(o.project);const p=project(o.project);if(p)out.push(p);}
+  return out;
+}
 function moveRest(me,ref,after){
-  const rb=restBand()?.id,ids=orderedRoots().filter(p=>bandOf({project:p.id})===rb).map(p=>p.id).filter(i=>i!==me.id),k=ids.indexOf(ref.id);
-  ids.splice(k<0?ids.length:k+(after?1:0),0,me.id);s.restOrder=ids;
+  const units=restUnits(),inGrp=(g,p)=>ancChain(p).includes(g.id),mine=units.filter(u=>inGrp(me,u)),refG=units.filter(u=>inGrp(ref,u)),rest=units.filter(u=>!inGrp(me,u));
+  const ids=rest.map(u=>u.id),rg=refG.filter(u=>!inGrp(me,u)).map(u=>u.id);
+  let k=after?Math.max(-1,...rg.map(i=>ids.indexOf(i)))+1:Math.min(...rg.map(i=>ids.indexOf(i)).filter(i=>i>=0),ids.length);
+  if(!rg.length)k=ids.length;
+  ids.splice(k,0,...mine.map(u=>u.id));s.restOrder=ids;
 }
 function railRank(){
   const rk=new Map();let n=0;
   const visit=(p,d=0)=>{if(d>12)return;for(const k of kidsOf(p.id))visit(k,d+1);for(const o of s.objectives)if(o.project===p.id&&!rk.has(o.id))rk.set(o.id,n++);};
   for(const p of orderedRoots())visit(p);
+  const rb=restBand()?.id;
+  if(rb&&s.restOrder?.length){
+    const list=[...rk.entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]),slots=[],rest=[];
+    list.forEach((id,i)=>{const o=objective(id);if(o&&bandOf(o)===rb){slots.push(i);rest.push(id);}});
+    const key=id=>{const o=objective(id);for(const a of ancChain(o&&project(o.project))){const k=s.restOrder.indexOf(a);if(k>=0)return k;}return 1e6;};
+    const sorted=rest.map((id,k)=>[id,k]).sort((a,b)=>key(a[0])-key(b[0])||a[1]-b[1]).map(x=>x[0]);
+    slots.forEach((ix,k)=>{list[ix]=sorted[k];});
+    list.forEach((id,i)=>rk.set(id,i));
+  }
   return rk;
 }
 function planOrder(){const rk=railRank();return s.objectives.filter(o=>!objHidden(o)).sort((a,b)=>(rk.get(a.id)??1e9)-(rk.get(b.id)??1e9));}
@@ -6088,7 +6101,7 @@ function dropInfo(e){
       else if(drag.mk==='proj'){const dp=project(drag.id);
         if(dp){const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
           let nb=el.closest('.tl-pbox[data-proj]');
-          while(nb){const q=project(nb.dataset.proj);if(nb.dataset.proj===drag.id){nb=null;break;}if(q&&((par(q)===par(dp)&&(par(q)||q.area===dp.area))||(isRestRoot(q)&&isRestRoot(dp)))&&!isDesc(q.id,dp.id))break;nb=nb.parentElement?.closest('.tl-pbox[data-proj]');}
+          while(nb){const q=project(nb.dataset.proj);if(nb.dataset.proj===drag.id){nb=null;break;}if(q&&((par(q)===par(dp)&&(par(q)||q.area===dp.area))||(isRestUnit(q)&&isRestUnit(dp)&&!related(q,dp)))&&!isDesc(q.id,dp.id))break;nb=nb.parentElement?.closest('.tl-pbox[data-proj]');}
           if(nb)tg={el:nb,id:nb.dataset.proj,after:half(nb)};}}
       if(tg)return {type:'tlshift',el:tg.el,date:d,n,ref:{id:tg.id,after:tg.after},cls:tg.after?'drop-after':'drop-before',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};
       return {type:'tlshift',el:tl,date:d,n,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};}
@@ -6113,7 +6126,7 @@ function dropInfo(e){
     const dp=project(drag.id);if(!dp)return null;
     const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
     let n=el.closest('.plp,.pnode');
-    while(n){const q=project(n.dataset.proj);if(n.dataset.proj===drag.id)return null;if(q&&((par(q)===par(dp)&&(par(q)||q.area===dp.area))||(isRestRoot(q)&&isRestRoot(dp)))&&!isDesc(q.id,dp.id))break;n=n.parentElement?.closest('.plp,.pnode');}
+    while(n){const q=project(n.dataset.proj);if(n.dataset.proj===drag.id)return null;if(q&&((par(q)===par(dp)&&(par(q)||q.area===dp.area))||(isRestUnit(q)&&isRestUnit(dp)&&!related(q,dp)))&&!isDesc(q.id,dp.id))break;n=n.parentElement?.closest('.plp,.pnode');}
     if(!n)return null;
     const a=s.projects.indexOf(dp)<s.projects.indexOf(project(n.dataset.proj));
     return {type:'pproj',el:n,after:a,cls:a?'drop-after':'drop-before'};
@@ -6162,12 +6175,12 @@ function settleOrder(kind,id){
   let me,sibs,arr;
   if(kind==='obj'){me=objective(id);if(!me)return false;arr=s.objectives;sibs=arr.filter(o=>o!==me&&o.project===me.project&&!objHidden(o));}
   else{me=project(id);if(!me)return false;
-    if(isRestRoot(me)){arr=orderedRoots();sibs=arr.filter(q=>q!==me&&isRestRoot(q)&&!projHidden(q.id));}
+    if(isRestUnit(me)){arr=restUnits();if(!arr.includes(me))arr.push(me);sibs=arr.filter(q=>q!==me&&!related(q,me)&&!projHidden(q.id));}
     else{arr=s.projects;sibs=arr.filter(q=>q!==me&&par(q)===par(me)&&(par(q)||q.area===me.area)&&!projHidden(q.id));}}
   const sp=x=>unitSpan(kind,x.id,plan),ms=sp(me);if(!ms)return false;
   sibs=sibs.filter(x=>sp(x)).sort((a,b)=>arr.indexOf(a)-arr.indexOf(b));
   const mi=arr.indexOf(me),below=sibs.filter(x=>arr.indexOf(x)>mi),above=sibs.filter(x=>arr.indexOf(x)<mi);
-  const mvTo=(ref,after)=>kind==='obj'?mv(s.objectives,me,ref,after):(isRestRoot(me)&&isRestRoot(ref)?moveRest(me,ref,after):moveProjUnit(me,ref,after));
+  const mvTo=(ref,after)=>kind==='obj'?mv(s.objectives,me,ref,after):(isRestUnit(me)&&isRestUnit(ref)&&!related(me,ref)?moveRest(me,ref,after):moveProjUnit(me,ref,after));
   const aft=below.filter(x=>sp(x).z<ms.a);
   if(aft.length){mvTo(aft.at(-1),true);return true;}
   const bef=above.filter(x=>ms.z<sp(x).a);
@@ -6208,7 +6221,7 @@ function reorderByDate(kind,id,ns,plan0,dir=0){
   if(dir>0)want=Math.max(want,Math.min(cur+1,sibs.length));
   if(dir<0)want=Math.min(want,Math.max(cur-1,0));
   if(want===cur)return false;
-  const mvTo=(ref,after)=>kind==='obj'?mv(s.objectives,me,ref,after):(isRestRoot(me)&&isRestRoot(ref)?moveRest(me,ref,after):moveProjUnit(me,ref,after));
+  const mvTo=(ref,after)=>kind==='obj'?mv(s.objectives,me,ref,after):(isRestUnit(me)&&isRestUnit(ref)&&!related(me,ref)?moveRest(me,ref,after):moveProjUnit(me,ref,after));
   if(want>=sibs.length)mvTo(sibs.at(-1),true);else mvTo(sibs[want],false);
   return true;
 }
@@ -6289,7 +6302,7 @@ document.addEventListener('drop',e=>{
       }
       if(i.ref){/* colocación explícita: antes o después del hermano señalado */
         if(dr.mk==='obj'){const me=objective(dr.id),ref=objective(i.ref.id);if(me&&ref)mv(s.objectives,me,ref,i.ref.after);}
-        else{const me=project(dr.id),ref=project(i.ref.id);if(me&&ref){if(isRestRoot(me)&&isRestRoot(ref))moveRest(me,ref,i.ref.after);else moveProjUnit(me,ref,i.ref.after);}}
+        else{const me=project(dr.id),ref=project(i.ref.id);if(me&&ref){if(isRestUnit(me)&&isRestUnit(ref)&&!related(me,ref))moveRest(me,ref,i.ref.after);else moveProjUnit(me,ref,i.ref.after);}}
       }else if(dr.mk==='obj'||dr.mk==='proj'){settleOrder(dr.mk,dr.id);
         if(dr.mk==='obj'){const oo=objective(dr.id);if(oo&&soleObj(oo))settleOrder('proj',oo.project);}}
       if(n)dropNatural(ids.map(objective).filter(Boolean));save();});return;
