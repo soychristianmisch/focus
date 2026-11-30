@@ -3225,7 +3225,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=273;
+const APPVER=274;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -7058,21 +7058,44 @@ function snapLocal(why){
 let SYNC_BASE=null;
 const setBase=d=>{try{SYNC_BASE=JSON.stringify(d);localStorage.setItem('focus.base',SYNC_BASE);}catch{}};
 const getBase=()=>{if(SYNC_BASE)return JSON.parse(SYNC_BASE);try{const t=localStorage.getItem('focus.base');return t?JSON.parse(t):undefined;}catch{return undefined;}};
-/* ¿hay una versión más nueva de la app publicada? entonces no escribo y recargo (una app vieja podría pisar cambios nuevos) */
+/* ¿hay una versión más nueva de la app publicada (version.json, minúsculo)? Si la hay, no escribo nada en el servidor hasta recargar.
+   Recarga sola solo si estás inactivo y sin cambios pendientes; si no, un aviso discreto con botón. */
+let lastActive=Date.now();
+['pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,()=>{lastActive=Date.now();},{passive:true,capture:true}));
 async function checkUpdate(){
   try{
-    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
-    const m=(await r.text()).match(/const APPVER=(\d+);/);
-    if(m&&+m[1]>APPVER)outdatedApp();
+    const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});if(!r.ok)return false;
+    const j=await r.json();if(+j.v>APPVER){outdatedApp();return true;}
+    try{sessionStorage.removeItem('focus.rl');}catch{}
   }catch{}
+  return false;
+}
+const idleFor=ms=>!typing()&&Date.now()-lastActive>ms;
+function reloadFresh(){
+  try{document.activeElement?.blur?.();}catch{}
+  let n=0;try{n=+sessionStorage.getItem('focus.rl')||0;}catch{}
+  if(n>=3)return;try{sessionStorage.setItem('focus.rl',String(n+1));}catch{}
+  setTimeout(()=>{location.replace(location.pathname+'?r='+Date.now());},400);
 }
 function outdatedApp(){
-  if(cloud.outdated)return;cloud.outdated=true;
-  try{snapLocal('app desactualizada');}catch{}
-  const b=document.createElement('div');b.id='updbar';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#d44c47;color:#fff;padding:12px 16px;font:600 14px system-ui;text-align:center;cursor:pointer';
-  b.textContent='Hay una versión nueva de Focus. Toca aquí para actualizar (no se guardará nada hasta entonces).';
-  b.onclick=()=>{location.href=location.pathname+'?r='+Date.now();};
-  document.body.appendChild(b);
+  if(!cloud.outdated){
+    cloud.outdated=true;
+    try{snapLocal('app desactualizada');}catch{}
+    const b=document.createElement('div');b.id='updbar';
+    b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));z-index:99999;display:flex;gap:12px;align-items:center;background:#2b2b28;color:#fff;padding:9px 10px 9px 16px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:500 14px system-ui;max-width:calc(100vw - 24px)';
+    b.innerHTML='<span>Hay una versión nueva de Focus</span><button type="button" style="border:0;border-radius:9px;background:#fff;color:#222;font:600 13px system-ui;padding:6px 12px;cursor:pointer">Actualizar</button>';
+    b.querySelector('button').onclick=()=>{b.querySelector('span').textContent='Actualizando…';reloadFresh();};
+    document.body.appendChild(b);
+  }
+  /* al abrir la app, o tras mucho rato sin tocarla, y sin cambios pendientes: recarga sin preguntar */
+  if(!cloud.dirty&&(!cloud.ready||idleFor(600000)))reloadFresh();
+}
+async function oldRejected(r){
+  if(r.status===400||r.status===403||r.status===409){
+    const t=await r.clone().text().catch(()=>'');
+    if(/desactualizada|P0001/.test(t)){outdatedApp();return true;}
+  }
+  return false;
 }
 async function pull(force=false){
   if(!cloud.session)return;
@@ -7120,7 +7143,7 @@ async function push(now=false){
         if(base){
           /* solo escribe si nadie más ha guardado desde la última sincronización */
           const r=await sb('/rest/v1/app_state?user_id=eq.'+cloud.session.user_id+'&updated_at=eq.'+encodeURIComponent(base),{method:'PATCH',headers:{Prefer:'return=representation'},body:{data:s,updated_at:ts}});
-          if(!r.ok)throw new Error(r.status);
+          if(!r.ok){if(await oldRejected(r)){cloud.busy=false;return;}throw new Error(r.status);}
           const rows=await r.json();
           if(!rows.length){
             /* otro dispositivo guardó antes: fusiono sus cambios con los míos en vez de descartar los míos */
@@ -7140,7 +7163,7 @@ async function push(now=false){
           newTs=rows[0].updated_at||ts;
         }else{
           const r=await sb('/rest/v1/app_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{user_id:cloud.session.user_id,data:s,updated_at:ts}});
-          if(!r.ok)throw new Error(r.status);
+          if(!r.ok){if(await oldRejected(r)){cloud.busy=false;return;}throw new Error(r.status);}
           try{const rows=await r.json();if(rows[0]?.updated_at)newTs=rows[0].updated_at;}catch{}
         }
         cloud.remoteTs=newTs;lsSet(SYNC_KEY,newTs);setBase(JSON.parse(sent));
@@ -7207,7 +7230,7 @@ async function cloudInit(){
   else{cloud.ready=true;if(lsGet(OFF_KEY)!=='1')loginUI();}
   setInterval(()=>{if(cloud.session&&!cloud.busy&&document.visibilityState==='visible')cloud.dirty?push(true):pull();},45000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloud.session&&!cloud.busy){checkUpdate().then(()=>{if(!cloud.outdated)cloud.dirty?push(true):pull();});}});
-  setInterval(()=>{if(document.visibilityState==='visible')checkUpdate();},300000);
+  setInterval(()=>{if(document.visibilityState==='visible')checkUpdate().then(o=>{if(o&&!cloud.dirty&&idleFor(600000))reloadFresh();});},300000);
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&cloud.session&&cloud.dirty&&!cloud.busy)setTimeout(()=>push(true),250);});
   document.addEventListener('focusout',()=>{setTimeout(()=>{if(cloud.session&&cloud.dirty&&!cloud.busy&&!typing())push(true);},300);});
   addEventListener('online',()=>{if(cloud.session)cloud.dirty?push(true):pull();});
