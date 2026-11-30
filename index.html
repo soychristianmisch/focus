@@ -1342,7 +1342,7 @@ button.gl.sti:hover{filter:brightness(.96)}
 .wmodes .wmode.comp[aria-pressed=true],.wmodes .wmode.comp[aria-pressed=true]:hover{background:color-mix(in srgb,var(--accent) 88%,#000);color:#fff;border-color:color-mix(in srgb,var(--accent) 88%,#000)}
 
 /* v72 secciones y modo proyecto único */
-.rsec,.csec{font-size:11px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);padding:6px 8px 4px}
+.rsec,.csec{font-size:11px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--mute);padding:6px 8px 4px}
 .rsec{margin-top:16px}.rsec:first-of-type{margin-top:6px}
 .csec{margin:14px 2px 0;padding:0 2px}
 .bubbles.one>.csec:first-child{margin-top:0}
@@ -1684,7 +1684,7 @@ button.gl.sti{cursor:pointer;border:0;font:inherit}
 .task.running .impb.on{color:#fff}
 
 /* v124 Focus apilado + modo Hoy compacto */
-.focusc .csec{font-size:11.5px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);margin:26px 2px 10px;display:flex;align-items:center;gap:8px}
+.focusc .csec{font-size:11.5px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--mute);margin:26px 2px 10px;display:flex;align-items:center;gap:8px}
 .focusc .csec .stn{font-style:normal;font-weight:500;opacity:.7;margin:0}
 .focusc .colhead+.csec{margin-top:14px}
 .colhead.fh{gap:14px}
@@ -1831,7 +1831,7 @@ button.gl.sti{cursor:pointer;border:0;font:inherit}
 .keyblock{display:grid;gap:12px;margin:0 0 22px}
 .kt{display:grid;gap:4px}
 .ktctx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 6px;font-size:11.5px;color:var(--mute);min-height:18px}
-.ktsec{font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:10.5px;color:var(--faint)}
+.ktsec{font-weight:600;letter-spacing:0;text-transform:none;font-size:10.5px;color:var(--faint)}
 .ktobj{color:var(--mute)}
 .kt .atag{cursor:default}
 .kt .task{padding-left:14px;padding-right:14px;border-radius:12px}
@@ -2168,7 +2168,7 @@ mark.hl{background:#ffe14d;color:#000}
 .rbw{display:flex;align-items:center;gap:7px;margin-top:4px}
 .plrail .ritem .rt{overflow:hidden}
 .plrail .ritem .rm small{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.plsec{box-sizing:border-box;display:flex;align-items:center;gap:7px;width:100%;padding:16px 8px 6px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;color:var(--mute)}
+.plsec{box-sizing:border-box;display:flex;align-items:center;gap:7px;width:100%;padding:16px 8px 6px;font-size:10.5px;letter-spacing:0;text-transform:none;font-weight:650;color:var(--mute)}
 .plsec .cnt{margin-left:auto;font-weight:600}
 .plchev{width:13px;height:13px;flex:none;transition:transform .15s;color:var(--faint)}.plchev.shut{transform:rotate(-90deg)}
 .plband{display:flex;align-items:center;gap:7px;margin:12px 8px 4px;padding-top:9px;border-top:1.5px dashed var(--line2);font-size:11px;color:var(--mute);font-weight:600}
@@ -2249,7 +2249,7 @@ mark.hl{background:#ffe14d;color:#000}
 #antip .th b{font-size:13px;font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;color:color-mix(in srgb,var(--ac,var(--ink)) 55%,var(--ink))}
 #antip .th em,#antip .tr em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
 #antip .tp{display:block;color:var(--faint);font-size:11px;margin-top:1px}
-#antip .ts{margin:8px 0 2px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:650;color:color-mix(in srgb,var(--ac,var(--mute)) 65%,var(--mute))}
+#antip .ts{margin:8px 0 2px;font-size:10.5px;letter-spacing:0;text-transform:none;font-weight:650;color:color-mix(in srgb,var(--ac,var(--mute)) 65%,var(--mute))}
 #antip .tr{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:2px 0}
 #antip .tr span{display:flex;gap:7px;align-items:baseline;min-width:0}
 #antip .tr span i.bx{flex:none;position:relative;top:2px;width:13px;height:13px;border-radius:4px;border:1.6px solid color-mix(in srgb,var(--ac,var(--mute)) 55%,var(--mute));box-sizing:border-box}
@@ -2920,6 +2920,14 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 .oc-bot .pbw{width:100%}
 .bprog .plegend b,.plegend b{font-size:inherit;font-weight:650}
 .tq{z-index:5000!important}
+/* el recuadro de «sin tiempo registrado» se ajusta siempre a la pantalla (móvil incluido) */
+.tq{grid-template-columns:minmax(0,1fr);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto}
+.tq-box{box-sizing:border-box;width:min(460px,100%);max-width:100%;min-width:0;margin:auto;max-height:calc(100dvh - 24px);overflow:auto}
+.tq-box p.tq-n{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tq-row{flex-wrap:wrap;row-gap:8px}
+.pj-drow.arch{display:flex;align-items:center;gap:10px;padding:8px 4px}.pj-drow.arch .pjd-n{flex:1;min-width:0}.pj-drow.arch small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.tq-row .grow{flex:1 1 8px;min-width:0}
+@media (max-width:480px){.tq-row .btn,.tq-row .tq-l{flex:1 1 auto}.tq-row .grow{display:none}.tq-row input{width:72px}}
 #noticeM{z-index:4000}
 
 /* v257: en pausa = azul normal, sin amarillo ni parpadeo */
@@ -2987,7 +2995,7 @@ html body.paused .flcard.paused{background:transparent!important}
 .plph.drop-in{background:color-mix(in srgb,var(--ac,#448361) 16%,transparent)!important;box-shadow:inset 0 0 0 2px var(--ac,#448361);border-radius:8px}
 .plo.drop-before,.plo.drop-after{position:relative}
 
-.rsec{margin-top:10px}.rsec .sname{font-weight:650}
+.rsc{margin-top:10px}.rsc .sname{font-weight:650}
 .rsadd{display:block;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;padding:5px 10px;cursor:pointer;border-radius:6px}
 .rsadd:hover{background:var(--hover);color:var(--ink)}
 .tb-daily .tb-bhead .tb-bl small{margin-left:8px;color:var(--mute)}
@@ -3200,7 +3208,7 @@ function migrate(d){
   d.tasks.forEach(t=>{if(!t.objective){if(t.section==='Tareas diarias')t.section=RECUR;else if(t.section===DDS)t.section='';}});
   d.dailySections??=[];d.dailySections=d.dailySections.map(x=>x==='Tareas diarias'?RECUR:x);d.dailySections=[RECUR,...d.dailySections.filter(x=>x!==RECUR&&x!==HOY)];
   d.dailySections=d.dailySections.filter(x=>x!==DDS);
-  d.tasks.forEach(t=>{if(!t.objective&&t.section===HOY)t.section='';});d.recurSecs=Array.isArray(d.recurSecs)?d.recurSecs:[];
+  d.tasks.forEach(t=>{if(!t.objective&&t.section===HOY)t.section='';});d.recurSecs=Array.isArray(d.recurSecs)?d.recurSecs:[];d.archive=Array.isArray(d.archive)?d.archive:[];
   d.hoursOn??={};d.bandHours??={Ministerio:5,Negocios:3,Otras:2};
   if(!d.bands){const bh=d.bandHours,T=(bh.Ministerio+bh.Negocios+bh.Otras)||1,mk=(id,name,areas,rest)=>({id,name,areas,rest,hours:[0,1,2,3,4,5,6].map(w=>Math.round((d.hours[w]||0)*bh[id]/T*100)/100)});
     d.bands=[mk('Ministerio','Ministerio',['Ministerio']),mk('Negocios','Negocios',['Negocios']),mk('Otras','Otras cosas',[],true)];
@@ -3225,7 +3233,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=274;
+const APPVER=275;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3551,7 +3559,7 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
       {
         const plain=list.filter(t=>!t.rsec||!rsL.includes(t.rsec));
         const blk=(g,L)=>{
-          const hd=g?'<div class="sec rsec" data-sec="'+esc(RECUR)+'" data-obj="'+o.id+'" data-rsec="'+esc(g)+'" data-secdrop="1">'+editable('rsec.name',g,g,'data-rsec="'+esc(g)+'"','sname')+
+          const hd=g?'<div class="sec rsc" data-sec="'+esc(RECUR)+'" data-obj="'+o.id+'" data-rsec="'+esc(g)+'" data-secdrop="1">'+editable('rsec.name',g,g,'data-rsec="'+esc(g)+'"','sname')+
             '<button class="sx" data-act="delRecurSec" data-id="'+esc(g)+'" title="Quitar sección (las tareas se quedan arriba)" aria-label="Quitar sección">✕</button></div>':'';
           const rw=L.map(t=>taskRow(t)).join('');
           const add='<button class="rsadd" data-act="addRecur" data-id="'+esc(g)+'">＋ Tarea</button>';
@@ -3714,6 +3722,7 @@ function projPage(p){
    '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart(st)+'</div>'+
    '</section><section id="pj-kids" class="pj-sec"><h2>Subproyectos'+(kids.length?' · '+kids.length:'')+'</h2>'+(kids.length?'<div class="pj-dlist">'+kids.map(k=>{const ks=projStats(k);return '<button type="button" class="pj-dcard kid" style="--ac:'+k.color+'" data-act="selectProject" data-id="'+k.id+'"><span class="gl sm dk"><i class="pdot"></i></span><span class="dt"><b>'+esc(k.name)+'</b><small>'+ks.objs.length+(ks.objs.length===1?' objetivo':' objetivos')+' · '+dur(ks.left)+' pendientes'+(kidsOf(k.id).length?' · '+kidsOf(k.id).length+' sub':'')+'</small></span></button>';}).join('')+'</div>':'')+
    '<button class="firstobj subp" data-act="addSubProject" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+(kids.length?'Añade otro subproyecto':'Crea un subproyecto')+'</b><small>dentro de '+esc(p.name)+'</small></span></button></section>'+
+   archCard(p.id)+
    (()=>{const dn=st.objs.filter(o=>o.status==='Completado').sort((a,b)=>objSpan(b).doneAt-objSpan(a).doneAt);return dn.length?'<section id="pj-done" class="pj-sec"><h2>Objetivos completados · '+dn.length+'</h2><div class="pj-dlist">'+dn.map(o=>doneCard(o,p.id)).join('')+'</div></section>':'';})()+
    '</div></div></div>';
 }
@@ -4662,7 +4671,7 @@ function pjmProj(p){
   const adds='<div class="pjm-adds"><button type="button" class="firstobj subp" data-act="plNewSub" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+(kids.length?'Añade otro subproyecto':'Crea un subproyecto')+'</b><small>fase o etapa dentro de '+esc(p.name)+'</small></span></button><button type="button" class="firstobj subp" data-act="plNewObj" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+(direct.length?'Crea otro objetivo':'Crea un objetivo')+'</b><small>en '+esc(p.name)+'</small></span></button></div>';
   return '<div class="pjpage" style="--pc:'+p.color+';--ac:'+p.color+'">'+head+'<div class="pj-cols"><div class="pj-left">'+projInboxHtml(p.id)+lists+adds+'<section class="pj-sec"><h2>Línea de tiempo</h2>'+(tls.length?tlScoped(tls):'')+'</section></div><div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
     card('Pendiente',dur(st.left),(n=>n+(n===1?' tarea':' tareas'))(st.ts.filter(t=>!t.done).length))+card('Trabajado en total',dur(st.total),'últimos 14 días: '+dur(st.r14))+card('Progreso',st.pct+' %',st.ts.filter(t=>t.done).length+' de '+st.ts.length+(st.ts.length===1?' tarea':' tareas'))+card('Objetivos',String(st.objs.length),st.next?'próxima fecha · '+fmt({day:'numeric',month:'short'},dateAt(st.next)):'sin fecha límite')+'</div>'+
-    '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart(st)+'</div></section>'+done+'</div></div></div>';
+    '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart(st)+'</div></section>'+archCard(p.id)+done+'</div></div></div>';
 }
 const noBack=h=>h.replace(/<button class="viewall"[^>]*>[\s\S]*?<\/button>/,'');
 function pjmObj(o){
@@ -4721,6 +4730,39 @@ function focusNew(kind,id){
     if(!el||!/^Nuevo /.test(el.textContent.trim()))return;focusEdit(kind,id,true);};
   [30,160,420].forEach(ms=>setTimeout(go,ms));
 }
+/* ---------- archivar subproyectos: salen de todo, con sus objetivos y tareas; se pueden restaurar ---------- */
+function archiveProj(id){
+  const p=project(id);if(!p)return false;
+  const pids=descIds(id),oids=s.objectives.filter(o=>pids.includes(o.project)).map(o=>o.id),tids=s.tasks.filter(t=>oids.includes(t.objective)).map(t=>t.id);
+  if(s.running&&tids.includes(s.running.id)){notify('Hay un temporizador en marcha en una tarea de este subproyecto. Páralo antes de archivar.');return false;}
+  const item={id,at:Date.now(),parent:p.parent||'',name:p.name,
+    projects:s.projects.filter(q=>pids.includes(q.id)),objectives:s.objectives.filter(o=>oids.includes(o.id)),tasks:s.tasks.filter(t=>tids.includes(t.id)),plans:s.plans.filter(x=>tids.includes(x.task))};
+  s.archive=(s.archive||[]).filter(a=>a.id!==id);s.archive.push(item);
+  s.projects=s.projects.filter(q=>!pids.includes(q.id));s.objectives=s.objectives.filter(o=>!oids.includes(o.id));s.tasks=s.tasks.filter(t=>!tids.includes(t.id));s.plans=s.plans.filter(x=>!tids.includes(x.task));
+  s.hideP=(s.hideP||[]).filter(x=>!pids.includes(x));if(s.restOrder)s.restOrder=s.restOrder.filter(x=>!pids.includes(x));
+  s.paused=(s.paused||[]).filter(x=>!tids.includes(x));if(tids.includes(s.pauseId))s.pauseId='';
+  for(const d of Object.keys(s.order||{}))s.order[d]=s.order[d].filter(x=>!tids.includes(x));
+  return item;
+}
+function unarchiveProj(id){
+  const a=(s.archive||[]).find(x=>x.id===id);if(!a)return false;
+  const have=new Set(s.projects.map(q=>q.id));
+  for(const q of a.projects)if(!have.has(q.id))s.projects.push(q);
+  if(a.parent&&!project(a.parent)){const r=s.projects.find(q=>q.id===id);if(r)r.parent='';}
+  const oh=new Set(s.objectives.map(o=>o.id)),th=new Set(s.tasks.map(t=>t.id));
+  for(const o of a.objectives)if(!oh.has(o.id))s.objectives.push(o);
+  for(const t of a.tasks)if(!th.has(t.id))s.tasks.push(t);
+  for(const x of a.plans||[])s.plans.push(x);
+  s.archive=s.archive.filter(x=>x!==a);
+  return true;
+}
+const archivedKids=pid=>(s.archive||[]).filter(a=>a.parent===pid).sort((x,y)=>y.at-x.at);
+function archCard(pid){
+  const L=archivedKids(pid);if(!L.length)return '';
+  return '<section class="pj-sec" id="pj-arch"><h2>Subproyectos archivados · '+L.length+'</h2><div class="pj-dlist">'+L.map(a=>{
+    const nO=a.objectives.length,nT=a.tasks.length;
+    return '<div class="pj-drow arch"><span class="pjd-n"><b>'+esc(a.name)+'</b><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+nT+(nT===1?' tarea':' tareas')+' · archivado el '+fmt({day:'numeric',month:'short'},a.at).replace('.','')+'</small></span><button type="button" class="btn" data-act="unarchiveProj" data-id="'+esc(a.id)+'">Restaurar</button></div>';}).join('')+'</div></section>';
+}
 function plNewObj(pid,afterId){
   const o={id:uid(),project:pid,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
   s.objectives.push(o);if(afterId){const ref=objective(afterId);if(ref)mv(s.objectives,o,ref,true);}
@@ -4729,7 +4771,9 @@ function plNewObj(pid,afterId){
 function plNewSub(parId){
   const par=project(parId);if(!par)return;
   const q={id:uid(),name:'Nuevo subproyecto',area:par.area,parent:par.id,color:par.color,icon:'',notes:'',notesHtml:'',description:'',notion:''};
-  s.projects.push(q);pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();focusNew('proj.name',q.id);
+  s.projects.push(q);
+  s.objectives.push({id:uid(),project:q.id,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false});
+  pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();focusNew('proj.name',q.id);
 }
 /* ---------- analítica ---------- */
 let anTips=new Map(),tipEl=null;
@@ -5330,10 +5374,10 @@ function menuFor(kind,id,anchor){
   if(kind==='objmore')return openPop(anchor,pi('Mover a otro proyecto…','objMoveOpen','data-id="'+id+'"')+pi(o?.notion?'Cambiar enlace de Notion':'Vincular a Notion','objNotionEdit','data-id="'+id+'"')+(o?.notion?pi('Abrir en Notion','openONotion','data-id="'+id+'"'):'')+pi('Eliminar objetivo','objDelAsk','data-id="'+id+'"','danger'));
   if(kind==='objnotion'){setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(o?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(o?.notion?pi('Quitar enlace','saveONotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','saveONotion','data-id="'+id+'"')+'</div></div>');}
   if(kind==='pnotion'){const pp=project(id);setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(pp?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(pp?.notion?pi('Quitar enlace','savePNotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','savePNotion','data-id="'+id+'"')+'</div></div>');}
-  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
+  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi('Archivar subproyecto (completado)','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
   if(kind==='areaedit'){setTimeout(()=>{const i=document.querySelector('#pop input[data-areaname]');if(i&&i.dataset.fresh){i.focus();i.select();}},30);return openPop(anchor,'<div class="pinput"><label>Nombre</label><input data-areaname="'+esc(id)+'" '+(freshArea===id?'data-fresh="1" ':'')+'value="'+esc(id)+'" spellcheck="false"></div>'+pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setAreaColor" data-id="'+esc(id)+'" data-val="'+c+'" aria-pressed="'+(areaTone(id)===c)+'" aria-label="Color"></button>').join('')+'</div>'+pi('Eliminar área','delArea','data-id="'+esc(id)+'"','danger'));}
   if(kind==='parent'){const bad=descIds(id);return openPop(anchor,pi('Nivel superior (sin proyecto superior)','setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val=""',p.parent?'':'sel')+pl('Dentro de')+s.projects.filter(q=>!bad.includes(q.id)).map(q=>pi('<i class="adot" style="background:'+q.color+'"></i>'+esc(q.name),'setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val="'+q.id+'"',p.parent===q.id?'sel':'')).join(''));}
-  if(kind==='projmore')return openPop(anchor,pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>'+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
+  if(kind==='projmore')return openPop(anchor,pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>'+(p.parent?pi('Archivar subproyecto (completado)','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
 }
 function placePlan(date,clientY,cal,t,existing){
   const r=cal.getBoundingClientRect();
@@ -5621,6 +5665,11 @@ function onClick(e){
       for(const d of Object.keys(s.order))s.order[d]=s.order[d].filter(x=>!ids.includes(x));
       s.objectives=s.objectives.filter(x=>x.id!==id);if(openObj===id)openObj='';hoyOpen.delete(id);save();break;
     }
+    case 'archiveProj':{closePop();const p0=project(id);const par=p0?.parent||'';const nm=p0?.name||'';const it=archiveProj(id);if(!it)break;
+      if(typeof pjm!=='undefined'&&pjm){if(par&&project(par)){pjm={kind:'proj',id:par,px:0};}else closePjm();}
+      if(openProj===id)openProj=par||'';
+      save();notify('«'+nm+'» archivado',()=>{unarchiveProj(id);save();});break;}
+    case 'unarchiveProj':{const a0=(s.archive||[]).find(x=>x.id===id),nm=a0?.name||'';if(unarchiveProj(id)){save();notify('«'+nm+'» restaurado con sus objetivos y tareas',()=>{archiveProj(id);save();});}break;}
     case 'delProj':b.dataset.act='delProjOk';b.textContent='¿Seguro? Se borrará todo el proyecto con sus objetivos';break;
     case 'delProjOk':{
       closePop();const oids=s.objectives.filter(x=>x.project===id).map(x=>x.id);
