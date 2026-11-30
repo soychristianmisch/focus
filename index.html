@@ -3394,9 +3394,11 @@ const ICON={
 /* ---------- piezas de interfaz ---------- */
 const editable=(kind,id,text,extra='',cls='',ph='')=>'<span class="'+cls+'" contenteditable="plaintext-only" spellcheck="false" data-edit="'+kind+'" data-id="'+esc(id)+'" '+extra+(ph?' data-ph="'+esc(ph)+'"':'')+'>'+esc(text)+'</span>';
 const tagClass=v=>'s-'+slug(v);
+/* peso real de una tarea en la barra: hecha = tiempo trabajado (si lo hay); abierta = trabajado + lo que falta; sin redondear */
+const barW=t=>{const est=Math.max(0,+t.minutes||0);if(isRecur(t))return est;const w=elapsed(t.id)/60000;return t.done?(w>0?w:est):w+minutesLeft(t);};
 function progressOf(o,d=selectedDate){
   const list=s.tasks.filter(t=>t.objective===(o.id===DAILY.id?'':o.id));
-  const w=t=>Math.max(0,+t.minutes||0),tot=list.reduce((q,t)=>q+w(t),0)||0;
+  const w=barW,tot=list.reduce((q,t)=>q+w(t),0)||0;
   const r=f=>tot?100*list.filter(f).reduce((q,t)=>q+w(t),0)/tot:(list.length?100*list.filter(f).length/list.length:0);
   const prior=r(t=>t.done&&day(t.done)<d),done=r(t=>t.done&&day(t.done)===d),plan=r(t=>!t.done&&onDay(t,d));
   const tdy=day(),late=d===tdy&&list.some(t=>!t.done&&t.days.length&&!t.days.includes(tdy)&&t.days.some(x=>x<tdy));
@@ -4722,12 +4724,12 @@ function startChip(o){
 const CAL_SVG='<svg class="cic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
 /* tiempos dentro de la barra: completado · hecho hoy · falta hoy · restante */
 function barLabels(o,bar){
-  const oid=o.id===DAILY.id?'':o.id,list=s.tasks.filter(t=>t.objective===oid&&!t.nuevo),w=t=>Math.max(0,+t.minutes||0),d=selectedDate;
+  const oid=o.id===DAILY.id?'':o.id,list=s.tasks.filter(t=>t.objective===oid&&!t.nuevo),w=barW,d=selectedDate;
   bar=bar.replace(/ title="[^"]*"/,'');
-  const tot=list.reduce((q,t)=>q+w(t),0);if(!tot)return '<div class="pbw">'+bar+'</div>';
-  const sum=f=>list.filter(f).reduce((q,t)=>q+w(t),0),
-    v=[sum(t=>t.done&&day(t.done)<d),sum(t=>t.done&&day(t.done)===d),sum(t=>!t.done&&onDay(t,d))],rest=tot-v[0]-v[1]-v[2];
-  const vals=[...v,rest],lg=vals.map((m,k)=>m>0?'<span class="k'+(k+1)+'"><i></i>'+mm(m)+'</span>':'').join('');
+  const sum=f=>list.filter(f).reduce((q,t)=>q+w(t),0);
+  const v=[sum(t=>t.done&&day(t.done)<d),sum(t=>t.done&&day(t.done)===d),sum(t=>!t.done&&onDay(t,d))].map(Math.round),rest=Math.round(sum(()=>true))-v[0]-v[1]-v[2],tot=v[0]+v[1]+v[2]+Math.max(0,rest);
+  if(!tot)return '<div class="pbw">'+bar+'</div>';
+  const vals=[...v,Math.max(0,rest)],lg=vals.map((m,k)=>m>0?'<span class="k'+(k+1)+'"><i></i>'+mm(m)+'</span>':'').join('');
   return '<div class="pbw">'+bar+'<div class="plegend">'+lg+'<span class="ptotm">Total '+hrs(tot)+'</span></div></div>';
 }
 function tipProgress(o){
@@ -5864,7 +5866,7 @@ function openQuick(){
   m.innerHTML='<div class="qc-box" role="dialog" aria-modal="true" aria-label="Nuevo"><textarea id="qcin" rows="4" placeholder="Escribe o dicta lo que quieras apuntar…" aria-label="Nueva idea"></textarea>'+
     '<div class="qc-row"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><span class="grow"></span><button class="btn solid" type="button" data-act="qcSave">Guardar</button></div>'+
     '<div class="qcl-list" id="qcl" hidden></div>'+
-    '<p class="qc-h">⌘⇧N abre y dicta (otra vez activa o para el micrófono) · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>';
+    '<p class="qc-h">⌘⇧N abre · ⌘⌥⇧N abre y dicta (otra vez para el micrófono) · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>';
   document.body.appendChild(m);
   const ta=document.getElementById('qcin');ta.focus();
 }
@@ -5886,14 +5888,15 @@ function toggleMicQ(){
   r.start();document.getElementById('qmic').classList.add('on');
 }
 document.addEventListener('keydown',e=>{
-  /* atajo: Cmd+Mayús+N (Ctrl+Mayús+N fuera de Mac; Alt+N de reserva) abre Nuevo y empieza a dictar */
+  /* atajos: Cmd+Mayús+N (Alt+N de reserva) abre Nuevo sin micrófono; Cmd+Opción+Mayús+N abre y dicta */
   if(!e.isComposing&&!e.repeat){
     const lg=document.getElementById('login');
-    const cmd=(e.metaKey||e.ctrlKey)&&e.shiftKey&&!e.altKey&&e.code==='KeyN',alt=e.altKey&&!e.metaKey&&!e.ctrlKey&&e.code==='KeyN';
-    if((cmd||alt)&&!(lg&&lg.offsetParent)){
+    const mod=e.metaKey||e.ctrlKey,N=e.code==='KeyN',
+      mic=mod&&e.shiftKey&&e.altKey&&N,plain=(mod&&e.shiftKey&&!e.altKey&&N)||(e.altKey&&!mod&&!e.shiftKey&&N);
+    if((mic||plain)&&!(lg&&lg.offsetParent)){
       e.preventDefault();
-      if(!document.getElementById('qc'))openQuick();
-      toggleMicQ();return;
+      if(!document.getElementById('qc'))openQuick();else document.getElementById('qcin')?.focus();
+      if(mic)toggleMicQ();return;
     }
   }
   if(!document.getElementById('qc'))return;
@@ -6912,6 +6915,52 @@ function ensureToken(){
   return refreshing;
 }
 const hasData=d=>d&&(d.projects?.length||d.tasks?.length||d.objectives?.length);
+/* fusión de tres vías (base = último estado sincronizado, local = este dispositivo, remoto = servidor) */
+const jeq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const idList=a=>Array.isArray(a)&&a.length>0&&a.every(x=>isObj(x)&&typeof x.id==='string');
+function merge3(b,l,r){
+  if(jeq(l,r))return l;
+  if(b!==undefined&&jeq(l,b))return r;
+  if(b!==undefined&&jeq(r,b))return l;
+  if(isObj(l)&&isObj(r)){
+    const bb=isObj(b)?b:{},out={};
+    for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
+      const inL=k in l,inR=k in r,inB=k in bb;
+      if(inL&&inR){out[k]=merge3(bb[k],l[k],r[k]);continue;}
+      if(inL){if(inB&&jeq(l[k],bb[k]))continue;out[k]=l[k];continue;}
+      if(inB&&jeq(r[k],bb[k]))continue;out[k]=r[k];
+    }
+    return out;
+  }
+  if(Array.isArray(l)&&Array.isArray(r)&&(idList(l)||idList(r)||(!l.length&&idList(r)))&&(idList(l)||!l.length)&&(idList(r)||!r.length)){
+    const bm=new Map((Array.isArray(b)?b:[]).filter(x=>isObj(x)&&x.id).map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),out=new Map();
+    const pick=id=>{
+      const x=lm.get(id),y=rm.get(id),z=bm.get(id);
+      if(x&&y)return merge3(z,x,y);
+      if(x){return z&&jeq(x,z)?undefined:x;}   /* sólo local: nuevo, o borrado en remoto si no lo he tocado */
+      if(y){return z&&jeq(y,z)?undefined:y;}   /* sólo remoto: nuevo, o borrado aquí si no lo han tocado */
+      return undefined;
+    };
+    /* un elemento borrado en un lado gana al editado en el otro solo si el que borró lo tenía en la base */
+    const del=(id,side)=>bm.has(id)&&!side.has(id);
+    const lOrderSame=Array.isArray(b)&&jeq(l.filter(x=>bm.has(x.id)).map(x=>x.id),[...bm.keys()].filter(id=>lm.has(id)));
+    const first=lOrderSame?r:l,second=lOrderSame?l:r;
+    for(const x of [...first,...second]){
+      const id=x.id;if(out.has(id))continue;
+      let v;
+      if(lm.has(id)&&rm.has(id))v=merge3(bm.get(id),lm.get(id),rm.get(id));
+      else if(lm.has(id))v=del(id,rm)?undefined:lm.get(id);
+      else v=del(id,lm)?undefined:rm.get(id);
+      if(v!==undefined)out.set(id,v);
+    }
+    return [...out.values()];
+  }
+  return l;   /* ambos cambiaron lo mismo: gana este dispositivo */
+}
+let SYNC_BASE=null;
+const setBase=d=>{try{SYNC_BASE=JSON.stringify(d);localStorage.setItem('focus.base',SYNC_BASE);}catch{}};
+const getBase=()=>{if(SYNC_BASE)return JSON.parse(SYNC_BASE);try{const t=localStorage.getItem('focus.base');return t?JSON.parse(t):undefined;}catch{return undefined;}};
 async function pull(force=false){
   if(!cloud.session)return;
   try{
@@ -6923,7 +6972,7 @@ async function pull(force=false){
     if(!force&&row.updated_at===cloud.remoteTs){setCloud('ok');return;}
     if(!force&&(cloud.dirty||typing()))return;
     if(!lsGet(SYNC_KEY)&&hasData(s)&&hasData(row.data))exportData();
-    PACK_NEW=false;s=migrate(row.data);cloud.remoteTs=row.updated_at;lsSet(SYNC_KEY,row.updated_at);
+    PACK_NEW=false;s=migrate(row.data);cloud.remoteTs=row.updated_at;lsSet(SYNC_KEY,row.updated_at);setBase(s);
     if(PACK_NEW){PACK_NEW=false;setTimeout(()=>cloudSaved(),50);}
     try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
     setCloud('ok');render();
@@ -6933,30 +6982,47 @@ async function push(now=false){
   if(!cloud.session)return;
   clearTimeout(cloud.timer);
   const go=async()=>{
-    cloud.busy=true;setCloud('sync');
-    const ver=cloud.ver||0;
+    if(cloud.busy){cloud.again=true;return;}   /* un solo envío a la vez: lo pendiente se reenvía al acabar */
+    cloud.busy=true;setCloud('sync');cloud.again=false;
+    let ver=cloud.ver||0,merged=false;
     try{
-      const ts=new Date().toISOString();
-      const base=cloud.remoteTs;let newTs=ts;
-      if(base){
-        /* solo escribe si nadie más ha guardado desde la última sincronización */
-        const r=await sb('/rest/v1/app_state?user_id=eq.'+cloud.session.user_id+'&updated_at=eq.'+encodeURIComponent(base),{method:'PATCH',headers:{Prefer:'return=representation'},body:{data:s,updated_at:ts}});
-        if(!r.ok)throw new Error(r.status);
-        const rows=await r.json();
-        if(!rows.length){
-          try{localStorage.setItem('focus.conflict',JSON.stringify(s));}catch{}
-          cloud.dirty=false;lsSet(DIRTY_KEY,null);cloud.busy=false;
-          await pull(true);notify('Otro dispositivo había guardado cambios. He cargado la versión más reciente.');return;
+      for(let attempt=0;attempt<5;attempt++){
+        ver=cloud.ver||0;
+        const ts=new Date().toISOString(),base=cloud.remoteTs;let newTs=ts;
+        const sent=JSON.stringify(s);
+        if(base){
+          /* solo escribe si nadie más ha guardado desde la última sincronización */
+          const r=await sb('/rest/v1/app_state?user_id=eq.'+cloud.session.user_id+'&updated_at=eq.'+encodeURIComponent(base),{method:'PATCH',headers:{Prefer:'return=representation'},body:{data:s,updated_at:ts}});
+          if(!r.ok)throw new Error(r.status);
+          const rows=await r.json();
+          if(!rows.length){
+            /* otro dispositivo guardó antes: fusiono sus cambios con los míos en vez de descartar los míos */
+            try{localStorage.setItem('focus.conflict',sent);}catch{}
+            const g=await sb('/rest/v1/app_state?select=data,updated_at&user_id=eq.'+cloud.session.user_id);
+            if(!g.ok)throw new Error(g.status);
+            const rr=await g.json();
+            if(rr.length){
+              const remote=migrate(rr[0].data),remoteStr=JSON.stringify(remote),res=merge3(getBase(),JSON.parse(sent),JSON.parse(remoteStr));
+              s=migrate(res);cloud.remoteTs=rr[0].updated_at;lsSet(SYNC_KEY,rr[0].updated_at);setBase(JSON.parse(remoteStr));
+              try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+              merged=true;cloud.ver=(cloud.ver||0)+1;continue;
+            }
+            cloud.remoteTs=undefined;continue;
+          }
+          newTs=rows[0].updated_at||ts;
+        }else{
+          const r=await sb('/rest/v1/app_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{user_id:cloud.session.user_id,data:s,updated_at:ts}});
+          if(!r.ok)throw new Error(r.status);
+          try{const rows=await r.json();if(rows[0]?.updated_at)newTs=rows[0].updated_at;}catch{}
         }
-        newTs=rows[0].updated_at||ts;
-      }else{
-        const r=await sb('/rest/v1/app_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{user_id:cloud.session.user_id,data:s,updated_at:ts}});
-        if(!r.ok)throw new Error(r.status);
-        try{const rows=await r.json();if(rows[0]?.updated_at)newTs=rows[0].updated_at;}catch{}
+        cloud.remoteTs=newTs;lsSet(SYNC_KEY,newTs);setBase(JSON.parse(sent));
+        if((cloud.ver||0)===ver){cloud.dirty=false;lsSet(DIRTY_KEY,null);setCloud('ok');}
+        break;
       }
-      cloud.remoteTs=newTs;lsSet(SYNC_KEY,newTs);if((cloud.ver||0)===ver){cloud.dirty=false;lsSet(DIRTY_KEY,null);setCloud('ok');}
+      if(merged){if(typing())pendingRender=true;else render();}
     }catch(e){cloud.dirty=true;setCloud('off');cloud.timer=setTimeout(()=>push(true),15000);}
     cloud.busy=false;
+    if(cloud.again&&cloud.dirty){cloud.again=false;setTimeout(()=>push(true),50);}
   };
   if(now)return go();
   const arm=()=>{cloud.timer=setTimeout(()=>{if(typing())arm();else go();},1500);};arm();
