@@ -2925,7 +2925,7 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 .tq-box{box-sizing:border-box;width:min(460px,100%);max-width:100%;min-width:0;margin:auto;max-height:calc(100dvh - 24px);overflow:auto}
 .tq-box p.tq-n{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tq-row{flex-wrap:wrap;row-gap:8px}
-.pj-drow.arch{display:flex;align-items:center;gap:10px;padding:8px 4px}.pj-drow.arch .pjd-n{flex:1;min-width:0}.pj-drow.arch small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.pj-drow.arch{display:flex;align-items:center;gap:10px;padding:8px 4px}.pj-drow.arch .pjd-n{flex:1;min-width:0}.pj-drow.arch small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.pj-drow.arch .archgo{border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit;padding:0;white-space:normal}.pj-drow.arch .archgo b{font-weight:600}.pj-drow.arch .btn{white-space:nowrap}@media(max-width:640px){.pj-drow.arch{flex-wrap:wrap}.pj-drow.arch .archgo{flex-basis:100%}}
 .tq-row .grow{flex:1 1 8px;min-width:0}
 @media (max-width:480px){.tq-row .btn,.tq-row .tq-l{flex:1 1 auto}.tq-row .grow{display:none}.tq-row input{width:72px}}
 #noticeM{z-index:4000}
@@ -3233,7 +3233,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=275;
+const APPVER=276;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3268,6 +3268,7 @@ function syncPlanDays(){
   }finally{syncBusy=false;}
 }
 function save(refresh=true){
+  if(sweepQ.size){const q=[...sweepQ];sweepQ.clear();for(const x of q)sweepCompleted(x);}
   normalizeSections(s);
   try{localStorage.setItem(KEY,JSON.stringify(s));persist=true;}
   catch{persist=false;notify('El navegador no pudo guardar. Exporta una copia desde Ajustes.');}
@@ -3360,11 +3361,12 @@ function pause(){
   selected=s.running.id;s.pauseId=selected;s.paused=[selected,...s.paused.filter(x=>x!==selected)];closeTimer();save();
 }
 /* si no queda ninguna tarea abierta, el proyecto pasa a Completado y sube al principio de esa lista */
+const sweepQ=new Set();
 function autoCompleteObj(oid){
   const o=oid&&objective(oid);if(!o||o.status==='Completado')return;
   const L=s.tasks.filter(x=>x.objective===oid);
   if(!L.length||L.some(x=>!x.done))return;
-  o.status='Completado';
+  o.status='Completado';sweepQ.add(oid);
   const i=s.objectives.indexOf(o);s.objectives.splice(i,1);
   const j=s.objectives.findIndex(x=>x.status==='Completado');
   if(j<0)s.objectives.splice(i,0,o);else s.objectives.splice(j,0,o);
@@ -3574,7 +3576,7 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   if(daily)body=body.replace('\u0001GREEN\u0001','<div class="recurcard dc dc-hoy dc-grn">'+grn.rec+(grn.hoy?'<div class="dcpart">'+grn.hoy+'</div>':'')+'</div>');
   if(!daily&&!cp&&!today&&!dayOnly&&nw.length)body=dcCard('dc-inb','Inbox',TRAY_SVG,'<div class="tasks" data-mode="list" data-inbox="1">'+nw.map(taskRow).join('')+'</div>',' data-inbox="1"')+body;
   if(today&&!rendered&&!cp)body+=endZ(oid,'','',o.id,true,true);
-  if(!today&&!embed&&!cp&&!open.length&&!rendered)body+='<div class="emptyz">'+endZ(oid,'','',o.id,daily,false)+'</div>';
+  if(!today&&(!embed||o.status==='Completado')&&!cp&&!open.length&&!rendered)body+='<div class="emptyz">'+endZ(oid,'','',o.id,daily,false)+'</div>';
   if(done.length&&!cp)body+='<div class="donebox"><button data-act="toggleDoneBox" data-id="'+esc(key)+'">'+(doneOpen.has(key)?'Ocultar':'Mostrar')+' completadas · '+done.length+'</button></div>'+(doneOpen.has(key)?(daily?[RECUR,'',...dsec]:['',...sections]).map(sec=>{
     const dl=done.filter(t=>t.section===sec);if(!dl.length)return '';
     const hid=sec&&sec!==RECUR&&sec!==HOY&&!open.some(t=>t.section===sec)&&!reop.includes(sec);
@@ -4624,14 +4626,14 @@ function viewPlan(){
 let pjm=null,pjmFocus=null;
 const tlScoped=(projects,only)=>timeline(projects,true,{scoped:true,id:'tlq',only}).replace(/ draggable="true"/g,'').replace(/ data-drag="[^"]*"/g,'');
 function openPjm(kind,id){
-  closePjm();closePop();pjm={kind,id,px:0};
+  closePjm(true);closePop();pjm={kind,id,px:0};settlePeeked(kind,id);
   if(kind==='proj'){const ids=descIds(id);for(const o of s.objectives)if(ids.includes(o.project)&&o.status!=='Completado')pjOpenObj.add(o.id);pjOpenSave();}
   const m=document.createElement('div');m.id='pjm';m.className='pjm';
   m.innerHTML='<div class="pjm-box" role="dialog" aria-modal="true"><div class="pjm-top"><span class="pjm-k"></span><button type="button" class="pmx pjmx" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pjm-body"></div></div>';
   document.body.appendChild(m);pjmRender();
 }
 let pjmClosedAt=0;
-function closePjm(){if(document.getElementById('pjm'))pjmClosedAt=Date.now();document.getElementById('pjm')?.remove();pjm=null;}
+function closePjm(keep){if(document.getElementById('pjm'))pjmClosedAt=Date.now();document.getElementById('pjm')?.remove();pjm=null;if(!keep)settlePeeked();}
 function pjmDone(o,rootId){
   const p=project(o.project),sp=objSpan(o);
   return '<button type="button" class="pj-dcard" style="--ac:'+(p?.color||'#b4b4ae')+'" data-act="pjOpen" data-kind="obj" data-id="'+esc(o.id)+'"><span class="gl sm dk">'+ICON.check+'</span><span class="dt"><b>'+esc(o.name)+'</b><small>'+sp.ts.length+(sp.ts.length===1?' tarea':' tareas')+' · '+dur(sp.worked)+' trabajadas'+(sp.doneAt?' · '+fmt({day:'numeric',month:'short',year:'numeric'},sp.doneAt).replace('.',''):'')+'</small></span></button>';
@@ -4734,11 +4736,11 @@ function focusNew(kind,id){
 function archiveProj(id){
   const p=project(id);if(!p)return false;
   const pids=descIds(id),oids=s.objectives.filter(o=>pids.includes(o.project)).map(o=>o.id),tids=s.tasks.filter(t=>oids.includes(t.objective)).map(t=>t.id);
-  if(s.running&&tids.includes(s.running.id)){notify('Hay un temporizador en marcha en una tarea de este subproyecto. Páralo antes de archivar.');return false;}
+  if(s.running&&tids.includes(s.running.id)){notify('Hay un temporizador en marcha en una tarea de este subproyecto. Páralo antes de completarlo.');return false;}
   const item={id,at:Date.now(),parent:p.parent||'',name:p.name,
-    projects:s.projects.filter(q=>pids.includes(q.id)),objectives:s.objectives.filter(o=>oids.includes(o.id)),tasks:s.tasks.filter(t=>tids.includes(t.id)),plans:s.plans.filter(x=>tids.includes(x.task))};
+    projects:s.projects.filter(q=>pids.includes(q.id)),objectives:s.objectives.filter(o=>oids.includes(o.id)),tasks:s.tasks.filter(t=>tids.includes(t.id)),plans:s.plans.filter(x=>tids.includes(x.task)),entries:s.entries.filter(x=>tids.includes(x.task)),notes:s.notes.filter(x=>tids.includes(x.task))};
   s.archive=(s.archive||[]).filter(a=>a.id!==id);s.archive.push(item);
-  s.projects=s.projects.filter(q=>!pids.includes(q.id));s.objectives=s.objectives.filter(o=>!oids.includes(o.id));s.tasks=s.tasks.filter(t=>!tids.includes(t.id));s.plans=s.plans.filter(x=>!tids.includes(x.task));
+  s.projects=s.projects.filter(q=>!pids.includes(q.id));s.objectives=s.objectives.filter(o=>!oids.includes(o.id));s.tasks=s.tasks.filter(t=>!tids.includes(t.id));s.plans=s.plans.filter(x=>!tids.includes(x.task));s.entries=s.entries.filter(x=>!tids.includes(x.task));s.notes=s.notes.filter(x=>!tids.includes(x.task));
   s.hideP=(s.hideP||[]).filter(x=>!pids.includes(x));if(s.restOrder)s.restOrder=s.restOrder.filter(x=>!pids.includes(x));
   s.paused=(s.paused||[]).filter(x=>!tids.includes(x));if(tids.includes(s.pauseId))s.pauseId='';
   for(const d of Object.keys(s.order||{}))s.order[d]=s.order[d].filter(x=>!tids.includes(x));
@@ -4753,15 +4755,50 @@ function unarchiveProj(id){
   for(const o of a.objectives)if(!oh.has(o.id))s.objectives.push(o);
   for(const t of a.tasks)if(!th.has(t.id))s.tasks.push(t);
   for(const x of a.plans||[])s.plans.push(x);
+  for(const x of a.entries||[])s.entries.push(x);for(const x of a.notes||[])s.notes.push(x);
   s.archive=s.archive.filter(x=>x!==a);
   return true;
 }
 const archivedKids=pid=>(s.archive||[]).filter(a=>a.parent===pid).sort((x,y)=>y.at-x.at);
+/* un subproyecto se completa solo cuando todos los objetivos suyos y de sus descendientes están completados */
+const projAllDone=p=>{const ids=descIds(p.id),os=s.objectives.filter(x=>ids.includes(x.project));return os.length>0&&os.every(x=>x.status==='Completado');};
+const peeked=new Set();
+function topComplete(p){let top=null;while(p&&p.parent&&project(p.parent)&&projAllDone(p)){top=p;p=project(p.parent);}return top;}
+function completeTree(top,msg){
+  const par=top.parent||'',ids=descIds(top.id),nm=top.name,id=top.id;
+  const inTree=!!pjm&&(pjm.kind==='proj'?ids.includes(pjm.id):pjm.kind==='obj'?ids.includes(objective(pjm.id)?.project):false);
+  if(!archiveProj(id))return false;
+  for(const x of ids)peeked.delete(x);
+  if(inTree){if(par&&project(par))pjm={kind:'proj',id:par,px:0};else closePjm();}
+  if(ids.includes(openProj))openProj=par||'';
+  if(msg)notify('Subproyecto «'+nm+'» completado',()=>{unarchiveProj(id);save();});
+  return true;
+}
+function sweepCompleted(oid){
+  const o=objective(oid);if(!o||o.status!=='Completado')return;
+  const top=topComplete(project(o.project));if(!top)return;
+  if([...peeked].some(x=>descIds(top.id).includes(x)))return;
+  completeTree(top,true);
+}
+/* al salir de un subproyecto completado que se estaba visitando, vuelve a completados si no se ha creado nada nuevo */
+function settlePeeked(kind,id){
+  if(!peeked.size)return;
+  let tgt=null;if(kind==='proj')tgt=id;else if(kind==='obj')tgt=objective(id)?.project;
+  let ch=false;
+  for(const pid of [...peeked]){
+    const p=project(pid);if(!p){peeked.delete(pid);continue;}
+    if(tgt&&descIds(pid).includes(tgt))continue;
+    if(projAllDone(p)){const top=topComplete(p);if(top&&completeTree(top,false))ch=true;}
+    peeked.delete(pid);
+  }
+  if(ch)save();
+}
+function peekProj(id){const a=(s.archive||[]).find(x=>x.id===id);if(!a)return;if(unarchiveProj(id)){peeked.add(id);save(false);openPjm('proj',id);}}
 function archCard(pid){
   const L=archivedKids(pid);if(!L.length)return '';
-  return '<section class="pj-sec" id="pj-arch"><h2>Subproyectos archivados · '+L.length+'</h2><div class="pj-dlist">'+L.map(a=>{
+  return '<section class="pj-sec" id="pj-arch"><h2>Subproyectos completados · '+L.length+'</h2><div class="pj-dlist">'+L.map(a=>{
     const nO=a.objectives.length,nT=a.tasks.length;
-    return '<div class="pj-drow arch"><span class="pjd-n"><b>'+esc(a.name)+'</b><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+nT+(nT===1?' tarea':' tareas')+' · archivado el '+fmt({day:'numeric',month:'short'},a.at).replace('.','')+'</small></span><button type="button" class="btn" data-act="unarchiveProj" data-id="'+esc(a.id)+'">Restaurar</button></div>';}).join('')+'</div></section>';
+    return '<div class="pj-drow arch"><button type="button" class="pjd-n archgo" data-act="peekProj" data-id="'+esc(a.id)+'" title="Ver el subproyecto completado"><b>'+esc(a.name)+'</b><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+nT+(nT===1?' tarea':' tareas')+' · completado el '+fmt({day:'numeric',month:'short'},a.at).replace('.','')+'</small></button><button type="button" class="btn" data-act="archNewObj" data-id="'+esc(a.id)+'">Crear objetivo</button><button type="button" class="btn" data-act="unarchiveProj" data-id="'+esc(a.id)+'">Reactivar</button></div>';}).join('')+'</div></section>';
 }
 function plNewObj(pid,afterId){
   const o={id:uid(),project:pid,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
@@ -5174,6 +5211,7 @@ function commitEdit(el,info){
   if(kind==='task.name'&&fresh.has(id)){
     if(!v){if(info.winBlur)return;removeFresh(id);save(false);soon();return;}
     fresh.delete(id);
+    {const t0=task(id),ob=t0&&t0.objective&&objective(t0.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}
   }
   if(info.cancel){el.textContent=el._orig;return;}
   if(v===orig&&!(info.enter&&kind==='task.name'&&chainId===id)&&!(info.enter&&kind==='sec.name'&&v))return;
@@ -5374,10 +5412,10 @@ function menuFor(kind,id,anchor){
   if(kind==='objmore')return openPop(anchor,pi('Mover a otro proyecto…','objMoveOpen','data-id="'+id+'"')+pi(o?.notion?'Cambiar enlace de Notion':'Vincular a Notion','objNotionEdit','data-id="'+id+'"')+(o?.notion?pi('Abrir en Notion','openONotion','data-id="'+id+'"'):'')+pi('Eliminar objetivo','objDelAsk','data-id="'+id+'"','danger'));
   if(kind==='objnotion'){setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(o?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(o?.notion?pi('Quitar enlace','saveONotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','saveONotion','data-id="'+id+'"')+'</div></div>');}
   if(kind==='pnotion'){const pp=project(id);setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(pp?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(pp?.notion?pi('Quitar enlace','savePNotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','savePNotion','data-id="'+id+'"')+'</div></div>');}
-  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi('Archivar subproyecto (completado)','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
+  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
   if(kind==='areaedit'){setTimeout(()=>{const i=document.querySelector('#pop input[data-areaname]');if(i&&i.dataset.fresh){i.focus();i.select();}},30);return openPop(anchor,'<div class="pinput"><label>Nombre</label><input data-areaname="'+esc(id)+'" '+(freshArea===id?'data-fresh="1" ':'')+'value="'+esc(id)+'" spellcheck="false"></div>'+pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setAreaColor" data-id="'+esc(id)+'" data-val="'+c+'" aria-pressed="'+(areaTone(id)===c)+'" aria-label="Color"></button>').join('')+'</div>'+pi('Eliminar área','delArea','data-id="'+esc(id)+'"','danger'));}
   if(kind==='parent'){const bad=descIds(id);return openPop(anchor,pi('Nivel superior (sin proyecto superior)','setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val=""',p.parent?'':'sel')+pl('Dentro de')+s.projects.filter(q=>!bad.includes(q.id)).map(q=>pi('<i class="adot" style="background:'+q.color+'"></i>'+esc(q.name),'setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val="'+q.id+'"',p.parent===q.id?'sel':'')).join(''));}
-  if(kind==='projmore')return openPop(anchor,pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>'+(p.parent?pi('Archivar subproyecto (completado)','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
+  if(kind==='projmore')return openPop(anchor,pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>'+(p.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
 }
 function placePlan(date,clientY,cal,t,existing){
   const r=cal.getBoundingClientRect();
@@ -5614,7 +5652,7 @@ function onClick(e){
     case 'objDate':{const o=objective(id);if(o&&!o.deadline){o.deadline=day();save();}else menuFor('deadline',id,b);break;}
     case 'setProp':{
       const item=b.dataset.kind==='obj'?objective(id):project(id);closePop();if(!item)break;
-      item[b.dataset.key]=b.dataset.val;if(b.dataset.kind==='proj'&&b.dataset.key==='area'){openArea=b.dataset.val;item.color=areaTone(b.dataset.val);}save();break;
+      item[b.dataset.key]=b.dataset.val;if(b.dataset.kind==='obj'&&b.dataset.key==='status'&&b.dataset.val==='Completado')sweepQ.add(id);if(b.dataset.kind==='proj'&&b.dataset.key==='area'){openArea=b.dataset.val;item.color=areaTone(b.dataset.val);}save();break;
     }
     case 'setColor':{const p=project(id);if(p){p.color=b.dataset.val;save();}closePop();break;}
     case 'resetObj':{const o=objective(id);if(!o)break;const w=o.window,sw=o.secWin;delete o.window;delete o.secWin;save();notify('Objetivo restablecido a la secuencia automática',()=>{if(w)o.window=w;if(sw)o.secWin=sw;save();});break;}
@@ -5668,8 +5706,10 @@ function onClick(e){
     case 'archiveProj':{closePop();const p0=project(id);const par=p0?.parent||'';const nm=p0?.name||'';const it=archiveProj(id);if(!it)break;
       if(typeof pjm!=='undefined'&&pjm){if(par&&project(par)){pjm={kind:'proj',id:par,px:0};}else closePjm();}
       if(openProj===id)openProj=par||'';
-      save();notify('«'+nm+'» archivado',()=>{unarchiveProj(id);save();});break;}
-    case 'unarchiveProj':{const a0=(s.archive||[]).find(x=>x.id===id),nm=a0?.name||'';if(unarchiveProj(id)){save();notify('«'+nm+'» restaurado con sus objetivos y tareas',()=>{archiveProj(id);save();});}break;}
+      save();notify('«'+nm+'» completado',()=>{unarchiveProj(id);save();});break;}
+    case 'peekProj':peekProj(id);break;
+    case 'archNewObj':{if(unarchiveProj(id)){plNewObj(id);}break;}
+    case 'unarchiveProj':{const a0=(s.archive||[]).find(x=>x.id===id),nm=a0?.name||'';if(unarchiveProj(id)){save();notify('«'+nm+'» reactivado con sus objetivos y tareas',()=>{archiveProj(id);save();});}break;}
     case 'delProj':b.dataset.act='delProjOk';b.textContent='¿Seguro? Se borrará todo el proyecto con sus objetivos';break;
     case 'delProjOk':{
       closePop();const oids=s.objectives.filter(x=>x.project===id).map(x=>x.id);
