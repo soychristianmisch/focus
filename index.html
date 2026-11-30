@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<html lang="es"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f1f1d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Focus"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Focus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3234,7 +3234,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=277;
+const APPVER=278;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5151,7 +5151,7 @@ function settingsHtml(){
   const mis=O.filter(i=>Math.abs(BL().reduce((a,x)=>a+(x.hours[i]||0),0)-(s.hours[i]||0))>.01);
   const chk='<div class="bgs'+(mis.length?' bad':'')+'">'+(mis.length?'Los grupos no suman la capacidad en: '+mis.map(i=>L[i]).join(' ')+'. Al editar un grupo la capacidad se ajusta sola.':'Los grupos suman la capacidad diaria.')+'</div>';
   return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+modeSeg+bands+chk+addp+
-    pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
+    nfMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
 }
 function closePop(){popIsSettings=false;pop.classList.remove('open');pop.innerHTML='';popCtx=null;}
 const pi=(label,act,attrs='',cls='')=>'<button class="pi '+cls+'" data-act="'+act+'" '+attrs+'>'+label+'</button>';
@@ -5813,6 +5813,9 @@ function onClick(e){
     case 'bandArea':{const bd=bandById(id),a=b.dataset.area;if(bd.rest)break;
       if(bd.areas.includes(a))bd.areas=bd.areas.filter(x=>x!==a);else{s.bands.forEach(x=>x.areas=x.areas.filter(y=>y!==a));bd.areas.push(a);}
       save();pop.innerHTML=settingsHtml();break;}
+    case 'nfEnable':{if(!nfSupported())break;Notification.requestPermission().then(r=>{if(r==='granted'){nfShow('Notificaciones activadas','Focus te avisará en este dispositivo.','test');}if(popIsSettings)pop.innerHTML=settingsHtml();});break;}
+    case 'nfToggle':{nfSet({[id]:nfGet()[id]?0:1});if(id==='daily')try{localStorage.removeItem('focus.notif.last');}catch{}pop.innerHTML=settingsHtml();break;}
+    case 'nfTest':{nfShow('Focus','Así se verá un aviso en este dispositivo.','test').then(ok=>{if(!ok)notify('No se pudo mostrar la notificación.');});break;}
     case 'syncNow':if(cloud.session){cloud.dirty?push(true):pull(true);}else loginUI();break;
     case 'logout':logout();break;
     case 'loginOpen':closePop();loginUI();break;
@@ -7088,6 +7091,53 @@ function setCloud(state){
 function cloudLabel(){return {ok:'Sincronizado',sync:'Guardando…',off:'Sin conexión',local:'Solo en este navegador'}[cloud.state];}
 function cloudTitle(){return cloudLabel()+(cloud.session?.email?' · '+cloud.session.email:'');}
 function cloudBadge(){return '<button class="cloud '+cloud.state+'" data-act="syncNow" title="'+esc(cloudTitle())+'"><i></i><span>'+cloudLabel()+'</span></button>';}
+/* ---------- notificaciones (por dispositivo): al llegar al tiempo estimado y resumen diario ---------- */
+const NF_KEY='focus.notif';
+const nfGet=()=>{try{return {timer:1,daily:0,at:'09:00',...JSON.parse(localStorage.getItem(NF_KEY)||'{}')};}catch{return {timer:1,daily:0,at:'09:00'};}};
+const nfSet=o=>{try{localStorage.setItem(NF_KEY,JSON.stringify({...nfGet(),...o}));}catch{}};
+const nfSupported=()=>typeof Notification!=='undefined';
+const nfOk=()=>nfSupported()&&Notification.permission==='granted';
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function nfShow(title,body,tag){
+  if(!nfOk())return false;
+  try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png'});return true;}}catch{}
+  try{new Notification(title,{body,tag,icon:'icon-192.png'});return true;}catch{return false;}
+}
+function nfMenu(){
+  if(!nfSupported()){
+    const ios=isIOS()&&!isStandalone();
+    return pl('Notificaciones')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">'+(ios?'En iPhone, primero pulsa Compartir › «Añadir a pantalla de inicio» y abre Focus desde ese icono.':'Este navegador no admite notificaciones.')+'</div>';
+  }
+  const c=nfGet(),p=Notification.permission;
+  if(p==='denied')return pl('Notificaciones')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Bloqueadas en este navegador. Actívalas en los permisos del sitio.</div>';
+  if(p!=='granted')return pl('Notificaciones')+pi('Activar notificaciones en este dispositivo','nfEnable');
+  return pl('Notificaciones')+pi((c.timer?'✓ ':'')+'Avisar al llegar al tiempo estimado','nfToggle','data-id="timer"')+
+    pi((c.daily?'✓ ':'')+'Resumen diario de lo pendiente','nfToggle','data-id="daily"')+
+    (c.daily?'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400">A las <input type="time" data-nfat value="'+esc(c.at)+'" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:3px 6px;background:var(--bg);color:var(--ink)"></div>':'')+
+    pi('Probar una notificación','nfTest')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Con Focus abierto o en segundo plano. Se configura en cada dispositivo.</div>';
+}
+document.addEventListener('change',e=>{if(e.target.matches?.('[data-nfat]')&&/^\d\d:\d\d$/.test(e.target.value)){nfSet({at:e.target.value});try{localStorage.removeItem('focus.notif.last');}catch{}}});
+let nfTimerKey='';
+function nfTick(now=Date.now()){
+  if(!nfOk())return;
+  const c=nfGet(),rt=task(s.running?.id);
+  if(rt&&c.timer&&timerReading(rt,now).over){
+    const k=rt.id+':'+(s.running.entry||'');
+    if(nfTimerKey!==k){nfTimerKey=k;nfShow('Tiempo estimado cumplido','«'+rt.name+'» ha llegado a '+dur(rt.minutes)+'.','timer');}
+  }else if(!rt)nfTimerKey='';
+  if(c.daily){
+    const td=day(now),[hh,mm]=c.at.split(':').map(Number),d=new Date(now),mins=d.getHours()*60+d.getMinutes(),at=hh*60+mm;
+    let last='';try{last=localStorage.getItem('focus.notif.last')||'';}catch{}
+    if(last!==td&&mins>=at&&mins<at+180){
+      try{localStorage.setItem('focus.notif.last',td);}catch{}
+      const L=queue(td).filter(t=>!t.done),m=sumMin(L,minutesLeft);
+      nfShow(L.length?'Hoy tienes '+L.length+(L.length===1?' tarea':' tareas'):'Hoy no tienes tareas pendientes',L.length?(m>=1?dur(m)+' estimados. ':'')+'Empieza por «'+L[0].name+'».':'Buen momento para planificar el día.','daily');
+    }
+  }
+}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+setInterval(()=>{try{nfTick();}catch{}},15000);
 function cloudMenu(){return pl('Cuenta')+(cloud.session?pi('Sincronizar ahora','syncNow')+pi('Cerrar sesión · '+esc(cloud.session.email),'logout'):pi('Iniciar sesión','loginOpen'));}
 async function sb(path,opt={}){
   const h={apikey:SB_KEY,'Content-Type':'application/json',...(opt.headers||{})};
