@@ -3215,7 +3215,7 @@ function migrate(d){
   if(!d.bands){const bh=d.bandHours,T=(bh.Ministerio+bh.Negocios+bh.Otras)||1,mk=(id,name,areas,rest)=>({id,name,areas,rest,hours:[0,1,2,3,4,5,6].map(w=>Math.round((d.hours[w]||0)*bh[id]/T*100)/100)});
     d.bands=[mk('Ministerio','Ministerio',['Ministerio']),mk('Negocios','Negocios',['Negocios']),mk('Otras','Otras cosas',[],true)];
     d.bandOn={};for(const [dt,h] of Object.entries(d.hoursOn||{}))for(const b of d.bands)(d.bandOn[b.id]??={})[dt]=Math.round(h*bh[b.id]/T*100)/100;}
-  d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
+  d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   rollRecurring(d);
   if(!Array.isArray(d.hours)||d.hours.length!==7)d.hours=Array(7).fill(10);
@@ -3235,7 +3235,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=279;
+const APPVER=280;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4229,10 +4229,39 @@ function mvFree(o,ref,after){
   const list=[...freeRank().entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
   mv(list,o.id,ref.id,after);s.freeOrder=list;
 }
+/* Agrupado y Libre son dos realidades independientes: cada una guarda sus fechas fijadas, su orden y sus horas.
+   Lo que se completa (tareas hechas, tiempos) es común. Al cambiar de modo se guarda la actual y se restaura la otra. */
+function layCapture(){
+  const L={obj:{},task:{},hoursOn:{},hours:null},td=day();
+  for(const o of s.objectives)if(o.startOn||o.unit)L.obj[o.id]={startOn:o.startOn||'',unit:o.unit||''};
+  for(const t of s.tasks)if(!t.done&&t.pin&&t.days.length)L.task[t.id]=[...t.days];
+  for(const [d,h] of Object.entries(s.hoursOn||{}))if(d>=td)L.hoursOn[d]=h;
+  if(s.tlFree)L.hours=[...s.hours];
+  return L;
+}
+function layApply(L){
+  const td=day();
+  for(const o of s.objectives){const x=L.obj[o.id];if(x){if(x.startOn)o.startOn=x.startOn;else delete o.startOn;if(x.unit)o.unit=x.unit;else delete o.unit;}else{delete o.startOn;delete o.unit;}}
+  for(const t of s.tasks){
+    if(t.done)continue;
+    const d=L.task[t.id];
+    if(d){t.days=[...d];t.pin=true;delete t.autoDays;delete t.plan;}
+    else if(t.pin){delete t.pin;t.days=t.days.filter(x=>x<td);delete t.autoDays;delete t.plan;}
+  }
+  s.hoursOn??={};for(const d of Object.keys(s.hoursOn))if(d>=td)delete s.hoursOn[d];
+  Object.assign(s.hoursOn,L.hoursOn||{});
+  if(s.tlFree&&L.hours)s.hours=[...L.hours];
+}
 function setFree(on){
   if(!!s.tlFree===on)return;
-  if(on){s.freeOrder=planOrder().map(o=>o.id);s.tlFree=true;}
-  else{s.tlFree=false;syncHours();}
+  s.lay??={};
+  const first=!s.lay[on?'free':'grouped'];
+  if(on&&!(s.freeOrder||[]).length)s.freeOrder=planOrder().map(o=>o.id);
+  s.lay[on?'grouped':'free']=layCapture();
+  const next=s.lay[on?'free':'grouped'];
+  s.tlFree=on;
+  if(next&&!first)layApply(next);
+  if(!on)syncHours();
   tlPFold.clear();tlOpen.clear();save();
 }
 function railRank(){return s.tlFree?freeRank():railRank0();}
