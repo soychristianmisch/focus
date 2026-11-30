@@ -3236,13 +3236,14 @@ function migrate(d){
   if(!d.bands){const bh=d.bandHours,T=(bh.Ministerio+bh.Negocios+bh.Otras)||1,mk=(id,name,areas,rest)=>({id,name,areas,rest,hours:[0,1,2,3,4,5,6].map(w=>Math.round((d.hours[w]||0)*bh[id]/T*100)/100)});
     d.bands=[mk('Ministerio','Ministerio',['Ministerio']),mk('Negocios','Negocios',['Negocios']),mk('Otras','Otras cosas',[],true)];
     d.bandOn={};for(const [dt,h] of Object.entries(d.hoursOn||{}))for(const b of d.bands)(d.bandOn[b.id]??={})[dt]=Math.round(h*bh[b.id]/T*100)/100;}
-  d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
+  d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};
+  if(!d.mig281){d.mig281=1;const kids=id=>d.projects.filter(x=>x.parent===id);const paint=p=>{p.color='#448361';kids(p.id).forEach(paint);};d.projects.filter(p=>/fuego/i.test(p.name)&&/coraz/i.test(p.name)).forEach(paint);}d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   rollRecurring(d);
   if(!Array.isArray(d.hours)||d.hours.length!==7)d.hours=Array(7).fill(10);
   d.projects.forEach((p,i)=>{
     delete p.image;p.icon||=PROJ_ICON[p.id]||'📁';
-    if(!PALETTE_ALL.includes(p.color))p.color=PROJ_COLOR[p.id]||PALETTE[(i+4)%PALETTE.length];
+    if(!PALETTE_ALL.includes(p.color))p.color=PROJ_COLOR[p.id]||d.projects.find(x=>x.id===p.parent)?.color||PALETTE[4];
     p.notes??='';p.description??='';p.notion??='';p.parent??='';if(p.notesHtml==null)p.notesHtml=p.notes?p.notes.split(/\n+/).map(l=>'<p>'+esc(l)+'</p>').join(''):'';
     if(!d.areas.includes(p.area))d.areas.push(p.area);
   });
@@ -3256,7 +3257,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=280;
+const APPVER=281;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4384,7 +4385,7 @@ function computePlan(){
       while(M>.5&&di<ds.length){
         const d=ds[di],av=free(b,d),full=fullCap(b,d);
         if(av<=.5){di++;continue;}
-        if(M>av+.5&&M<=full+.5&&av<full-.5){di++;continue;} /* la tarea entera no cabe: pasa al día siguiente */
+        if(M>av+.5&&av<15&&M<=full+.5&&av<full-.5){di++;continue;} /* si el hueco es de menos de 15 min, la tarea pasa al día siguiente; si no, se parte y se llena el día */
         const g=Math.min(av,M);put(r,b,d,sec,g,false);last=d;M-=g;{const a=(r.asg??=new Map()),q=a.get(tk.id)??a.set(tk.id,new Map()).get(tk.id);q.set(d,(q.get(d)??0)+g);}
       }
       if(M>.5)r.over+=M;
@@ -5204,6 +5205,12 @@ function setTheme(t){
 /* ---------- menú flotante ---------- */
 const pop=$('#pop');let popCtx=null;
 let lastAnchor=null,popIsSettings=false;
+/* colores: primero los de las áreas, luego el resto de la paleta */
+function colorBlock(id,p){
+  if(!p)return '';
+  const cs=[...new Set([...s.areas.map(areaTone),...PALETTE_ALL])];
+  return pl('Color')+'<div class="swatches">'+cs.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>'+(s.projects.some(x=>x.parent===id)?pi('Aplicar este color a todos sus subproyectos','setColorTree','data-id="'+id+'"'):'');
+}
 function openPop(anchor,html,ctx={}){
   lastAnchor=anchor;pop.innerHTML=html;popCtx=ctx;pop.classList.add('open');
   const r=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
@@ -5488,10 +5495,10 @@ function menuFor(kind,id,anchor){
   if(kind==='objmore')return openPop(anchor,pi('Mover a otro proyecto…','objMoveOpen','data-id="'+id+'"')+pi(o?.notion?'Cambiar enlace de Notion':'Vincular a Notion','objNotionEdit','data-id="'+id+'"')+(o?.notion?pi('Abrir en Notion','openONotion','data-id="'+id+'"'):'')+pi('Eliminar objetivo','objDelAsk','data-id="'+id+'"','danger'));
   if(kind==='objnotion'){setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(o?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(o?.notion?pi('Quitar enlace','saveONotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','saveONotion','data-id="'+id+'"')+'</div></div>');}
   if(kind==='pnotion'){const pp=project(id);setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(pp?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(pp?.notion?pi('Quitar enlace','savePNotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','savePNotion','data-id="'+id+'"')+'</div></div>');}
-  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
+  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,colorBlock(id,pp)+pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
   if(kind==='areaedit'){setTimeout(()=>{const i=document.querySelector('#pop input[data-areaname]');if(i&&i.dataset.fresh){i.focus();i.select();}},30);return openPop(anchor,'<div class="pinput"><label>Nombre</label><input data-areaname="'+esc(id)+'" '+(freshArea===id?'data-fresh="1" ':'')+'value="'+esc(id)+'" spellcheck="false"></div>'+pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setAreaColor" data-id="'+esc(id)+'" data-val="'+c+'" aria-pressed="'+(areaTone(id)===c)+'" aria-label="Color"></button>').join('')+'</div>'+pi('Eliminar área','delArea','data-id="'+esc(id)+'"','danger'));}
   if(kind==='parent'){const bad=descIds(id);return openPop(anchor,pi('Nivel superior (sin proyecto superior)','setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val=""',p.parent?'':'sel')+pl('Dentro de')+s.projects.filter(q=>!bad.includes(q.id)).map(q=>pi('<i class="adot" style="background:'+q.color+'"></i>'+esc(q.name),'setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val="'+q.id+'"',p.parent===q.id?'sel':'')).join(''));}
-  if(kind==='projmore')return openPop(anchor,pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>'+(p.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
+  if(kind==='projmore')return openPop(anchor,colorBlock(id,p)+(p.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
 }
 function placePlan(date,clientY,cal,t,existing){
   const r=cal.getBoundingClientRect();
@@ -5730,6 +5737,7 @@ function onClick(e){
       const item=b.dataset.kind==='obj'?objective(id):project(id);closePop();if(!item)break;
       item[b.dataset.key]=b.dataset.val;if(b.dataset.kind==='obj'&&b.dataset.key==='status'&&b.dataset.val==='Completado')sweepQ.add(id);if(b.dataset.kind==='proj'&&b.dataset.key==='area'){openArea=b.dataset.val;item.color=areaTone(b.dataset.val);}save();break;
     }
+    case 'setColorTree':{const p=project(id);if(p){for(const x of descIds(id)){const q=project(x);if(q)q.color=p.color;}save();}closePop();break;}
     case 'setColor':{const p=project(id);if(p){p.color=b.dataset.val;save();}closePop();break;}
     case 'resetObj':{const o=objective(id);if(!o)break;const w=o.window,sw=o.secWin;delete o.window;delete o.secWin;save();notify('Objetivo restablecido a la secuencia automática',()=>{if(w)o.window=w;if(sw)o.secWin=sw;save();});break;}
     case 'togglePrio':{const o=objective(id);if(!o)break;if(o.priority==='Alta'){o.priority='Normal';if(o.deadline===day())o.deadline='';}else{o.priority='Alta';o.deadline=day();}save();break;}
@@ -7322,11 +7330,18 @@ async function checkUpdate(){
   return false;
 }
 const idleFor=ms=>!typing()&&Date.now()-lastActive>ms;
-function reloadFresh(){
+function reloadFresh(manual){
   try{document.activeElement?.blur?.();}catch{}
-  let n=0;try{n=+sessionStorage.getItem('focus.rl')||0;}catch{}
-  if(n>=3)return;try{sessionStorage.setItem('focus.rl',String(n+1));}catch{}
-  setTimeout(()=>{location.replace(location.pathname+'?r='+Date.now());},400);
+  let r={n:0,t:0};try{r=JSON.parse(sessionStorage.getItem('focus.rl')||'')||r;}catch{}
+  if(!r||Date.now()-(r.t||0)>300000)r={n:0,t:0};
+  if(!manual&&r.n>=3)return false; /* el tope solo frena las recargas automáticas; el botón siempre recarga */
+  try{sessionStorage.setItem('focus.rl',JSON.stringify({n:r.n+1,t:Date.now()}));}catch{}
+  setTimeout(async()=>{
+    try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);}catch{}
+    try{await fetch(location.pathname+'?r='+Date.now(),{cache:'reload'});}catch{} /* fuerza al navegador a traer la página nueva */
+    location.replace(location.pathname+'?r='+Date.now());
+  },300);
+  return true;
 }
 function outdatedApp(){
   if(!cloud.outdated){
@@ -7335,7 +7350,9 @@ function outdatedApp(){
     const b=document.createElement('div');b.id='updbar';
     b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));z-index:99999;display:flex;gap:12px;align-items:center;background:#2b2b28;color:#fff;padding:9px 10px 9px 16px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:500 14px system-ui;max-width:calc(100vw - 24px)';
     b.innerHTML='<span>Hay una versión nueva de Focus</span><button type="button" style="border:0;border-radius:9px;background:#fff;color:#222;font:600 13px system-ui;padding:6px 12px;cursor:pointer">Actualizar</button>';
-    b.querySelector('button').onclick=()=>{b.querySelector('span').textContent='Actualizando…';reloadFresh();};
+    {const bt=b.querySelector('button'),sp=b.querySelector('span');
+    bt.onclick=()=>{sp.textContent='Actualizando…';bt.disabled=true;reloadFresh(true);
+      setTimeout(()=>{if(document.getElementById('updbar')){sp.textContent='No se ha podido actualizar';bt.disabled=false;bt.textContent='Reintentar';}},8000);};}
     document.body.appendChild(b);
   }
   /* al abrir la app, o tras mucho rato sin tocarla, y sin cambios pendientes: recarga sin preguntar */
