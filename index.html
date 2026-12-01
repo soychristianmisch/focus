@@ -2754,10 +2754,10 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 .recurcard.dc{--tn:#b86ab0;background:color-mix(in srgb,var(--tn) 7%,var(--card));border-color:color-mix(in srgb,var(--tn) 20%,transparent)}
 .recurcard.dc-imp{--tn:#e08a0a}
 .recurcard.dc-hoy{--tn:#2f9e6a}
-.recurcard.dc-imp{background:color-mix(in srgb,#f0a020 11%,var(--card));border-color:color-mix(in srgb,#e08a0a 55%,transparent)}
+.recurcard.dc-imp{background:color-mix(in srgb,#d44c47 9%,var(--card));border-color:color-mix(in srgb,#d44c47 55%,transparent)}
 .recurcard.dc-hoy{--tn:#238253;background:color-mix(in srgb,#2f9e6a 10%,var(--card));border-color:color-mix(in srgb,#238253 60%,transparent)}
 .recurcard.dc-inb{--tn:#161616;--ink:#161616;--mute:#6b6b66;--faint:#9a9a94;--line:#e4e4df;--line2:#d4d4ce;--card:#fff;--bg:#fff;--bg3:#f1f1ee;--hover:rgba(0,0,0,.05);background:#fff;color:#161616;border:1px solid #cfcfca}
-:root[data-theme=dark] .recurcard.dc-imp{--tn:#ffb84d;border-color:color-mix(in srgb,#ffb84d 55%,transparent)}
+:root[data-theme=dark] .recurcard.dc-imp{--tn:#ffb84d;border-color:color-mix(in srgb,#ff8a82 55%,transparent)}
 :root[data-theme=dark] .recurcard.dc-hoy{--tn:#5fcf9a;border-color:color-mix(in srgb,#5fcf9a 55%,transparent)}
 :root[data-theme=dark] .recurcard.dc{--tn:#e39ad9}
 .recurcard.dc .sec.recur .sname,.recurcard.dc .sec.recur .rcic{color:var(--tn)}
@@ -3288,7 +3288,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=289;
+const APPVER=290;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
