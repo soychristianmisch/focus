@@ -3293,7 +3293,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=293;
+const APPVER=294;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3378,7 +3378,8 @@ const queue=d=>{
   const ids=s.order[d]??[];
   const rank=t=>ids.includes(t.id)?ids.indexOf(t.id):ids.length;
   const td=day();
-  return s.tasks.filter(t=>onDay(t,d)||(d===td&&!t.done&&t.days.length&&t.days.some(x=>x<td))||(d===td&&isPushed(t))||(d===td&&isRecur(t)&&!t.done)).sort((a,b)=>rank(a)-rank(b));
+  const hiddenT=t=>d>=td&&!t.done&&!t.imp&&!!t.objective&&(o=>!!o&&o.sched&&projHidden(o.project)&&!o.tlOn)(objective(t.objective)); /* lo que no está en la timeline no entra en la propuesta de hoy ni en sus cuentas */
+  return s.tasks.filter(t=>!hiddenT(t)&&(onDay(t,d)||(d===td&&!t.done&&t.days.length&&t.days.some(x=>x<td))||(d===td&&isPushed(t))||(d===td&&isRecur(t)&&!t.done))).sort((a,b)=>rank(a)-rank(b));
 };
 const workedMin=t=>{if(!isRecur(t))return elapsed(t.id)/60000;const dd=selectedDate||day();return s.entries.filter(e=>e.task===t.id).reduce((q,e)=>q+dayMs(e,dd)/60000,0);};
 const elapsed=(id,now=Date.now())=>s.entries.filter(e=>e.task===id).reduce((a,e)=>a+Math.max(0,(e.end??now)-e.start),0);
@@ -4663,11 +4664,11 @@ function timeline(projects,embedded=false,opts={}){
     const blk=[...byDay].map(([d,c])=>{const cp=dayCap(band,d),x=xOf(d)+Math.min(c.a,cp)/cp*px,w=Math.max(3,Math.min((c.z-c.a)/cp*px,xOf(d)+px-x)),tx=hf(c.m);
       return '<i class="tb-blk'+(d<today?' past':'')+'" style="left:'+rel(x)+'px;width:'+w+'px" title="'+d+' · '+dur(c.m)+'">'+(tx?'<b'+(w>=34?'':' class="ov"')+'>'+tx+'</b>':'')+'</i>';}).join('');
     if(thin){const kidsT=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
-      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?ARR:'')+esc(p.name)+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(!done&&rsub.some(r=>isInternal(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
+      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?ARR:'')+esc(p.name)+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
     const metric=rsub.reduce((a,r)=>a+(done?[...r.cells.values()].reduce((x,c)=>x+c.m,0):sumMin(s.tasks.filter(t=>t.objective===r.oid&&!t.done),minutesLeft)),0),nO=rsub.filter(r=>r.o).length;
     const kids=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
     return '<div class="tl-group tb-g pg" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-title" data-act="tlPFold" data-id="'+p.id+'" style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'" title="'+(open?'Plegar':'Desplegar')+'">'+(depth?ARR:'')+
-      '<div class="rt"><b>'+esc(p.name)+(kids?chv(open):'')+'</b><div class="rm"><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+'</small></div></div></div>'+
+      '<div class="rt"><b>'+esc(p.name)+(kids?chv(open):'')+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a colocarlos en su sitio dentro de este subproyecto" aria-label="Volver a colocar">'+RESET_SVG+'</button>':'')+'</b><div class="rm"><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+'</small></div></div></div>'+
       '<div class="tb-bub pb" style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px"><div class="tb-r t">'+blk+'</div></div></div>';
   };
   const renderBand=(rs,bd)=>{
@@ -4677,8 +4678,9 @@ function timeline(projects,embedded=false,opts={}){
     const sub=pid=>rs.filter(r=>r.p&&(r.p.id===pid||isDesc(r.p.id,pid))),pIdx=new Map(planOrder().map((o,i)=>[o.id,i])),key=rr=>Math.min(1e9,...rr.map(r=>pIdx.get(r.oid)??1e9));
     const node=(pid,depth)=>{
       const p=project(pid),rsub=sub(pid);if(!p||!rsub.length)return '';
-      const hasSub=kidsOf(pid).some(k=>pset.has(k.id)),rootHide=depth===0&&!p.parent&&!(tlLevel==='sub'&&!hasSub),skip=pid===rootId||rootHide;
-      const def=tlLevel!=='sub',shown=skip?def:(def!==tlPFold.has(pid)),open=skip||shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(rootProject(p)||{}).name:'');
+      const hasSub=kidsOf(pid).some(k=>pset.has(k.id)),rootHide=depth===0&&!p.parent&&!(tlLevel==='sub'&&!hasSub),ownHid=s.hideP.includes(pid),skip=pid===rootId||rootHide||ownHid;
+      /* subproyecto apagado con algo elegido dentro: no se dibuja su contenedor, lo elegido sale suelto */
+      const def=tlLevel!=='sub',shown=ownHid?true:(skip?def:(def!==tlPFold.has(pid))),open=skip||shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
       if(open){const d2=skip?depth:depth+1;
         const its=[];
         for(const k of kidsOf(pid))if(pset.has(k.id))its.push([key(sub(k.id)),()=>node(k.id,d2)]);
@@ -5683,9 +5685,9 @@ function onClick(e){
     case 'pickGlyph':openPop(b,'<div class="glyphs">'+Object.keys(GLYPHS).map(k=>'<button data-act="setGlyph" data-val="'+k+'" title="'+k+'">'+glyph(k)+'</button>').join('')+'</div>',{id});break;
     case 'setGlyph':{const c=popCtx;closePop();const o=c&&objective(c.id);if(o){o.glyph=b.dataset.val;save();}break;}
     case 'noticeOk':document.getElementById('noticeM')?.remove();break;
-    case 'projCompress':{const ids=new Set(s.projects.filter(q=>q.id===id||isDesc(q.id,id)).map(q=>q.id)),os=s.objectives.filter(o=>ids.has(o.project)&&isInternal(o)),snap=os.map(o=>[o,o.startOn]);
-      if(!os.length)break;flipTl(()=>{os.forEach(o=>{delete o.startOn;});save();});
-      notify('Vuelve la cascada normal',()=>{flipTl(()=>{snap.forEach(([o,d])=>{o.startOn=d;});save();});});break;}
+    case 'projCompress':{const ids=new Set(s.projects.filter(q=>q.id===id||isDesc(q.id,id)).map(q=>q.id)),os=s.objectives.filter(o=>ids.has(o.project)&&isManual(o)),snap=os.map(o=>[o,o.startOn,o.unit]);
+      if(!os.length)break;flipTl(()=>{os.forEach(o=>{delete o.startOn;delete o.unit;});save();});
+      notify('Vuelve la cascada normal',()=>{flipTl(()=>{snap.forEach(([o,d,u])=>{if(d)o.startOn=d;if(u)o.unit=u;});save();});});break;}
     case 'bandCompress':{const os=s.objectives.filter(o=>isManual(o)&&bandOf(o)===id),snap=os.map(o=>[o,o.startOn,o.unit]);
       if(!os.length)break;flipTl(()=>{os.forEach(clearPin);save();});
       notify('Cascada normal en toda la banda',()=>{flipTl(()=>{snap.forEach(([o,d,u])=>{if(d)o.startOn=d;if(u)o.unit=u;});save();});});break;}
