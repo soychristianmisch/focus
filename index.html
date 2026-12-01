@@ -3265,7 +3265,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=284;
+const APPVER=285;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -7259,9 +7259,9 @@ async function bkWrite(force=true){
     bkPerm=await bkHandle.queryPermission({mode:'readwrite'});if(bkPerm!=='granted')return false;
     const fh=await bkHandle.getFileHandle('Focus-'+day()+'_'+fmt({hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).replace(/:/g,'-')+'.json',{create:true}),w=await fh.createWritable();
     const txt=JSON.stringify(s,null,2);await w.write(txt);await w.close();bkLast=txt;
-    const lim=shift(day(),-30),hr=shift(day(),-7),by={};
+    const lim=shift(day(),-7),by={};
     for await(const [n] of bkHandle.entries()){const m=/^Focus-(\d{4}-\d{2}-\d{2})(?:_\d{2}-\d{2}-\d{2})?\.json$/.exec(n);if(m)(by[m[1]]=by[m[1]]||[]).push(n);}
-    for(const [d,ns] of Object.entries(by)){ns.sort();const del=d<lim?ns:d<hr?ns.slice(0,-1):[];for(const n of del)await bkHandle.removeEntry(n).catch(()=>{});}
+    for(const [d,ns] of Object.entries(by)){ns.sort();const del=d<lim?ns:[];for(const n of del)await bkHandle.removeEntry(n).catch(()=>{});}
     try{localStorage.setItem('focus.bk.at',String(Date.now()));}catch{}
     return true;
   }catch{return false;}
@@ -7271,7 +7271,7 @@ function bkMenu(){
   const note=t=>'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">'+t+'</div>';
   let at=0;try{at=+localStorage.getItem('focus.bk.at')||0;}catch{}
   const last=at?'Última copia: '+fmt({day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'},new Date(at)).replace('.',''):'Aún no hay copias.';
-  if(!bkHandle)return pl('Copia diaria')+pi('Elegir carpeta para la copia diaria','bkPick')+note('Focus guardará una copia cada hora en esa carpeta (por ejemplo, una de Google Drive). Conserva todas las de los últimos 7 días y la última de cada día hasta 30 días.');
+  if(!bkHandle)return pl('Copia diaria')+pi('Elegir carpeta para la copia diaria','bkPick')+note('Focus guardará una copia cada hora en esa carpeta (por ejemplo, una de Google Drive). Conserva las de los últimos 7 días.');
   return pl('Copia diaria en «'+esc(bkHandle.name)+'»')+(bkPerm!=='granted'?pi('Permitir el acceso a la carpeta','bkAllow'):'')+pi('Guardar una copia ahora','bkNow')+pi('Cambiar de carpeta','bkPick')+pi('Dejar de guardar copias','bkOff')+note(last+' Se guarda sola cada hora mientras Focus esté abierto.');
 }
 function bkBar(){
