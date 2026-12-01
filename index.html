@@ -10,7 +10,7 @@
   --accent:#2383e2;--accent-soft:rgba(35,131,226,.1);
   --g1:#2f7d5b;--g2:#6fb391;--g3:#c4e0d2;
   --play:#1f9a60;--play-hi:#23a86a;--play-run:#176a47;
-  --red:#d44c47;--amber:#cb912f;--pause:#e9a820;--pause-hi:#f0b63a;--pause-ink:#3b2a05;
+  --red:#d44c47;--star:#f0a020;--amber:#cb912f;--pause:#e9a820;--pause-hi:#f0b63a;--pause-ink:#3b2a05;
   --shadow:0 1px 2px rgba(15,15,15,.06),0 8px 24px rgba(15,15,15,.12);
   --tag-green:#dbeddb;--tag-green-ink:#1c3829;--tag-gray:#e3e2e0;--tag-gray-ink:#32302c;
   --tag-yellow:#fdecc8;--tag-yellow-ink:#402c1b;--tag-blue:#d3e5ef;--tag-blue-ink:#183347;
@@ -1680,8 +1680,9 @@ button.gl.sti{cursor:pointer;border:0;font:inherit}
 .impb{flex:none;width:20px;height:20px;padding:0;border:0;background:none;border-radius:50%;color:var(--faint);opacity:.35;cursor:pointer;display:grid;place-items:center;transition:opacity .1s,color .1s}
 .impb svg{width:17px;height:17px}
 .task:hover .impb,.task.picked .impb{opacity:.8}
-.impb:hover{opacity:1;color:var(--red)}
-.impb.on{opacity:1;color:var(--red)}
+.impb:hover{opacity:1;color:var(--star)}
+.impb.on{opacity:1;color:var(--star)}
+.impb.on svg{fill:currentColor}
 .task.running .impb.on{color:#fff}
 
 /* v124 Focus apilado + modo Hoy compacto */
@@ -2647,7 +2648,7 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 .fl-s{margin:6px 4px 2px;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
 .fl-row{padding:4px 6px 5px;border-radius:9px}
 .fl-row:hover{background:var(--hover,var(--bg3))}
-.fl-row.imp{background:color-mix(in srgb,var(--red) 6%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 30%,transparent)}
+.fl-row.imp{background:color-mix(in srgb,var(--star) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--star) 40%,transparent)}
 .fl-row.run{background:color-mix(in srgb,var(--play) 14%,var(--card))}
 .fl-row.fdone .fl-name{text-decoration:line-through;opacity:.5}
 .fl-l1{display:flex;align-items:center;gap:8px;min-width:0}
@@ -2726,11 +2727,11 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 .h3r .bigstats b,.dvm-r .bigstats b{font-size:clamp(15px,1.25vw,19px);white-space:normal}
 /* v223 recordatorios de la izquierda */
 .h3l .rm{margin:0 0 14px;padding:12px 14px 8px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--faint) 13%,var(--bg))}
-.h3l .rm-imp{background:color-mix(in srgb,var(--red) 6%,var(--card));border-color:color-mix(in srgb,var(--red) 30%,transparent)}
+.h3l .rm-imp{background:color-mix(in srgb,var(--star) 9%,var(--card));border-color:color-mix(in srgb,var(--star) 40%,transparent)}
 .h3l .rm-day{background:color-mix(in srgb,var(--ac) 14%,var(--bg));border-color:color-mix(in srgb,var(--ac) 38%,transparent)}
 .rm>header{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
 .rm>header b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.rm-imp>header b{color:var(--red)}
+.rm-imp>header b{color:var(--star)}
 .rm>header .num{font-style:normal;font-size:12px;color:var(--faint)}
 .rm-l{display:block;width:100%;text-align:left;background:none;border:0;padding:5px 2px;font:inherit;font-size:13.5px;line-height:1.35;color:var(--ink);cursor:pointer}
 .rm-l:hover span{text-decoration:underline}
@@ -2751,12 +2752,12 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 
 /* v228: Día a día, tarjetas con el mismo formato */
 .recurcard.dc{--tn:#b86ab0;background:color-mix(in srgb,var(--tn) 7%,var(--card));border-color:color-mix(in srgb,var(--tn) 20%,transparent)}
-.recurcard.dc-imp{--tn:#d44c47}
+.recurcard.dc-imp{--tn:#e08a0a}
 .recurcard.dc-hoy{--tn:#2f9e6a}
-.recurcard.dc-imp{background:color-mix(in srgb,#d44c47 9%,var(--card));border-color:color-mix(in srgb,#d44c47 55%,transparent)}
+.recurcard.dc-imp{background:color-mix(in srgb,#f0a020 11%,var(--card));border-color:color-mix(in srgb,#e08a0a 55%,transparent)}
 .recurcard.dc-hoy{--tn:#238253;background:color-mix(in srgb,#2f9e6a 10%,var(--card));border-color:color-mix(in srgb,#238253 60%,transparent)}
 .recurcard.dc-inb{--tn:#161616;--ink:#161616;--mute:#6b6b66;--faint:#9a9a94;--line:#e4e4df;--line2:#d4d4ce;--card:#fff;--bg:#fff;--bg3:#f1f1ee;--hover:rgba(0,0,0,.05);background:#fff;color:#161616;border:1px solid #cfcfca}
-:root[data-theme=dark] .recurcard.dc-imp{--tn:#ff8a82;border-color:color-mix(in srgb,#ff8a82 55%,transparent)}
+:root[data-theme=dark] .recurcard.dc-imp{--tn:#ffb84d;border-color:color-mix(in srgb,#ffb84d 55%,transparent)}
 :root[data-theme=dark] .recurcard.dc-hoy{--tn:#5fcf9a;border-color:color-mix(in srgb,#5fcf9a 55%,transparent)}
 :root[data-theme=dark] .recurcard.dc{--tn:#e39ad9}
 .recurcard.dc .sec.recur .sname,.recurcard.dc .sec.recur .rcic{color:var(--tn)}
@@ -2797,7 +2798,7 @@ body>.flcard{height:auto;flex:none;padding:16px 24px 14px}
 .mvb:hover{opacity:1;color:var(--ink)}
 .inbp{display:flex;align-items:center;gap:8px;padding:6px 10px 2px;font-size:12px;color:var(--mute)}
 
-:root[data-theme=dark] .recurcard.dc.dc-imp{--tn:#ff8a82}
+:root[data-theme=dark] .recurcard.dc.dc-imp{--tn:#ffb84d}
 :root[data-theme=dark] .recurcard.dc.dc-hoy{--tn:#5fcf9a}
 :root[data-theme=dark] .recurcard.dc.dc-inb{--tn:#161616}
 
@@ -3286,7 +3287,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=287;
+const APPVER=288;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3450,7 +3451,7 @@ function stopTask(id){
 function askTime(id){
   const t=task(id);if(!t||document.getElementById('tq'))return;
   const m=document.createElement('div');m.id='tq';m.className='tq';m.dataset.act='tqBg';m.dataset.id=id;
-  m.innerHTML='<div class="tq-box" role="dialog" aria-modal="true" aria-label="Tiempo de la tarea"><b class="tq-t">Esta tarea no tiene tiempo registrado</b><p>¿Cuánto has usado para completarla? Pongo el tiempo estimado por defecto.</p><div class="tq-row"><input id="tqm" type="number" min="0" step="5" inputmode="numeric" value="'+Math.round(+t.minutes||0)+'" aria-label="Minutos usados"><span>min</span><span class="grow"></span><button type="button" class="tq-l" data-act="tqCancel">Cancelar</button><button type="button" class="btn solid" data-act="tqOk" data-id="'+esc(id)+'">Completar</button></div><p class="tq-n">'+esc(t.name)+'</p></div>';
+  m.innerHTML='<div class="tq-box" role="dialog" aria-modal="true" aria-label="Tiempo de la tarea"><b class="tq-t">Esta tarea no tiene tiempo registrado</b><p>¿Cuánto has usado para completarla? Pongo el tiempo estimado por defecto.</p><div class="tq-row"><input id="tqm" type="number" min="0" step="5" inputmode="numeric" value="'+Math.round(+t.minutes||0)+'" aria-label="Minutos usados"><span>min</span><span class="grow"></span><button type="button" class="tq-l" data-act="tqCancel">Cancelar</button><button type="button" class="tq-l" data-act="tqLog" data-id="'+esc(id)+'" title="Apunta el tiempo y deja la tarea abierta">Solo guardar tiempo</button><button type="button" class="btn solid" data-act="tqOk" data-id="'+esc(id)+'">Completar</button></div><p class="tq-n">'+esc(t.name)+'</p></div>';
   document.body.appendChild(m);const i=document.getElementById('tqm');i.focus();i.select();
 }
 function closeAsk(){document.getElementById('tq')?.remove();}
@@ -3529,7 +3530,7 @@ function whenChip(t){
   }
   return '<button class="today '+cls+'" data-act="today" data-id="'+esc(t.id)+'" title="'+(w.k==='today'?'Planificada para hoy':long)+' · clic para cambiar la fecha">'+txt+'</button>';
 }
-const IMP_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.4v5.6M12 16.5v.1"/></svg>';
+const IMP_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 let gripSel='';
 const MQ=window.matchMedia('(max-width:760px)');const isMob=()=>MQ.matches;
 try{MQ.addEventListener('change',()=>{try{render();}catch(e){}});}catch(e){}
@@ -3585,7 +3586,7 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   const inDay=(dvIds?s.tasks.filter(t=>dvIds.has(t.id)):queue(selectedDate)).filter(t=>t.objective===oid);
   const dayIds=new Set(inDay.map(t=>t.id));
   const mine=(today||dayOnly)?all.filter(t=>dayIds.has(t.id)):all;
-  const open=mine.filter(t=>!t.done&&!t.nuevo),done=mine.filter(t=>t.done);
+  const keepRec=t=>daily&&isRecur(t),open=mine.filter(t=>(!t.done||keepRec(t))&&!t.nuevo),done=mine.filter(t=>t.done&&!keepRec(t));
   const nw=cp?[]:all.filter(t=>t.nuevo&&!t.done);
   const spec=daily&&!cp&&(!(today||dayOnly)||(dvDay||selectedDate)>=day());
   const impAll=spec?s.tasks.filter(t=>t.imp&&!t.done&&!t.objective):[],impIds=new Set(impAll.map(t=>t.id));
@@ -3604,8 +3605,8 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   }
   const reop=(s.reopen&&s.reopen[o.id])||[];
   let lastSec='',rendered=0;
-  if(spec&&!(today||dayOnly))body+=impPanel()+inboxCard();
-  else if(spec&&impInDaily)body+=impPanel()+inboxCard();
+  if(spec&&!(today||dayOnly))body+=inboxCard()+impPanel();
+  else if(spec&&impInDaily)body+=inboxCard()+impPanel();
   const grn={rec:'',hoy:''};
   body+=(daily?[RECUR,'',...dsec]:['',...sections]).map(sec=>{
     let list=open.filter(t=>t.section===sec&&!(spec&&impIds.has(t.id)));
@@ -4036,7 +4037,7 @@ function focusStack(mob){
 }
 /* tareas importantes: réplicas fijas arriba del todo, con su contexto */
 const SUN_SVG='<svg class="rcic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>';
-const FLAG_SVG='<svg class="rcic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+const FLAG_SVG='<svg class="rcic" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 const TRAY_SVG='<svg class="rcic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg>';
 const dcCard=(cls,title,ic,body,attr='')=>'<div class="recurcard dc '+cls+'"'+attr+'><div class="sec recur ro"><span class="sname">'+title+'</span>'+ic+'</div>'+body+'</div>';
 function inboxCard(){
@@ -4521,7 +4522,7 @@ function dayModalHtml(d){
   const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
   return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
     '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+(done?' trabajados':' planificados'):'')+'</span></div></div>'+
-    (topPanels&&!done&&d===today?impPanel()+(inboxCard()?'<div class="dimp">'+inboxCard()+'</div>':''):'')+(cards?'<div class="bubbles">'+cards+'</div>':'<p class="empty">'+(done?'No hay trabajo registrado este día.':'No hay nada planificado este día.')+'</p>')+'</div>';
+    (topPanels&&!done&&d===today?(inboxCard()?'<div class="dimp">'+inboxCard()+'</div>':'')+impPanel():'')+(cards?'<div class="bubbles">'+cards+'</div>':'<p class="empty">'+(done?'No hay trabajo registrado este día.':'No hay nada planificado este día.')+'</p>')+'</div>';
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dvDay&&!document.getElementById('pjm')&&Date.now()-pjmClosedAt>150&&!document.getElementById('tnote')&&!e.target.closest?.('[contenteditable],input,textarea')){dvDay='';syncDayModal();}});
 function dayCenterHtml(d,nav){
@@ -5709,6 +5710,7 @@ function onClick(e){
     case 'pause':pause();break;
     case 'finish':finish(id);break;
     case 'tqOk':tqConfirm(id);break;
+    case 'tqLog':{const v=Math.max(0,Math.round(+document.getElementById('tqm')?.value||0)),t=task(id);closeAsk();if(t&&v>0){const now=Date.now();s.entries.push({id:uid(),task:id,start:now-v*60000,end:now,adj:true});save();notify('Tiempo guardado. La tarea sigue abierta.');}break;}
     case 'tqCancel':closeAsk();break;
     case 'tqBg':if(e.target===b)closeAsk();break;
     case 'stopTask':stopTask(id);break;
