@@ -3270,6 +3270,7 @@ function migrate(d){
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   if(!d.mig287){d.mig287=1;if(!d.tasks.some(t=>/cuentas/i.test(t.name||'')&&!t.objective)){const q=mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR);q.id='recur-cuentas-sheets';d.tasks.push(q);}}
   rollRecurring(d);
+  {const td=day();d.tasks.forEach(t=>{if(isRecur(t)&&!t.done&&!t.days.includes(td))t.days=[td];});}
   if(!Array.isArray(d.hours)||d.hours.length!==7)d.hours=Array(7).fill(10);
   d.projects.forEach((p,i)=>{
     delete p.image;p.icon||=PROJ_ICON[p.id]||'📁';
@@ -3287,7 +3288,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=288;
+const APPVER=289;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3372,7 +3373,7 @@ const queue=d=>{
   const ids=s.order[d]??[];
   const rank=t=>ids.includes(t.id)?ids.indexOf(t.id):ids.length;
   const td=day();
-  return s.tasks.filter(t=>onDay(t,d)||(d===td&&!t.done&&t.days.length&&t.days.some(x=>x<td))||(d===td&&isPushed(t))).sort((a,b)=>rank(a)-rank(b));
+  return s.tasks.filter(t=>onDay(t,d)||(d===td&&!t.done&&t.days.length&&t.days.some(x=>x<td))||(d===td&&isPushed(t))||(d===td&&isRecur(t)&&!t.done)).sort((a,b)=>rank(a)-rank(b));
 };
 const workedMin=t=>{if(!isRecur(t))return elapsed(t.id)/60000;const dd=selectedDate||day();return s.entries.filter(e=>e.task===t.id).reduce((q,e)=>q+dayMs(e,dd)/60000,0);};
 const elapsed=(id,now=Date.now())=>s.entries.filter(e=>e.task===id).reduce((a,e)=>a+Math.max(0,(e.end??now)-e.start),0);
@@ -3451,7 +3452,7 @@ function stopTask(id){
 function askTime(id){
   const t=task(id);if(!t||document.getElementById('tq'))return;
   const m=document.createElement('div');m.id='tq';m.className='tq';m.dataset.act='tqBg';m.dataset.id=id;
-  m.innerHTML='<div class="tq-box" role="dialog" aria-modal="true" aria-label="Tiempo de la tarea"><b class="tq-t">Esta tarea no tiene tiempo registrado</b><p>¿Cuánto has usado para completarla? Pongo el tiempo estimado por defecto.</p><div class="tq-row"><input id="tqm" type="number" min="0" step="5" inputmode="numeric" value="'+Math.round(+t.minutes||0)+'" aria-label="Minutos usados"><span>min</span><span class="grow"></span><button type="button" class="tq-l" data-act="tqCancel">Cancelar</button><button type="button" class="tq-l" data-act="tqLog" data-id="'+esc(id)+'" title="Apunta el tiempo y deja la tarea abierta">Solo guardar tiempo</button><button type="button" class="btn solid" data-act="tqOk" data-id="'+esc(id)+'">Completar</button></div><p class="tq-n">'+esc(t.name)+'</p></div>';
+  m.innerHTML='<div class="tq-box" role="dialog" aria-modal="true" aria-label="Tiempo de la tarea"><b class="tq-t">Esta tarea no tiene tiempo registrado</b><p>¿Cuánto has usado para completarla? Pongo el tiempo estimado por defecto.</p><div class="tq-row"><input id="tqm" type="number" min="0" step="5" inputmode="numeric" value="'+Math.round(+t.minutes||0)+'" aria-label="Minutos usados"><span>min</span><span class="grow"></span><button type="button" class="tq-l" data-act="tqCancel">Cancelar</button><button type="button" class="btn solid" data-act="tqOk" data-id="'+esc(id)+'">Completar</button></div><p class="tq-n">'+esc(t.name)+'</p></div>';
   document.body.appendChild(m);const i=document.getElementById('tqm');i.focus();i.select();
 }
 function closeAsk(){document.getElementById('tq')?.remove();}
@@ -5710,7 +5711,6 @@ function onClick(e){
     case 'pause':pause();break;
     case 'finish':finish(id);break;
     case 'tqOk':tqConfirm(id);break;
-    case 'tqLog':{const v=Math.max(0,Math.round(+document.getElementById('tqm')?.value||0)),t=task(id);closeAsk();if(t&&v>0){const now=Date.now();s.entries.push({id:uid(),task:id,start:now-v*60000,end:now,adj:true});save();notify('Tiempo guardado. La tarea sigue abierta.');}break;}
     case 'tqCancel':closeAsk();break;
     case 'tqBg':if(e.target===b)closeAsk();break;
     case 'stopTask':stopTask(id);break;
