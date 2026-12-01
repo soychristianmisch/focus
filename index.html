@@ -3247,6 +3247,7 @@ function migrate(d){
   d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};
   if(!d.mig281){d.mig281=1;const kids=id=>d.projects.filter(x=>x.parent===id);const paint=p=>{p.color='#448361';kids(p.id).forEach(paint);};d.projects.filter(p=>/fuego/i.test(p.name)&&/coraz/i.test(p.name)).forEach(paint);}d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
+  if(!d.mig287){d.mig287=1;if(!d.tasks.some(t=>/cuentas/i.test(t.name||'')&&!t.objective)){const q=mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR);q.id='recur-cuentas-sheets';d.tasks.push(q);}}
   rollRecurring(d);
   if(!Array.isArray(d.hours)||d.hours.length!==7)d.hours=Array(7).fill(10);
   d.projects.forEach((p,i)=>{
@@ -3265,7 +3266,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=285;
+const APPVER=286;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3299,7 +3300,22 @@ function syncPlanDays(){
     if(ch)save();
   }finally{syncBusy=false;}
 }
+/* registro de cambios en el estado «completada»: sirve para saber qué completó una tarea y desde dónde */
+let dPrev=null;setTimeout(()=>doneAudit('inicio'),0);
+function doneAudit(src){
+  try{
+    const cur=new Map(s.tasks.map(t=>[t.id,[t.done?1:0,t.name]]));
+    if(dPrev){
+      const L=(s.dlog??=[]);
+      for(const [id,[d,n]] of cur){const p=dPrev.get(id);if(p&&p[0]!==d&&!(isRecur(task(id))&&!d&&src==='local'))L.push({t:Date.now(),n:n||'(sin nombre)',d,w:src});}
+      for(const [id,[d,n]] of dPrev)if(!cur.has(id))L.push({t:Date.now(),n:n||'(sin nombre)',d:-1,w:src});
+      if(L.length>80)L.splice(0,L.length-80);
+    }
+    dPrev=cur;
+  }catch{}
+}
 function save(refresh=true){
+  doneAudit('aquí');
   if(sweepQ.size){const q=[...sweepQ];sweepQ.clear();for(const x of q)sweepCompleted(x);}
   normalizeSections(s);
   try{localStorage.setItem(KEY,JSON.stringify(s));persist=true;}
@@ -5239,9 +5255,9 @@ function settingsHtml(){
   const modeSeg='<div class="seg pjseg"><button data-act="tlBy" data-id="areas" aria-pressed="'+!byProj()+'">Grupos de áreas</button><button data-act="tlBy" data-id="projects" aria-pressed="'+byProj()+'">Proyectos</button></div>';
   const mis=O.filter(i=>Math.abs(BL().reduce((a,x)=>a+(x.hours[i]||0),0)-(s.hours[i]||0))>.01);
   const chk='<div class="bgs'+(mis.length?' bad':'')+'">'+(mis.length?'Los grupos no suman la capacidad en: '+mis.map(i=>L[i]).join(' ')+'. Al editar un grupo la capacidad se ajusta sola.':'Los grupos suman la capacidad diaria.')+'</div>';
-  if(s.tlFree)return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Modo libre: una sola franja con toda la capacidad. Los grupos vuelven al pasar a «Agrupado».</div>'+nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu();
+  if(s.tlFree)return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Modo libre: una sola franja con toda la capacidad. Los grupos vuelven al pasar a «Agrupado».</div>'+nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+pi('Registro de completadas y borradas','dlog')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu();
   return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+modeSeg+bands+chk+addp+
-    nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
+    nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+pi('Registro de completadas y borradas','dlog')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
 }
 function closePop(){popIsSettings=false;pop.classList.remove('open');pop.innerHTML='';popCtx=null;}
 const pi=(label,act,attrs='',cls='')=>'<button class="pi '+cls+'" data-act="'+act+'" '+attrs+'>'+label+'</button>';
@@ -5905,6 +5921,9 @@ function onClick(e){
     case 'bandArea':{const bd=bandById(id),a=b.dataset.area;if(bd.rest)break;
       if(bd.areas.includes(a))bd.areas=bd.areas.filter(x=>x!==a);else{s.bands.forEach(x=>x.areas=x.areas.filter(y=>y!==a));bd.areas.push(a);}
       save();pop.innerHTML=settingsHtml();break;}
+    case 'dlog':{const L=[...(s.dlog||[])].reverse().slice(0,40);
+      pop.innerHTML=pl('Últimos cambios de completada (más reciente arriba)')+(L.length?L.map(r=>'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;white-space:normal;line-height:1.35">'+fmt({day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'},r.t).replace('.','')+' · <b>'+esc(r.n)+'</b> · '+(r.d===1?'completada':r.d===-1?'borrada':'reabierta')+' · '+esc(r.w)+'</div>').join(''):pl('Aún no hay cambios registrados.'))+pi('‹ Volver a Ajustes','settingsBack');break;}
+    case 'settingsBack':pop.innerHTML=settingsHtml();break;
     case 'bkPick':{if(!bkSupported())break;
       window.showDirectoryPicker({id:'focus-backup',mode:'readwrite'}).then(async h=>{
         bkHandle=h;bkPerm='granted';try{await bkIdb('readwrite',st=>st.put(h,'dir'));}catch{}
@@ -7444,7 +7463,7 @@ async function pull(force=false){
     if(!force&&(cloud.dirty||typing()))return;
     if(!lsGet(SYNC_KEY)&&hasData(s)&&hasData(row.data))exportData();
     if(JSON.stringify(row.data)!==JSON.stringify(s))snapLocal('antes de cargar del servidor');
-    PACK_NEW=false;s=migrate(row.data);cloud.remoteTs=row.updated_at;lsSet(SYNC_KEY,row.updated_at);setBase(s);
+    PACK_NEW=false;s=migrate(row.data);doneAudit('servidor');cloud.remoteTs=row.updated_at;lsSet(SYNC_KEY,row.updated_at);setBase(s);
     cloud.dirty=false;lsSet(DIRTY_KEY,null);
     if(PACK_NEW){PACK_NEW=false;setTimeout(()=>cloudSaved(),50);}
     try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
@@ -7488,7 +7507,7 @@ async function push(now=false){
             if(rr.length&&(rr[0].data?.appVer||0)>APPVER){outdatedApp();cloud.busy=false;return;}
             if(rr.length){
               snapLocal('antes de fusionar con otro dispositivo');const remote=migrate(rr[0].data),remoteStr=JSON.stringify(remote),bs=getBase(),res=merge3(bs,JSON.parse(sent),JSON.parse(remoteStr),bs?'local':'remote');
-              s=migrate(res);cloud.remoteTs=rr[0].updated_at;lsSet(SYNC_KEY,rr[0].updated_at);setBase(JSON.parse(remoteStr));
+              s=migrate(res);doneAudit('fusión con otro dispositivo');cloud.remoteTs=rr[0].updated_at;lsSet(SYNC_KEY,rr[0].updated_at);setBase(JSON.parse(remoteStr));
               try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
               merged=true;cloud.ver=(cloud.ver||0)+1;continue;
             }
