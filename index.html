@@ -3257,7 +3257,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=281;
+const APPVER=282;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5231,9 +5231,9 @@ function settingsHtml(){
   const modeSeg='<div class="seg pjseg"><button data-act="tlBy" data-id="areas" aria-pressed="'+!byProj()+'">Grupos de áreas</button><button data-act="tlBy" data-id="projects" aria-pressed="'+byProj()+'">Proyectos</button></div>';
   const mis=O.filter(i=>Math.abs(BL().reduce((a,x)=>a+(x.hours[i]||0),0)-(s.hours[i]||0))>.01);
   const chk='<div class="bgs'+(mis.length?' bad':'')+'">'+(mis.length?'Los grupos no suman la capacidad en: '+mis.map(i=>L[i]).join(' ')+'. Al editar un grupo la capacidad se ajusta sola.':'Los grupos suman la capacidad diaria.')+'</div>';
-  if(s.tlFree)return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Modo libre: una sola franja con toda la capacidad. Los grupos vuelven al pasar a «Agrupado».</div>'+nfMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu();
+  if(s.tlFree)return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Modo libre: una sola franja con toda la capacidad. Los grupos vuelven al pasar a «Agrupado».</div>'+nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu();
   return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+modeSeg+bands+chk+addp+
-    nfMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
+    nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
 }
 function closePop(){popIsSettings=false;pop.classList.remove('open');pop.innerHTML='';popCtx=null;}
 const pi=(label,act,attrs='',cls='')=>'<button class="pi '+cls+'" data-act="'+act+'" '+attrs+'>'+label+'</button>';
@@ -5897,6 +5897,15 @@ function onClick(e){
     case 'bandArea':{const bd=bandById(id),a=b.dataset.area;if(bd.rest)break;
       if(bd.areas.includes(a))bd.areas=bd.areas.filter(x=>x!==a);else{s.bands.forEach(x=>x.areas=x.areas.filter(y=>y!==a));bd.areas.push(a);}
       save();pop.innerHTML=settingsHtml();break;}
+    case 'bkPick':{if(!bkSupported())break;
+      window.showDirectoryPicker({id:'focus-backup',mode:'readwrite'}).then(async h=>{
+        bkHandle=h;bkPerm='granted';try{await bkIdb('readwrite',st=>st.put(h,'dir'));}catch{}
+        const ok=await bkWrite();notify(ok?'Copia guardada en «'+h.name+'»':'No se pudo escribir en esa carpeta.');
+        if(popIsSettings)pop.innerHTML=settingsHtml();
+      }).catch(()=>{});break;}
+    case 'bkAllow':{if(!bkHandle)break;bkHandle.requestPermission({mode:'readwrite'}).then(async p=>{bkPerm=p;if(p==='granted'){const ok=await bkWrite();notify(ok?'Copia guardada en «'+bkHandle.name+'»':'No se pudo escribir en la carpeta.');}if(popIsSettings)pop.innerHTML=settingsHtml();}).catch(()=>{});break;}
+    case 'bkNow':{bkWrite().then(ok=>{notify(ok?'Copia guardada en «'+bkHandle?.name+'»':'Falta el permiso de la carpeta.');if(popIsSettings)pop.innerHTML=settingsHtml();});break;}
+    case 'bkOff':{bkHandle=null;bkPerm='none';bkIdb('readwrite',st=>st.delete('dir')).catch(()=>{});try{localStorage.removeItem('focus.bk.day');}catch{}pop.innerHTML=settingsHtml();break;}
     case 'nfEnable':{if(!nfSupported())break;Notification.requestPermission().then(r=>{if(r==='granted'){nfShow('Notificaciones activadas','Focus te avisará en este dispositivo.','test');}if(popIsSettings)pop.innerHTML=settingsHtml();});break;}
     case 'nfToggle':{nfSet({[id]:nfGet()[id]?0:1});if(id==='daily')try{localStorage.removeItem('focus.notif.last');}catch{}pop.innerHTML=settingsHtml();break;}
     case 'nfTest':{nfShow('Focus','Así se verá un aviso en este dispositivo.','test').then(ok=>{if(!ok)notify('No se pudo mostrar la notificación.');});break;}
@@ -7225,6 +7234,52 @@ function nfTick(now=Date.now()){
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(()=>{try{nfTick();}catch{}},15000);
+/* ---------- copia diaria en una carpeta del ordenador (Chrome/Edge de escritorio) ---------- */
+const bkSupported=()=>typeof window.showDirectoryPicker==='function'&&typeof indexedDB!=='undefined';
+const bkDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('focus-bk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});
+const bkIdb=async(mode,fn)=>{const db=await bkDB();return new Promise((ok,ko)=>{const tx=db.transaction('h',mode),rq=fn(tx.objectStore('h'));tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>ko(tx.error);});};
+let bkHandle=null,bkPerm='none';
+const bkDay=()=>{try{return localStorage.getItem('focus.bk.day')||'';}catch{return '';}};
+async function bkLoad(){
+  if(!bkSupported())return;
+  try{bkHandle=(await bkIdb('readonly',st=>st.get('dir')))||null;if(bkHandle)bkPerm=await bkHandle.queryPermission({mode:'readwrite'});}catch{}
+}
+async function bkWrite(){
+  if(!bkHandle)return false;
+  try{
+    bkPerm=await bkHandle.queryPermission({mode:'readwrite'});if(bkPerm!=='granted')return false;
+    const fh=await bkHandle.getFileHandle('Focus-'+day()+'.json',{create:true}),w=await fh.createWritable();
+    await w.write(JSON.stringify(s,null,2));await w.close();
+    const lim=shift(day(),-30);
+    for await(const [n] of bkHandle.entries()){const m=/^Focus-(\d{4}-\d{2}-\d{2})\.json$/.exec(n);if(m&&m[1]<lim)await bkHandle.removeEntry(n).catch(()=>{});}
+    try{localStorage.setItem('focus.bk.day',day());localStorage.setItem('focus.bk.at',String(Date.now()));}catch{}
+    return true;
+  }catch{return false;}
+}
+function bkMenu(){
+  if(!bkSupported())return '';
+  const note=t=>'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">'+t+'</div>';
+  let at=0;try{at=+localStorage.getItem('focus.bk.at')||0;}catch{}
+  const last=at?'Última copia: '+fmt({day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'},new Date(at)).replace('.',''):'Aún no hay copias.';
+  if(!bkHandle)return pl('Copia diaria')+pi('Elegir carpeta para la copia diaria','bkPick')+note('Focus guardará un archivo al día en esa carpeta (por ejemplo, una de Google Drive) y conservará los últimos 30.');
+  return pl('Copia diaria en «'+esc(bkHandle.name)+'»')+(bkPerm!=='granted'?pi('Permitir el acceso a la carpeta','bkAllow'):'')+pi('Guardar una copia ahora','bkNow')+pi('Cambiar de carpeta','bkPick')+pi('Dejar de guardar copias','bkOff')+note(last+' Se guarda sola una vez al día al abrir Focus.');
+}
+function bkBar(){
+  if(document.getElementById('bkbar')||sessionStorage.getItem('focus.bk.no'))return;
+  const b=document.createElement('div');b.id='bkbar';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:99998;display:flex;gap:10px;align-items:center;background:#2b2b28;color:#fff;padding:8px 8px 8px 14px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:500 13.5px system-ui;max-width:calc(100vw - 24px)';
+  b.innerHTML='<span>Falta permiso para la copia diaria</span><button type="button" data-k="ok" style="border:0;border-radius:9px;background:#fff;color:#222;font:600 13px system-ui;padding:6px 12px;cursor:pointer">Permitir</button><button type="button" data-k="no" aria-label="Ahora no" style="border:0;background:none;color:#bbb;font:600 16px system-ui;padding:4px 8px;cursor:pointer">×</button>';
+  b.onclick=async e=>{const k=e.target.dataset?.k;if(!k)return;
+    if(k==='no'){try{sessionStorage.setItem('focus.bk.no','1');}catch{}b.remove();return;}
+    try{bkPerm=await bkHandle.requestPermission({mode:'readwrite'});}catch{}
+    if(bkPerm==='granted'&&await bkWrite()){b.remove();notify('Copia guardada en «'+bkHandle.name+'»');}};
+  document.body.appendChild(b);
+}
+async function bkTick(){
+  if(!bkHandle||!cloud.ready||cloud.outdated||bkDay()===day())return;
+  if(await bkWrite())document.getElementById('bkbar')?.remove();else bkBar();
+}
+bkLoad().then(()=>setTimeout(bkTick,8000));setInterval(()=>{bkTick();},600000);
 function cloudMenu(){return pl('Cuenta')+(cloud.session?pi('Sincronizar ahora','syncNow')+pi('Cerrar sesión · '+esc(cloud.session.email),'logout'):pi('Iniciar sesión','loginOpen'));}
 async function sb(path,opt={}){
   const h={apikey:SB_KEY,'Content-Type':'application/json',...(opt.headers||{})};
