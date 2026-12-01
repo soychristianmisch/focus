@@ -3266,7 +3266,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=286;
+const APPVER=287;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -6572,10 +6572,23 @@ function noticeModal(title,text){
   document.body.appendChild(m);m.querySelector('button').focus();
 }
 const soleObj=o=>o&&s.objectives.filter(x=>x.project===o.project&&!objHidden(x)).length<=1&&!!project(o.project);
+/* Libre: al mover un objetivo a otra fecha, sube o baja en la lista lo justo para quedar coherente con la línea de tiempo.
+   Hacia la derecha pasa por debajo de los que terminan antes de que él empiece; hacia la izquierda, por encima de los que empiezan después. */
+function settleFree(oid,st0){
+  const me=objective(oid),ns=me?.startOn;if(!ns||!st0||ns===st0)return false;
+  const plan=computePlan(),list=[...freeRank().entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]),mi=list.indexOf(oid);if(mi<0)return false;
+  const span=id=>{const o=objective(id);if(!o||objHidden(o)||o.status==='Completado')return null;const d=[...(plan.get(id)?.days.keys()??[])].sort();return d.length?{a:d[0],z:d.at(-1)}:null;};
+  let tgt=-1;
+  if(ns>st0){for(let k=mi+1;k<list.length;k++){const sp=span(list[k]);if(!sp)continue;if(sp.z<ns)tgt=k;else break;}
+    if(tgt<0)return false;mv(list,oid,list[tgt],true);}
+  else{for(let k=mi-1;k>=0;k--){const sp=span(list[k]);if(!sp)continue;if(sp.a>ns)tgt=k;else break;}
+    if(tgt<0)return false;mv(list,oid,list[tgt],false);}
+  s.freeOrder=list;return true;
+}
 function setObjStart(oid,date){
   const o=objective(oid);if(!o)return;const f0=s.planStart&&s.planStart>day()?s.planStart:day(),plan0=computePlan(),st0=[...(plan0.get(oid)?.days.keys()??[])].sort()[0];
   flipTl(()=>{
-    if(s.tlFree){pinUnits([[oid,date]]);delete o.unit;}
+    if(s.tlFree){pinUnits([[oid,date]]);delete o.unit;settleFree(oid,st0);}
     else if(soleObj(o)){pinGroup([oid],'p:'+o.project,0,()=>date);settleOrder('proj',o.project);}
     else{pinUnits([[oid,date]]);delete o.unit;settleOrder('obj',oid);}
     if(date>f0)unpinUnit([oid]);
@@ -6633,7 +6646,7 @@ document.addEventListener('drop',e=>{
       const grp=dr.mk==='proj'||(dr.mk==='obj'&&soleObj(objective(dr.id)));
       const fr=!!s.tlFree&&dr.mk==='obj';
       if(n){
-        if(fr){pinUnits(mem.map(([id,st])=>[id,shift(st,n)]));ids.forEach(id=>{const o=objective(id);if(o)delete o.unit;});}
+        if(fr){pinUnits(mem.map(([id,st])=>[id,shift(st,n)]));ids.forEach(id=>{const o=objective(id);if(o)delete o.unit;});if(!i.ref&&ids.length===1)settleFree(ids[0],st0.get(ids[0]));}
         else if(grp)pinGroup(ids,'p:'+(dr.mk==='proj'?dr.id:objective(dr.id).project),n,id=>st0.get(id));
         else{pinUnits(mem.map(([id,st])=>[id,shift(st,n)]));ids.forEach(id=>{const o=objective(id);if(o)delete o.unit;});}
         if(n>0)unpinUnit(ids);
