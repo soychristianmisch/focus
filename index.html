@@ -3292,7 +3292,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=291;
+const APPVER=292;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4733,10 +4733,10 @@ function viewPlan(){
   const objRow=(o,depth)=>{const off=objHidden(o);
     return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span><button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar en la timeline':'Ocultar de la timeline')+'" aria-label="Mostrar u ocultar">'+(off?EYE_OFF:EYE_ON)+'</button></div>';};
   const item=(p,depth)=>{
-    const kids=kidsOf(p.id),allO=s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),objs=objsShown?allO:[],has=kids.length||allO.length,folded=pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip)),hid=projHidden(p.id),pad=depth*16;
+    const kids=kidsOf(p.id),allO=s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),hid=projHidden(p.id),pad=depth*16;
     return '<div class="plp'+(hid?' hid':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'" style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?pad:(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(depth?SUBI.replace('<svg ','<svg style="left:'+(pad+12)+'px" '):'')+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
       '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(hid?'Mostrar en la timeline':'Ocultar de la timeline')+'" aria-label="Mostrar u ocultar">'+(hid?EYE_OFF:EYE_ON)+'</button></div>'+
-      (kidsShown?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
+      ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
   const tree=dailyArea+areas.map(ar=>{
@@ -4794,9 +4794,12 @@ function pjmProj(p){
   const direct=s.objectives.filter(o=>o.project===p.id&&o.status!=='Completado');
   const kidCard=k=>{const open=pjm.kids?.has(k.id),L=pjmKidOrder(k),ks=projStats(k);
     return '<div class="pjs-kid'+(open?' open':'')+'" style="--ac:'+esc(k.color)+'"><button type="button" class="pjs-hd" data-act="pjmKid" data-id="'+esc(k.id)+'" aria-expanded="'+!!open+'"><svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><i class="pdot"></i><span class="t"><b>'+esc(k.name)+'</b><small>'+esc(k.description||(L.length+(L.length===1?' objetivo':' objetivos')+(ks.left?' · '+dur(ks.left)+' pendientes':'')))+'</small></span><span class="pjs-m">'+L.length+(L.length===1?' objetivo':' objetivos')+'</span></button>'+(open?'<div class="pjs-body">'+(L.map(pjmObjCard).join('')||'<p class="pjs-empty">Sin objetivos abiertos.</p>')+'</div>':'')+'</div>';};
-  const lists=(kids.length?'<section class="pj-sec"><h2>Subproyectos · '+kids.length+'</h2>'+kids.map(kidCard).join('')+'</section>':'')+
-    (direct.length?'<section class="pj-sec"><h2>Objetivos · '+direct.length+'</h2>'+direct.map(pjmObjCard).join('')+'</section>':'');
-  const adds='<div class="pjm-adds"><button type="button" class="firstobj subp" data-act="plNewSub" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+(kids.length?'Añade otro subproyecto':'Crea un subproyecto')+'</b><small>fase o etapa dentro de '+esc(p.name)+'</small></span></button><button type="button" class="firstobj subp" data-act="plNewObj" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+(direct.length?'Crea otro objetivo':'Crea un objetivo')+'</b><small>en '+esc(p.name)+'</small></span></button></div>';
+  const addBtn=(act,t,sm)=>'<button type="button" class="firstobj subp" data-act="'+act+'" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+t+'</b><small>'+sm+'</small></span></button>';
+  const split=kids.length>0||direct.length>0;
+  /* sin nada dentro: los dos botones juntos. Con algo ya hay dos secciones, cada una con su botón al final de su lista */
+  const lists=split?('<section class="pj-sec"><h2>Subproyectos'+(kids.length?' · '+kids.length:'')+'</h2>'+kids.map(kidCard).join('')+addBtn('plNewSub',kids.length?'Añade otro subproyecto':'Crea un subproyecto','fase o etapa dentro de '+esc(p.name))+'</section>'+
+    '<section class="pj-sec"><h2>Objetivos'+(direct.length?' · '+direct.length:'')+'</h2>'+direct.map(pjmObjCard).join('')+addBtn('plNewObj',direct.length?'Crea otro objetivo':'Crea un objetivo','en '+esc(p.name))+'</section>'):'';
+  const adds=split?'':'<div class="pjm-adds">'+addBtn('plNewSub','Crea un subproyecto','fase o etapa dentro de '+esc(p.name))+addBtn('plNewObj','Crea un objetivo','en '+esc(p.name))+'</div>';
   return '<div class="pjpage" style="--pc:'+p.color+';--ac:'+p.color+'">'+head+'<div class="pj-cols"><div class="pj-left">'+projInboxHtml(p.id)+lists+adds+'<section class="pj-sec"><h2>Línea de tiempo</h2>'+(tls.length?tlScoped(tls):'')+'</section></div><div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
     card('Pendiente',dur(st.left),(n=>n+(n===1?' tarea':' tareas'))(st.ts.filter(t=>!t.done).length))+card('Trabajado en total',dur(st.total),'últimos 14 días: '+dur(st.r14))+card('Progreso',st.pct+' %',st.ts.filter(t=>t.done).length+' de '+st.ts.length+(st.ts.length===1?' tarea':' tareas'))+card('Objetivos',String(st.objs.length),st.next?'próxima fecha · '+fmt({day:'numeric',month:'short'},dateAt(st.next)):'sin fecha límite')+'</div>'+
     '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart(st)+'</div></section>'+archCard(p.id)+done+'</div></div></div>';
