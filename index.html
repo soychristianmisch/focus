@@ -2468,6 +2468,7 @@ body.hasrb .fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .plph:hover>.eye,.plo:hover>.eye{opacity:.5}
 .eye:hover{opacity:.9!important}
 .plp.hid>.plph>.eye,.plo.hid>.eye{opacity:.55}
+.plp.part>.plph>.eye[data-act=projEye]{opacity:.75}
 /* v197 rails: selector de nivel y áreas */
 .rlvl{margin:6px 8px 4px}.rlvl button{font-size:12px;padding:5px 9px}.rlvl svg{width:14px;height:14px}
 .plrail .agroup{position:relative}
@@ -3292,7 +3293,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=292;
+const APPVER=293;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3766,6 +3767,8 @@ function projItem(p,depth){
 const PJ_PAD=32;
 let pjShowObj=lsGet('focus.pjshowobj')!=='0';
 const EYE_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const BARS=(a,b,c,slash)=>'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3" y="4.5" width="11" height="3.6" rx="1.8" opacity="'+a+'"/><rect x="8" y="10.2" width="13" height="3.6" rx="1.8" opacity="'+b+'"/><rect x="5" y="15.9" width="9" height="3.6" rx="1.8" opacity="'+c+'"/>'+(slash?'<path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':'')+'</svg>';
+const BARS_ON=BARS(1,1,1,false),BARS_OFF=BARS(.4,.4,.4,true),BARS_PART=BARS(1,.3,1,false);
 const CHV_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const plSeg=()=>'<div class="seg lvl rlvl plseg">'+[['proj','Proyectos','Ver solo los proyectos'],['sub','Subproyectos','Ver hasta los subproyectos'],['obj','Objetivos','Ver también los objetivos']].map(([k,l,t])=>'<button data-act="plLevel" data-id="'+k+'" aria-pressed="'+(plLvl===k)+'" title="'+t+'">'+LVL_ICO[k]+l+'</button>').join('')+'</div>';
 const lvlSeg=(act,showObj)=>'<div class="seg lvl rlvl"><button data-act="'+act+'" data-id="sub" aria-pressed="'+!showObj+'" title="Ver hasta los subproyectos">'+LVL_ICO.sub+'Subproyectos</button><button data-act="'+act+'" data-id="obj" aria-pressed="'+showObj+'" title="Ver también los objetivos">'+LVL_ICO.obj+'Objetivos</button></div>';
@@ -4266,7 +4269,7 @@ function spanBar(o,plan){
 }
 /* prioridad: fijados primero, luego por fecha límite, luego por el orden de la lista */
 const projHidden=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(s.hideP.includes(x.id))return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
-const objHidden=o=>!o.sched||projHidden(o.project);
+const objHidden=o=>!o.sched||(projHidden(o.project)&&!o.tlOn); /* tlOn: objetivo elegido a mano dentro de un subproyecto oculto */
 /* proyectos raíz por área; el orden de «Otras cosas» es libre (s.restOrder: proyectos o subproyectos de cualquier área) */
 function orderedRoots(){
   const areas=[...s.areas];for(const p of s.projects)if(!areas.includes(p.area))areas.push(p.area);
@@ -4731,11 +4734,11 @@ function viewPlan(){
   const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
   const SUBI=ARR.replace('class="tb-ar"','class="tb-ar sbi"'),OBJI=LVL_ICO.obj.replace('class="bi"','class="tb-ar"');
   const objRow=(o,depth)=>{const off=objHidden(o);
-    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span><button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar en la timeline':'Ocultar de la timeline')+'" aria-label="Mostrar u ocultar">'+(off?EYE_OFF:EYE_ON)+'</button></div>';};
+    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span><button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(off?BARS_OFF:BARS_ON)+'</button></div>';};
   const item=(p,depth)=>{
-    const kids=kidsOf(p.id),allO=s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),hid=projHidden(p.id),pad=depth*16;
-    return '<div class="plp'+(hid?' hid':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'" style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?pad:(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(depth?SUBI.replace('<svg ','<svg style="left:'+(pad+12)+'px" '):'')+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
-      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(hid?'Mostrar en la timeline':'Ocultar de la timeline')+'" aria-label="Mostrar u ocultar">'+(hid?EYE_OFF:EYE_ON)+'</button></div>'+
+    const kids=kidsOf(p.id),allO=s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return projHidden(p.id)?'off':'on';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
+    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'" style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?pad:(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(depth?SUBI.replace('<svg ','<svg style="left:'+(pad+12)+'px" '):'')+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
+      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(vis==='on'?BARS_ON:vis==='part'?BARS_PART:BARS_OFF)+'</button></div>'+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
@@ -5880,8 +5883,22 @@ function onClick(e){
     case 'tlFree':{setFree(id==='1');closePop();render();break;}
     case 'tlLevel':tlLevel=id;lsSet('focus.tllevel',id);tlPFold.clear();tlOpen.clear();closePop();render();break;
     case 'tlPFold':{if(e.target.closest('input,button:not(.tb-title)'))break;tlPFold.has(id)?tlPFold.delete(id):tlPFold.add(id);render();break;}
-    case 'objEye':{const o=objective(id);if(o){o.sched=!o.sched;save();}break;}
-    case 'projEye':{const i=s.hideP.indexOf(id);if(i<0)s.hideP.push(id);else s.hideP.splice(i,1);save();break;}
+    case 'objEye':{const o=objective(id);if(o){
+      if(objHidden(o)){o.sched=true;if(projHidden(o.project))o.tlOn=true;else delete o.tlOn;}
+      else if(projHidden(o.project))delete o.tlOn;
+      else{o.sched=false;delete o.tlOn;}
+      save();}break;}
+    case 'projEye':{
+      const ids=descIds(id),L=s.objectives.filter(o=>ids.includes(o.project)&&o.status!=='Completado'),vis=L.filter(o=>!objHidden(o)).length;
+      if(L.length&&vis===L.length||(!L.length&&!projHidden(id))){/* quitar el subproyecto entero */
+        for(const x of ids)if(!s.hideP.includes(x))s.hideP.push(x);
+        for(const o of L)delete o.tlOn;
+      }else{/* mostrarlo entero */
+        s.hideP=s.hideP.filter(x=>!ids.includes(x));
+        const viaAnc=projHidden(id);
+        for(const o of L){o.sched=true;if(viaAnc)o.tlOn=true;else delete o.tlOn;}
+      }
+      save();break;}
     case 'plLevel':plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
     case 'pjLevel':pjShowObj=id==='obj';lsSet('focus.pjshowobj',pjShowObj?'1':'0');pjFold.clear();pjFoldSave();render();break;
     case 'tlToday':{const tl=b.closest('#pjm')?$('#tlq'):$('#tl');if(tl)tl.scrollTo({left:tlTarget(tl,tl.classList.contains('isdone')),behavior:'smooth'});break;}
