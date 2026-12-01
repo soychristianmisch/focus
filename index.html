@@ -2444,6 +2444,10 @@ body.hasrb .fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 .plph:hover>.rgrip,.plo:hover>.rgrip,.prow:hover>.rgrip{opacity:.65}
 .plp.drop-before,.plp.drop-after,.pnode.drop-before,.pnode.drop-after{position:relative;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .plp.drop-before:before,.plp.drop-after:after,.pnode.drop-before:before,.pnode.drop-after:after{display:none}
+.plp.drop-before,.plp.drop-after{background:none!important;box-shadow:none!important;position:relative}
+.plp.drop-before:before,.plp.drop-after:after{content:'';display:block!important;position:absolute;left:6px;right:6px;height:3px;border-radius:2px;background:var(--accent);z-index:3;pointer-events:none}
+.plp.drop-before:before{top:-2px}
+.plp.drop-after:after{bottom:-2px}
 .plo.drop-before,.plo.drop-after{background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .plo.drop-before:before,.plo.drop-after:after,.pobj.drop-before:before,.pobj.drop-after:after{display:none}
 .pobj.drop-before,.pobj.drop-after,.prow.drop-in{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:9px;box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -3288,7 +3292,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=290;
+const APPVER=291;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -6482,8 +6486,21 @@ function dropInfo(e){
   if(k==='pproj'){
     const dp=project(drag.id);if(!dp)return null;
     const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
-    let n=el.closest('.plp,.pnode');
-    while(n){const q=project(n.dataset.proj);if(n.dataset.proj===drag.id)return null;if(q&&((par(q)===par(dp)&&(par(q)||q.area===dp.area))||(isRestUnit(q)&&isRestUnit(dp)&&!related(q,dp)))&&!isDesc(q.id,dp.id))break;n=n.parentElement?.closest('.plp,.pnode');}
+    const pl0=el.closest('.plp');
+    if(pl0){
+      /* barra izquierda: el centro de un subproyecto lo anida dentro; el borde superior o inferior marca una línea para cambiar la posición */
+      const q=project(pl0.dataset.proj);if(!q||q.id===dp.id||isDesc(q.id,dp.id))return null;
+      const hd=pl0.querySelector(':scope>.plph'),r=hd?hd.getBoundingClientRect():null;
+      if(r&&e.clientY>=r.top&&e.clientY<=r.bottom){
+        const f=(e.clientY-r.top)/Math.max(1,r.height);
+        if(f<.28)return {type:'pproj',el:pl0,after:false,line:true,cls:'drop-before'};
+        if(f>.72)return {type:'pproj',el:pl0,after:true,line:true,cls:'drop-after'};
+      }
+      if(par(dp)===q.id&&hd&&!(r&&e.clientY>=r.top&&e.clientY<=r.bottom))return null;
+      return {type:'pprojin',el:hd||pl0,pid:q.id,cls:'drop-in'};
+    }
+    let n=el.closest('.pnode');
+    while(n){const q=project(n.dataset.proj);if(n.dataset.proj===drag.id)return null;if(q&&((par(q)===par(dp)&&(par(q)||q.area===dp.area))||(isRestUnit(q)&&isRestUnit(dp)&&!related(q,dp)))&&!isDesc(q.id,dp.id))break;n=n.parentElement?.closest('.pnode');}
     if(!n)return null;
     const a=s.projects.indexOf(dp)<s.projects.indexOf(project(n.dataset.proj));
     return {type:'pproj',el:n,after:a,cls:a?'drop-after':'drop-before'};
@@ -6680,13 +6697,15 @@ document.addEventListener('drop',e=>{
         if(dr.mk==='obj'){const oo=objective(dr.id);if(oo&&soleObj(oo))settleOrder('proj',oo.project);}}
       if(n)dropNatural(ids.map(objective).filter(Boolean));save();});return;
   }
-  if(i.type==='tlproj'){const dp=project(dr.id);if(dp){const f0=s.planStart&&s.planStart>day()?s.planStart:day(),ids=new Set(descIds(dp.id)),plan0=computePlan();
+  if(i.type==='tlproj'){const dp=project(dr.id);if(dp){const f0=s.planStart&&s.planStart>day()?s.planStart:day(),ids=new Set([dp.id]),plan0=computePlan();
+      /* un subproyecto, esté anidado o no, aporta a la timeline solo sus propios objetivos: los de los subproyectos que contiene no entran */
+      const later=descIds(dp.id).filter(x=>x!==dp.id&&projHidden(x));
       let anc=dp,n=0;while(anc&&n++<12){const k=s.hideP.indexOf(anc.id);if(k>=0)s.hideP.splice(k,1);anc=anc.parent&&anc.parent!==anc.id?project(anc.parent):null;}
-      for(const q of ids){const k=s.hideP.indexOf(q);if(k>=0)s.hideP.splice(k,1);}
+      for(const q of later)if(!s.hideP.includes(q))s.hideP.push(q);
       const os=s.objectives.filter(o=>ids.has(o.project)&&o.status!=='Completado'),withT=os.filter(o=>s.tasks.some(t=>t.objective===o.id&&!t.done));
       flipTl(()=>{pinGroup(os.map(o=>o.id),'p:'+dp.id,0,()=>i.date);if(i.date>f0)unpinUnit(os.map(o=>o.id));
         if(withT.length){settleOrder('proj',dp.id);dropNatural(os);}save();});
-      if(!os.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta crear un objetivo y una tarea dentro de este proyecto. Sin ellos no hay nada que colocar en la línea de tiempo.');
+      if(!os.length)noticeModal('«'+dp.name+'» no aparece en la planificación',kidsOf(dp.id).length?'Este subproyecto no tiene objetivos propios, solo los de los subproyectos que contiene. Arrastra a la timeline los subproyectos que quieras ver, o crea un objetivo aquí para verlo en conjunto.':'Te falta crear un objetivo y una tarea dentro de este proyecto. Sin ellos no hay nada que colocar en la línea de tiempo.');
       else if(!withT.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta añadir una tarea pendiente a sus objetivos. Sin tareas no hay tiempo que colocar en la línea de tiempo.');}return;}
   if(i.type==='tlobj'){const o=objective(dr.id),ref=objective(i.el.dataset.obj);if(o&&ref)flipTl(()=>{if(s.tlFree){mvFree(o,ref,i.after);}else keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
   if(i.type==='pitem'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){o.sched=!!ref.sched;if(o.project!==ref.project){o.project=ref.project;clearPin(o);}mv(s.objectives,o,ref,i.after);save();}return;}
@@ -6718,10 +6737,27 @@ document.addEventListener('drop',e=>{
     s.tasks=s.tasks.filter(x=>x!==t);s.tasks.push(t);save();return;
   }
   if(i.type==='section'){const o=objective(dr.obj);if(!o)return;mv(o.sections,dr.id,i.el.dataset.sec,i.after);save();return;}
+  if(i.type==='pprojin'){
+    const p=project(dr.id),q=project(i.pid);if(!p||!q||p.id===q.id||isDesc(q.id,p.id))return;
+    const sub=new Set(descIds(p.id));
+    flipTl(()=>{
+      const last=descIds(q.id).map(id=>project(id)).filter(x=>x&&!sub.has(x.id)).sort((a,b)=>s.projects.indexOf(a)-s.projects.indexOf(b)).at(-1)||q;
+      p.parent=q.id;for(const id of sub){const x=project(id);if(x)x.area=q.area;}
+      moveProjUnit(p,last,true);
+      for(const o of s.objectives)if(sub.has(o.project))clearPin(o);
+      unpinUnit(s.objectives.filter(o=>sub.has(o.project)).map(o=>o.id));
+      plFold.delete(q.id);save();});
+    notify('«'+p.name+'» está ahora dentro de «'+q.name+'»');return;
+  }
   if(i.type==='pproj'){
     const p=project(dr.id),ref=project(i.el.dataset.proj);if(!p||!ref)return;
     const inSub=id=>new Set(descIds(id)),mineP=inSub(p.id),refP=inSub(ref.id);
-    flipTl(()=>{moveProjUnit(p,ref,i.after);
+    flipTl(()=>{
+      if(i.line){/* la línea coloca el subproyecto como hermano del que se señala, a su mismo nivel */
+        const np=(ref.parent&&ref.parent!==ref.id)?ref.parent:'';
+        p.parent=np||'';for(const id of mineP){const x=project(id);if(x)x.area=ref.area;}
+      }
+      moveProjUnit(p,ref,i.after);
       for(const o of s.objectives)if(mineP.has(o.project))clearPin(o);/* el subproyecto movido se coloca en su nuevo turno, sin fecha fija */
       unpinUnit(s.objectives.filter(o=>mineP.has(o.project)).map(o=>o.id));
       save();});return;
