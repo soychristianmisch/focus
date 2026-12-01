@@ -3265,7 +3265,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=283;
+const APPVER=284;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5913,7 +5913,7 @@ function onClick(e){
       }).catch(()=>{});break;}
     case 'bkAllow':{if(!bkHandle)break;bkHandle.requestPermission({mode:'readwrite'}).then(async p=>{bkPerm=p;if(p==='granted'){const ok=await bkWrite();notify(ok?'Copia guardada en «'+bkHandle.name+'»':'No se pudo escribir en la carpeta.');}if(popIsSettings)pop.innerHTML=settingsHtml();}).catch(()=>{});break;}
     case 'bkNow':{bkWrite().then(ok=>{notify(ok?'Copia guardada en «'+bkHandle?.name+'»':'Falta el permiso de la carpeta.');if(popIsSettings)pop.innerHTML=settingsHtml();});break;}
-    case 'bkOff':{bkHandle=null;bkPerm='none';bkIdb('readwrite',st=>st.delete('dir')).catch(()=>{});try{localStorage.removeItem('focus.bk.day');}catch{}pop.innerHTML=settingsHtml();break;}
+    case 'bkOff':{bkHandle=null;bkPerm='none';bkIdb('readwrite',st=>st.delete('dir')).catch(()=>{});try{localStorage.removeItem('focus.bk.at');}catch{}pop.innerHTML=settingsHtml();break;}
     case 'nfEnable':{if(!nfSupported())break;Notification.requestPermission().then(r=>{if(r==='granted'){nfShow('Notificaciones activadas','Focus te avisará en este dispositivo.','test');}if(popIsSettings)pop.innerHTML=settingsHtml();});break;}
     case 'nfToggle':{nfSet({[id]:nfGet()[id]?0:1});if(id==='daily')try{localStorage.removeItem('focus.notif.last');}catch{}pop.innerHTML=settingsHtml();break;}
     case 'nfTest':{nfShow('Focus','Así se verá un aviso en este dispositivo.','test').then(ok=>{if(!ok)notify('No se pudo mostrar la notificación.');});break;}
@@ -7247,20 +7247,22 @@ const bkSupported=()=>typeof window.showDirectoryPicker==='function'&&typeof ind
 const bkDB=()=>new Promise((ok,ko)=>{const r=indexedDB.open('focus-bk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});
 const bkIdb=async(mode,fn)=>{const db=await bkDB();return new Promise((ok,ko)=>{const tx=db.transaction('h',mode),rq=fn(tx.objectStore('h'));tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>ko(tx.error);});};
 let bkHandle=null,bkPerm='none';
-const bkDay=()=>{try{return localStorage.getItem('focus.bk.day')||'';}catch{return '';}};
+const bkAge=()=>{try{return Date.now()-(+localStorage.getItem('focus.bk.at')||0);}catch{return 1e12;}};
 async function bkLoad(){
   if(!bkSupported())return;
   try{bkHandle=(await bkIdb('readonly',st=>st.get('dir')))||null;if(bkHandle)bkPerm=await bkHandle.queryPermission({mode:'readwrite'});}catch{}
 }
-async function bkWrite(){
+let bkLast='';
+async function bkWrite(force=true){
   if(!bkHandle)return false;
   try{
     bkPerm=await bkHandle.queryPermission({mode:'readwrite'});if(bkPerm!=='granted')return false;
     const fh=await bkHandle.getFileHandle('Focus-'+day()+'_'+fmt({hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).replace(/:/g,'-')+'.json',{create:true}),w=await fh.createWritable();
-    await w.write(JSON.stringify(s,null,2));await w.close();
-    const lim=shift(day(),-30);
-    for await(const [n] of bkHandle.entries()){const m=/^Focus-(\d{4}-\d{2}-\d{2})(?:_\d{2}-\d{2}-\d{2})?\.json$/.exec(n);if(m&&m[1]<lim)await bkHandle.removeEntry(n).catch(()=>{});}
-    try{localStorage.setItem('focus.bk.day',day());localStorage.setItem('focus.bk.at',String(Date.now()));}catch{}
+    const txt=JSON.stringify(s,null,2);await w.write(txt);await w.close();bkLast=txt;
+    const lim=shift(day(),-30),hr=shift(day(),-7),by={};
+    for await(const [n] of bkHandle.entries()){const m=/^Focus-(\d{4}-\d{2}-\d{2})(?:_\d{2}-\d{2}-\d{2})?\.json$/.exec(n);if(m)(by[m[1]]=by[m[1]]||[]).push(n);}
+    for(const [d,ns] of Object.entries(by)){ns.sort();const del=d<lim?ns:d<hr?ns.slice(0,-1):[];for(const n of del)await bkHandle.removeEntry(n).catch(()=>{});}
+    try{localStorage.setItem('focus.bk.at',String(Date.now()));}catch{}
     return true;
   }catch{return false;}
 }
@@ -7269,8 +7271,8 @@ function bkMenu(){
   const note=t=>'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">'+t+'</div>';
   let at=0;try{at=+localStorage.getItem('focus.bk.at')||0;}catch{}
   const last=at?'Última copia: '+fmt({day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'},new Date(at)).replace('.',''):'Aún no hay copias.';
-  if(!bkHandle)return pl('Copia diaria')+pi('Elegir carpeta para la copia diaria','bkPick')+note('Focus guardará un archivo al día en esa carpeta (por ejemplo, una de Google Drive), con la hora en el nombre, y conservará los últimos 30 días.');
-  return pl('Copia diaria en «'+esc(bkHandle.name)+'»')+(bkPerm!=='granted'?pi('Permitir el acceso a la carpeta','bkAllow'):'')+pi('Guardar una copia ahora','bkNow')+pi('Cambiar de carpeta','bkPick')+pi('Dejar de guardar copias','bkOff')+note(last+' Se guarda sola una vez al día al abrir Focus.');
+  if(!bkHandle)return pl('Copia diaria')+pi('Elegir carpeta para la copia diaria','bkPick')+note('Focus guardará una copia cada hora en esa carpeta (por ejemplo, una de Google Drive). Conserva todas las de los últimos 7 días y la última de cada día hasta 30 días.');
+  return pl('Copia diaria en «'+esc(bkHandle.name)+'»')+(bkPerm!=='granted'?pi('Permitir el acceso a la carpeta','bkAllow'):'')+pi('Guardar una copia ahora','bkNow')+pi('Cambiar de carpeta','bkPick')+pi('Dejar de guardar copias','bkOff')+note(last+' Se guarda sola cada hora mientras Focus esté abierto.');
 }
 function bkBar(){
   if(document.getElementById('bkbar')||sessionStorage.getItem('focus.bk.no'))return;
@@ -7284,10 +7286,11 @@ function bkBar(){
   document.body.appendChild(b);
 }
 async function bkTick(){
-  if(!bkHandle||!cloud.ready||cloud.outdated||bkDay()===day())return;
+  if(!bkHandle||!cloud.ready||cloud.outdated||bkAge()<3600000)return;
+  if(JSON.stringify(s,null,2)===bkLast){try{localStorage.setItem('focus.bk.at',String(Date.now()));}catch{}return;}
   if(await bkWrite())document.getElementById('bkbar')?.remove();else bkBar();
 }
-bkLoad().then(()=>setTimeout(bkTick,8000));setInterval(()=>{bkTick();},600000);
+bkLoad().then(()=>setTimeout(bkTick,8000));setInterval(()=>{bkTick();},300000);
 function cloudMenu(){return pl('Cuenta')+(cloud.session?pi('Sincronizar ahora','syncNow')+pi('Cerrar sesión · '+esc(cloud.session.email),'logout'):pi('Iniciar sesión','loginOpen'));}
 async function sb(path,opt={}){
   const h={apikey:SB_KEY,'Content-Type':'application/json',...(opt.headers||{})};
