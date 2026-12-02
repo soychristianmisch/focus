@@ -3064,6 +3064,13 @@ nav.tabs button[data-id=Proyectos]{display:none}
 .pdc-n{flex:1;min-width:0;font-size:14px}
 .pdc-x{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 .qc{z-index:4000!important}
+#tnote .tnimgs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 20px 0}
+#tnote .tni{position:relative;width:92px;height:92px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#tnote .tni img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+#tnote .tnrm{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+#tnote .tnzoom{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.82);display:grid;place-items:center;cursor:zoom-out;padding:20px}
+#tnote .tnzoom img{max-width:100%;max-height:100%;border-radius:10px}
+#tnote .tncard{overflow:auto}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3345,7 +3352,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=301;
+const APPVER=302;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3606,19 +3613,19 @@ const linkLabel=u=>{try{const x=new URL(u);return x.hostname.replace(/^www\./,''
 function taskRow(t){
   const running=s.running?.id===t.id,mob=isMob();
   const impBtn='<button type="button" class="impb'+(t.imp?' on':'')+'" data-act="toggleImp" data-id="'+esc(t.id)+'" aria-pressed="'+!!t.imp+'" aria-label="Importante" title="'+(t.imp?'Importante: hoy sí o sí (clic para quitar)':'Marcar como importante: hoy sí o sí')+'">'+IMP_SVG+'</button>';
-  const noteBtn='<button type="button" class="noteb'+(t.note?' has':'')+'" data-act="taskNote" data-id="'+esc(t.id)+'" aria-label="Notas" title="'+(t.note?'Ver notas de la tarea':'Añadir notas a la tarea')+'">'+NOTE_SVG+'</button>';
+  const noteBtn='<button type="button" class="noteb'+(t.note||t.imgs?.length?' has':'')+'" data-act="taskNote" data-id="'+esc(t.id)+'" aria-label="Notas" title="'+(t.note?'Ver notas de la tarea':'Añadir notas a la tarea')+'">'+NOTE_SVG+'</button>';
   const inb=t.nuevo&&!t.done;
   const inbD=inb&&!t.objective;
-  const mvBtn=inbD?'<button type="button" class="mvb" data-act="inbPick" data-id="'+esc(t.id)+'" aria-label="Mover a un objetivo" title="Mover a un proyecto u objetivo">'+MOVE_SVG+'</button>':'';
+  const mvBtn=t.done?'':'<button type="button" class="mvb" data-act="inbPick" data-id="'+esc(t.id)+'" aria-label="Enviar a otro proyecto" title="'+(inb?'Mover a un proyecto u objetivo':'Enviar al Inbox de otro proyecto o subproyecto')+'">'+MOVE_SVG+'</button>';
   return '<div class="task'+(picked===t.id?' picked':'')+(t.done?' done':'')+(t.imp&&!t.done?' isimp':'')+(isPushed(t)?' pushed':'')+(running?' running':'')+(!running&&s.pauseId===t.id&&!t.done?' paused':'')+(!running&&s.pauseId!==t.id&&!t.done&&workedMin(t)>0.05?' touched':'')+'"'+(!running&&!t.done&&workedMin(t)>0.05?' style="--tc:'+(t.imp?'#d44c47':(projectOf(t)?.color||DAILY.color))+'"':'')+' data-task="'+esc(t.id)+'" tabindex="0">'+
     (t.done?'<span></span>':'<span class="grip"'+(mob?'':' draggable="true"')+' data-act="taskMenu" data-drag="task" data-id="'+esc(t.id)+'" title="Arrastrar">⠿</span>')+
     '<button class="check'+(t.done?' on':'')+'" data-act="toggleDone" data-id="'+esc(t.id)+'" aria-label="'+(t.done?'Reabrir':'Completar')+'"></button>'+
     '<div class="tmain fx'+(isRecur(t)?' rec':'')+'">'+editable('task.name',t.id,t.name,'title="'+esc(t.name)+'"','tname','Tarea sin nombre')+(isRecur(t)?REPEAT_SVG.replace('class="rcic"','class="rcic tr" title="Se repite cada día"'):'')+
       urlsIn(t.name).map(u=>'<a class="tlink" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Abrir '+esc(linkLabel(u))+'" aria-label="Abrir enlace">'+LINK_SVG+'</a>').join('')+
-      (mob?'':(inbD?impBtn+mvBtn:impBtn+noteBtn))+'</div>'+
+      (mob?'':impBtn+noteBtn+mvBtn)+'</div>'+
     editable('task.worked',t.id,String(shownMin(t)),'inputmode="numeric" title="Tiempo cronometrado (min). Haz clic y suma o resta: +15, -10"','tworked'+(workedMin(t)<1?' zero':''))+
     editable('task.min',t.id,String(Math.round(t.minutes)),'inputmode="numeric" title="Estimación (minutos)"','tmin')+
-    (t.done?doneChip(t):whenChip(t))+(mob?(inbD?impBtn+mvBtn:impBtn+noteBtn):'')+
+    (t.done?doneChip(t):whenChip(t))+(mob?impBtn+noteBtn+mvBtn:'')+
     (t.done?'<span></span>':'<button class="tplay'+(running?' on':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(running?'Pausar':'Iniciar')+'" title="'+(running?'Pausar':'Empezar')+'">'+(running?ICON.pause:ICON.play)+'</button>')+
   '</div>';
 }
@@ -5644,17 +5651,26 @@ function placePlan(date,clientY,cal,t,existing){
   selectedDate=date;save();
 }
 /* v140 notas de tarea */
+function shrinkImg(f,max=1280,q=.78){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q));};im.onerror=()=>{URL.revokeObjectURL(u);ko();};im.src=u;});}
 function openTaskNote(t,doc=document){
   doc.getElementById('tnote')?.remove();
   const ob=t.objective&&objective(t.objective);
   const el=doc.createElement('div');el.id='tnote';
   el.innerHTML='<div class="tncard" role="dialog" aria-modal="true" aria-label="Notas de la tarea"><div class="tnhead"><h3>'+esc(t.name||'Tarea sin nombre')+(ob?'<small>'+esc(ob.name)+(t.section?' · '+esc(t.section):'')+'</small>':'')+'</h3><button class="tnx" data-tn="close" aria-label="Cerrar">×</button></div>'+
     '<textarea placeholder="Notas, especificaciones, prompts… Se guardan solas.">'+esc(t.note||'')+'</textarea>'+
-    '<div class="tnlinks"></div>'+
-    '<div class="tnfoot"><span class="tnmsg"></span><button class="btn" data-tn="copy">Copiar</button><button class="btn solid" data-tn="close">Listo</button></div></div>';
+    '<div class="tnlinks"></div><div class="tnimgs" hidden></div><input type="file" class="tnfile" accept="image/*" multiple hidden>'+
+    '<div class="tnfoot"><span class="tnmsg"></span><button class="btn" data-tn="img">Añadir imagen</button><button class="btn" data-tn="copy">Copiar</button><button class="btn solid" data-tn="close">Listo</button></div></div>';
   doc.body.appendChild(el);
   const ta=el.querySelector('textarea'),msg=el.querySelector('.tnmsg');
   const lk=el.querySelector('.tnlinks'),paintLinks=()=>{const us=urlsIn(ta.value);lk.hidden=!us.length;lk.innerHTML=us.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc(u)+'">'+LINK_SVG+'<span>'+esc(linkLabel(u))+'</span></a>').join('');};paintLinks();
+  const gal=el.querySelector('.tnimgs'),fi=el.querySelector('.tnfile');
+  const paintImgs=()=>{const L=t.imgs||[];gal.hidden=!L.length;gal.innerHTML=L.map(x=>'<span class="tni"><img src="'+x.d+'" alt="Imagen de la nota" data-tn="zoom" data-i="'+esc(x.id)+'"><button type="button" class="tnrm" data-tn="rm" data-i="'+esc(x.id)+'" aria-label="Quitar imagen">×</button></span>').join('');};paintImgs();
+  const addFiles=async fl=>{for(const f of [...fl]){if(!/^image\//.test(f.type))continue;if((t.imgs||[]).length>=8){msg.textContent='Máximo 8 imágenes por tarea';break;}
+    try{const d=await shrinkImg(f);(t.imgs=t.imgs||[]).push({id:uid(),d});save(false);paintImgs();msg.textContent='Imagen añadida';}catch{msg.textContent='No pude leer esa imagen';}}};
+  fi.addEventListener('change',()=>{addFiles(fi.files);fi.value='';});
+  ta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addFiles(fs);}});
+  el.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault();});
+  el.addEventListener('drop',e=>{const fs=[...(e.dataTransfer?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addFiles(fs);}});
   const commit=()=>{const v=ta.value.replace(/\s+$/,'');if((t.note||'')!==v){if(v)t.note=v;else delete t.note;save(false);}};
   const close=()=>{commit();el.remove();doc.removeEventListener('keydown',onKey,true);render();};
   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
@@ -5664,6 +5680,9 @@ function openTaskNote(t,doc=document){
     e.stopPropagation();
     const a=e.target.closest('[data-tn]')?.dataset.tn;
     if(e.target===el||a==='close')close();
+    else if(a==='img')fi.click();
+    else if(a==='rm'){const i=e.target.closest('[data-i]').dataset.i;t.imgs=(t.imgs||[]).filter(x=>x.id!==i);if(!t.imgs.length)delete t.imgs;save(false);paintImgs();}
+    else if(a==='zoom'){const x=(t.imgs||[]).find(q=>q.id===e.target.dataset.i);if(x){const z=doc.createElement('div');z.className='tnzoom';z.innerHTML='<img src="'+x.d+'" alt="">';z.onclick=ev=>{ev.stopPropagation();z.remove();};el.appendChild(z);}}
     else if(a==='copy'){const sel=ta.selectionStart!==ta.selectionEnd?ta.value.slice(ta.selectionStart,ta.selectionEnd):ta.value;
       (navigator.clipboard?.writeText(sel)||Promise.reject()).then(()=>msg.textContent='Copiado',()=>{ta.select();doc.execCommand('copy');msg.textContent='Copiado';});}
   });
@@ -5998,7 +6017,7 @@ function onClick(e){
     case 'inbGo':{closePop();const tk=task(id),kd=b.dataset.kind,val=b.dataset.val;if(!tk)break;
       const o=kd==='obj'?objective(val):null,q=kd==='proj'?project(val):null;if((kd==='obj'&&!o)||(kd==='proj'&&!q))break;
       tk.section='';
-      if(q){tk.objective='';tk.proj=q.id;tk.nuevo=true;}
+      if(q){tk.objective='';tk.proj=q.id;tk.nuevo=true;if(s.running?.id!==tk.id){tk.days=[];delete tk.pin;}}
       else{tk.objective=o?o.id:'';delete tk.proj;delete tk.nuevo;}
       s.tasks=s.tasks.filter(x=>x!==tk);s.tasks.push(tk);save();
       notify(q?'Enviada al Inbox de «'+q.name+'»':o?'Colocada en «'+o.name+'»':'Pasada a Día a día (sección normal)');break;}
