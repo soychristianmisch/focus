@@ -3012,6 +3012,28 @@ html body.paused .flcard.paused{background:transparent!important}
 .pjd-d{text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}.pjd-d:hover{color:var(--ink)}
 .cal .cd:disabled{opacity:.3;cursor:default}.cal .cdn{font-size:12px;color:var(--mute)}
 .cd-row .today.dn{flex:none;margin-left:6px}
+
+/* barra izquierda fija (calendario + proyectos) */
+.app3{display:grid;grid-template-columns:350px minmax(0,1fr);height:calc(100dvh - 48px - var(--rb,0px))}
+.app3>.gside{min-width:0;overflow:auto;padding:12px 8px 40px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;position:static;max-height:none;align-self:stretch}
+.app3>.gside>*{flex:none}
+.app3>.gside>.hcal{margin:0 6px 12px}
+.app3>.gside .pjsearch{top:-12px;padding-top:6px}
+.gmain{min-width:0;overflow:auto;height:100%}
+.gmain>.hoy3{height:100%;grid-template-columns:minmax(0,880px) clamp(300px,34%,520px);padding:12px 14px 0}
+.gmain>.plan2{display:block;height:100%}
+.gmain>.plan2 .plmain{height:100%;box-sizing:border-box}
+.gmain>.an{margin:0 auto}
+nav.tabs button[data-id=Proyectos]{display:none}
+@media(max-width:900px){
+  nav.tabs button[data-id=Proyectos]{display:inline-flex}
+  .app3{display:block;height:auto}
+  .app3>.gside{display:none}
+  .app3.only>.gside{display:flex;border:0;overflow:visible;padding:10px 12px 90px}
+  .gmain{overflow:visible;height:auto}
+  .gmain>.hoy3{height:auto;display:block;padding:8px 10px}
+  .gmain>.plan2{height:auto}
+}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3293,7 +3315,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=294;
+const APPVER=295;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3839,7 +3861,7 @@ function objPage(o){
 function pjSearch(q){
   const n=normQ(q).trim();if(!n)return '';
   const hit=x=>normQ(x).includes(n),out=[];
-  const pl=view==='Planificación';
+  const pl=true;
   for(const p of s.projects)if(hit(p.name)||hit(p.description)||hit(p.notes))out.push('<button type="button" class="pj-hit" '+(pl?'data-kind="proj" data-act="pjOpen"':'data-act="selectProject"')+' data-id="'+esc(p.id)+'" style="--ac:'+p.color+'"><i class="pdot"></i><span><b>'+esc(p.name)+'</b><small>Proyecto · '+esc(p.area||'')+'</small></span></button>');
   for(const o of s.objectives){
     const p=project(o.project),ts=s.tasks.filter(t=>t.objective===o.id);
@@ -3867,12 +3889,13 @@ function applyHL(){
   return first;
 }
 function pjHLScroll(){const r=applyHL();const el=r&&r.startContainer.parentElement;if(el)el.scrollIntoView({block:'center'});}
-function viewProyectos(){
+function viewProyectosOld(){
   const po=pjObj&&objective(pjObj);if(!po)pjObj='';if(po&&project(po.project))openProj=po.project;
   const cur=(openProj&&project(openProj))||s.projects[0];if(cur&&openProj!==cur.id)openProj=cur.id;
   return '<div class="pjview">'+projRail()+'<main class="pjmain">'+(po?objPage(po):cur?projPage(cur):'<p class="empty" style="padding:40px">Aún no hay proyectos. Crea uno con ＋ en el área que quieras.</p>')+'</main></div>';
 }
 
+function viewProyectos(){return '';}
 /* ---------- Trabajo: proyectos y hoy en una sola vista ---------- */
 function tlRankMap(){
   const m=new Map(),po=planOrder();let n=0;
@@ -4550,21 +4573,21 @@ function dvSideHtml(d,page){
   const o=selectedDate;selectedDate=d;
   try{const r=execPanel('parts');return '<div class="hoyright dvs-top">'+r.main+'</div><div class="dvs-scroll"'+(page?' data-scroll':'')+'><div class="hoyright">'+r.rest+'</div></div>';}finally{selectedDate=o;}
 }
-function hoyCalHtml(d){
+function hoyCalHtml(d,pop){
   const ym=hoyYM||d.slice(0,7),first=ym+'-01',lead=(dow(first)+6)%7,today=day();
   const has=new Set();for(const t of s.tasks){for(const x of t.days||[])has.add(x);if(t.done)has.add(day(t.done));}
   let cells='<span></span>'.repeat(lead),x=first;
-  while(x.slice(0,7)===ym){cells+='<button type="button" class="hc'+(x===d?' sel':'')+(x===today?' td':'')+(has.has(x)?' has':'')+'" data-act="hoyDay" data-val="'+x+'">'+(+x.slice(8))+'</button>';x=shift(x,1);}
+  while(x.slice(0,7)===ym){cells+='<button type="button" class="hc'+(!pop&&x===d?' sel':'')+(x===today?' td':'')+(has.has(x)?' has':'')+'" '+(pop?'data-act="dayOpen" data-id="':'data-act="hoyDay" data-val="')+x+'">'+(+x.slice(8))+'</button>';x=shift(x,1);}
   return '<section class="hcal"><div class="hch"><button type="button" class="cnav" data-act="hoyNav" data-val="-1" aria-label="Mes anterior">'+CH.l+'</button><b>'+capz(fmt({month:'long',year:'numeric'},dateAt(first)))+'</b><button type="button" class="cnav" data-act="hoyNav" data-val="1" aria-label="Mes siguiente">'+CH.r+'</button></div>'+
     '<div class="hdow">'+[...'LMXJVSD'].map(z=>'<span>'+z+'</span>').join('')+'</div><div class="hgrid">'+cells+'</div>'+
-    '<button type="button" class="hto'+(d===today?' on':'')+'" data-act="hoyToday">Hoy</button></section>';
+    '<button type="button" class="hto'+(!pop&&d===today?' on':'')+'" data-act="'+(pop?'dayOpen" data-id="'+today:'hoyToday')+'">Hoy</button></section>';
 }
 function viewDay3(){
   if(hoyDate&&hoyDate<day()&&false)hoyDate='';
   selectedDate=hoyDate||day();const d=selectedDate;
   const sd=selectedDate;let r;try{r=execPanel('parts2');}finally{selectedDate=sd;}
   let ctr;topPanels=true;try{ctr=dayCenterHtml(d,false);}finally{topPanels=false;}
-  return '<div class="hoy3"><aside class="h3l">'+hoyCalHtml(d)+'</aside><section class="h3c" data-scroll>'+ctr+'</section><aside class="h3r"><div class="hoyright dvs-top">'+r.main+'</div><div class="dvs-scroll" data-scroll><div class="hoyright">'+r.rest+'</div></div></aside></div>';
+  return '<div class="hoy3"><section class="h3c" data-scroll>'+ctr+'</section><aside class="h3r"><div class="hoyright dvs-top">'+r.main+'</div><div class="dvs-scroll" data-scroll><div class="hoyright">'+r.rest+'</div></div></aside></div>';
 }
 function syncDayModal(){
   let m=document.getElementById('dvm');
@@ -4728,7 +4751,7 @@ function planItem(o,plan){
     '<div class="rt"><b>'+esc(o.name)+'</b><div class="rm"><span class="atag sm">'+esc(area)+'</span><small>'+esc(p?projPath(p):'')+'</small></div>'+
     (when?'<div class="rbw"><small class="num pwhen">'+when+'</small></div>':'')+'</div></div>';
 }
-function viewPlan(){
+function planRail(){
   const plan=computePlan();
   const areas=[...s.areas];for(const p of s.projects)if(!areas.includes(p.area))areas.push(p.area);
   const live=o=>o.status!=='Completado';
@@ -4749,9 +4772,9 @@ function viewPlan(){
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
       (roots.length?roots.map(p=>item(p,0)).join(''):'<p class="pempty">Sin proyectos</p>')+'</div>';
   }).join('');
-  return '<div class="plan2"><aside class="wrail plrail prail'+(pjQ.trim()?' searching':'')+'"><div class="pjsearch"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button></aside>'+
-    '<div class="plmain">'+timeline(s.projects,true)+'</div></div>';
+  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+'<div class="pjsearch"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button></aside>';
 }
+function viewPlan(){return '<div class="plan2"><div class="plmain">'+timeline(s.projects,true)+'</div></div>';}
 
 /* ---------- ventana de proyecto, subproyecto u objetivo (Planning) ---------- */
 let pjm=null,pjmFocus=null;
@@ -5147,7 +5170,7 @@ function runbar(t){
 }
 function header(){
   const t=task(s.running?.id),r=t?timerReading(t):null;
-  return '<div class="brand"><i></i>Focus</div><nav class="tabs" aria-label="Vistas">'+['Trabajo','Planificación','Analítica'].map(v=>'<button data-act="view" data-id="'+v+'"'+(v===view?' aria-current="page"':'')+'>'+'<span class="ti">'+glyph({Trabajo:'play',Proyectos:'flag','Planificación':'timeline','Analítica':'pie',Inbox:'mail'}[v])+'</span><span class="tlong">'+(v==='Proyectos'?'Proyectos':v==='Trabajo'?'Hoy':v==='Planificación'?'Planning':v==='Analítica'?'Progreso':v)+(v==='Inbox'&&s.inbox.length?' <span class="faint">'+s.inbox.length+'</span>':'')+'</span><span class="tshort">'+({Trabajo:'Hoy',Proyectos:'Proyectos','Planificación':'Planning','Analítica':'Progreso',Inbox:'Inbox'}[v])+(v==='Inbox'&&s.inbox.length?'<i class="tbadge">'+s.inbox.length+'</i>':'')+'</span></button>').join('')+'</nav>'+
+  return '<div class="brand"><i></i>Focus</div><nav class="tabs" aria-label="Vistas">'+['Trabajo','Proyectos','Planificación','Analítica'].map(v=>'<button data-act="view" data-id="'+v+'"'+(v===view?' aria-current="page"':'')+'>'+'<span class="ti">'+glyph({Trabajo:'play',Proyectos:'flag','Planificación':'timeline','Analítica':'pie',Inbox:'mail'}[v])+'</span><span class="tlong">'+(v==='Proyectos'?'Proyectos':v==='Trabajo'?'Hoy':v==='Planificación'?'Planning':v==='Analítica'?'Progreso':v)+(v==='Inbox'&&s.inbox.length?' <span class="faint">'+s.inbox.length+'</span>':'')+'</span><span class="tshort">'+({Trabajo:'Hoy',Proyectos:'Proyectos','Planificación':'Planning','Analítica':'Progreso',Inbox:'Inbox'}[v])+(v==='Inbox'&&s.inbox.length?'<i class="tbadge">'+s.inbox.length+'</i>':'')+'</span></button>').join('')+'</nav>'+
     '<button class="btn" data-act="float" title="Ventana flotante del temporizador">Ventana flotante ↗</button>'+
     (typeof cloudBadge==='function'?cloudBadge():'')+'<button class="iconbtn" data-act="theme" id="themebtn" aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro">'+(document.documentElement.dataset.theme==='dark'?ICON.sun:ICON.moon)+'</button>'+
     '<button class="iconbtn" data-act="settings" aria-label="Ajustes" title="Ajustes">'+ICON.gear+'</button>';
@@ -5209,9 +5232,12 @@ function render0(){
   {const sk=[view,wStat,wHoy,wSolo].join('|');if(sk!==doneSK){doneSK=sk;doneOpen.clear();}}
   document.querySelectorAll('.rte[data-rte]').forEach(r=>{if(!r.isConnected)return;const k=r.dataset.rte;if(k.startsWith('day:')){const h=cleanHtml(r.innerHTML);s.dayNotes=s.dayNotes||{};if(h.replace(/<[^>]*>/g,'').trim()||/<(img|iframe|hr)/.test(h))s.dayNotes[k.slice(4)]=h;else delete s.dayNotes[k.slice(4)];return;}const p=project(k);if(p)p.notesHtml=cleanHtml(r.innerHTML);});
   const cs=$('#calscroll')?.scrollTop, ts=$('#tl'), tlpos=ts?[ts.scrollLeft,ts.scrollTop]:null, colScroll=$$('[data-scroll]').map(c=>c.scrollTop), pageScroll=window.scrollY;
+  if(view==='Proyectos'&&!matchMedia('(max-width:900px)').matches)view='Planificación';
   $('#top').innerHTML=header();
   {$('#runbar').innerHTML='';document.body.classList.remove('hasrb');}
-  const html={Trabajo:viewDay3,Hoy:viewHoy,Proyectos:viewProyectos,'Planificación':viewPlan,'Analítica':viewAnalytics,Inbox:viewInbox}[view]();
+  let html=view==='Proyectos'?'':{Trabajo:viewDay3,Hoy:viewHoy,'Planificación':viewPlan,'Analítica':viewAnalytics,Inbox:viewInbox}[view]();
+  if(view==='Proyectos')html='<div class="app3 only">'+planRail()+'</div>';
+  else if(view==='Trabajo'||view==='Planificación'||view==='Analítica')html='<div class="app3">'+planRail()+'<div class="gmain">'+html+'</div></div>';
   $('#main').innerHTML=html;
   const cal=$('#calscroll');
   if(cal){
@@ -6187,22 +6213,22 @@ function ensureFab(){
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   document.body.appendChild(b);
 }
-let qcTarget='',qcProj='',qcImp=false;
+let qcTarget='',qcProj='',qcImp=false,qcPO=false;
 function qcLabel(){
   const o=qcTarget?objective(qcTarget):null,q=!o&&qcProj?project(qcProj):null,p=o?project(o.project):q&&q.parent?project(q.parent):null;
   const col=o?(project(o.project)?.color||'#b4b4ae'):q?(q.color||'#b4b4ae'):DAILY.color;
   return '<i class="adot" style="background:'+col+'"></i><span>'+esc(o?o.name:q?q.name:'Día a día')+'</span>'+((o?project(o.project):p)?'<small>'+esc((o?project(o.project):p).name)+'</small>':'')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
 }
-function qcListHtml(flt=''){
+function qcListHtml(flt='',po=qcPO){
   const nq=normQ(flt).trim();
   const hit=x=>!nq||normQ(x).includes(nq);
   const row=(lvl,html,attr,on,hd)=>'<button type="button" class="qcl'+(on?' on':'')+(hd?' hd':'')+'" style="--l:'+lvl+'"'+(hd?' tabindex="-1"':' data-act="qcPick" '+attr)+'>'+html+'</button>';
-  const projHas=p=>hit(p.name)||s.objectives.some(o=>o.project===p.id&&o.status!=='Completado'&&hit(o.name))||s.projects.some(c=>c.parent===p.id&&c.id!==p.id&&projHas(c));
+  const projHas=p=>hit(p.name)||(!po&&s.objectives.some(o=>o.project===p.id&&o.status!=='Completado'&&hit(o.name)))||s.projects.some(c=>c.parent===p.id&&c.id!==p.id&&projHas(c));
   const proj=(p,lvl)=>{
     if(!projHas(p))return '';
     const all=!nq||hit(p.name);
     let h=row(lvl,'<i class="adot" style="background:'+p.color+'"></i><span>'+esc(p.name)+'</span>'+(all?'<em>Inbox del subproyecto</em>':''),'data-proj="'+esc(p.id)+'"',!qcTarget&&qcProj===p.id,!all);
-    for(const o of s.objectives)if(o.project===p.id&&o.status!=='Completado'&&(all||hit(o.name)))h+=row(lvl+1,'<i class="odot"></i><span>'+esc(o.name)+'</span>','data-obj="'+esc(o.id)+'"',o.id===qcTarget);
+    if(!po)for(const o of s.objectives)if(o.project===p.id&&o.status!=='Completado'&&(all||hit(o.name)))h+=row(lvl+1,'<i class="odot"></i><span>'+esc(o.name)+'</span>','data-obj="'+esc(o.id)+'"',o.id===qcTarget);
     for(const c of s.projects)if(c.parent===p.id&&c.id!==p.id)h+=proj(c,lvl+1);
     return h;
   };
@@ -6213,9 +6239,10 @@ function qcListHtml(flt=''){
   }
   return h||'<div class="qca">Sin resultados</div>';
 }
-function qcShowList(on){
+function qcShowList(on,po){
+  if(on)qcPO=!!po;
   const l=document.getElementById('qcl');if(!l)return;
-  if(on){l.hidden=false;l.innerHTML='<input id="qcs" class="qcs" type="text" placeholder="Buscar subproyecto u objetivo…" autocomplete="off" aria-label="Buscar destino"><div id="qcr">'+qcListHtml()+'</div>';const i=document.getElementById('qcs');i.focus();l.querySelector('.on')?.scrollIntoView({block:'nearest'});}
+  if(on){l.hidden=false;l.innerHTML='<input id="qcs" class="qcs" type="text" placeholder="'+(qcPO?'Buscar proyecto o subproyecto…':'Buscar subproyecto u objetivo…')+'" autocomplete="off" aria-label="Buscar destino"><div id="qcr">'+qcListHtml()+'</div>';const i=document.getElementById('qcs');i.focus();l.querySelector('.on')?.scrollIntoView({block:'nearest'});}
   else{l.hidden=true;document.getElementById('qcin')?.focus();}
 }
 document.addEventListener('input',e=>{if(e.target.id==='qcs'){const r=document.getElementById('qcr');if(r)r.innerHTML=qcListHtml(e.target.value);}});
@@ -6228,9 +6255,9 @@ function openQuick(){
   qcTarget='';qcProj='';qcImp=false;
   const m=document.createElement('div');m.id='qc';m.className='qc';m.dataset.act='qcBg';
   m.innerHTML='<div class="qc-box" role="dialog" aria-modal="true" aria-label="Nuevo"><textarea id="qcin" rows="4" placeholder="Escribe o dicta lo que quieras apuntar…" aria-label="Nueva idea"></textarea>'+
-    '<div class="qc-row"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><button type="button" class="qct" id="qct" data-act="qcTgt" title="Elegir subproyecto u objetivo (⌘K)">'+qcLabel()+'</button><button type="button" class="qci" id="qci" data-act="qcImp" aria-pressed="false" title="Marcar como importante (⌘I)"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Importante</span></button><span class="grow"></span><button class="btn solid" type="button" data-act="qcSave">Guardar</button></div>'+
+    '<div class="qc-row"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><button type="button" class="qct" id="qct" data-act="qcTgt" title="Elegir destino (o escribe / en el texto)">'+qcLabel()+'</button><button type="button" class="qci" id="qci" data-act="qcImp" aria-pressed="false" title="Marcar como importante (⌘I)"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Importante</span></button><span class="grow"></span><button class="btn solid" type="button" data-act="qcSave">Guardar</button></div>'+
     '<div class="qcl-list" id="qcl" hidden></div>'+
-    '<p class="qc-h">⌘⇧N abre · ⌘⌥⇧N abre y dicta · ⌘K elige destino · ⌘I importante · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>';
+    '<p class="qc-h">⌘⇧N abre · ⌘⌥⇧N abre y dicta · / elige proyecto · ⌘I importante · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>';
   document.body.appendChild(m);
   const ta=document.getElementById('qcin');ta.focus();
 }
@@ -6269,7 +6296,7 @@ document.addEventListener('keydown',e=>{
   }
   if(!document.getElementById('qc'))return;
   {const mod=e.metaKey||e.ctrlKey;
-   if(mod&&!e.shiftKey&&!e.altKey&&e.code==='KeyK'){e.preventDefault();const l=document.getElementById('qcl');qcShowList(!!l?.hidden);return;}
+   if(e.key==='/'&&!mod&&!e.altKey&&e.target.id==='qcin'){e.preventDefault();qcShowList(true,true);return;}
    if(mod&&!e.shiftKey&&!e.altKey&&e.code==='KeyI'){e.preventDefault();qcImp=!qcImp;qcRefresh();return;}}
   if(e.target.id==='qcs'){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();qcShowList(false);}
@@ -7067,7 +7094,7 @@ window.addEventListener('storage',e=>{
 /* al recargar, volver al apartado (y proyecto/objetivo) donde estabas */
 try{const n=JSON.parse(lsGet('focus.nav')||'null');
   if(n){
-    if(NAV_VIEWS.includes(n.view))view=n.view==='Proyectos'?'Planificación':n.view;
+    if(NAV_VIEWS.includes(n.view))view=n.view;
     if(n.openArea&&(n.openArea==='Global'||n.openArea===DAILY.id||s.areas.includes(n.openArea)))openArea=n.openArea;
     if(n.openProj&&project(n.openProj))openProj=n.openProj;
     if(n.openObj&&objective(n.openObj))openObj=n.openObj;
