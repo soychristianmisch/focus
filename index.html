@@ -3050,6 +3050,19 @@ nav.tabs button[data-id=Proyectos]{display:none}
 .pj-acard .acreact{flex:none}
 .tq-row input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .tq-row input::-webkit-outer-spin-button,.tq-row input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pdcs{display:flex!important;flex-direction:column;align-items:stretch;gap:12px}
+.pdcs>.pdc{width:100%;box-sizing:border-box}
+.pdc{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:6px 6px 8px}
+.pdc-h{display:flex;align-items:center;gap:10px;padding:10px 12px 8px}
+.pdc-dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--ac)}
+.pdc-t{flex:1;min-width:0}.pdc-t b{display:block;font-size:15.5px;font-weight:650}
+.pdc-t small{display:block;color:var(--faint);font-size:12px;margin-top:1px}
+.pdc-m{flex:none;font-weight:650;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--ac) 14%,transparent);padding:3px 10px;border-radius:99px}
+.pdc-r{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--line2,var(--line))}
+.pdc-c{flex:none;width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line2,var(--line));display:grid;place-items:center;color:var(--card)}
+.pdc-r.ok .pdc-c{background:var(--ac);border-color:var(--ac)}.pdc-c svg{width:12px;height:12px}
+.pdc-n{flex:1;min-width:0;font-size:14px}
+.pdc-x{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3331,7 +3344,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=299;
+const APPVER=300;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4551,7 +4564,25 @@ function dayTasks(oid,sec,d,plan,today){
   return out;
 }
 let dvDay='';
+/* días pasados: por proyecto, lo que se trabajó o completó ese día y cuánto tiempo */
+function pastDayHtml(d){
+  const per=new Map();
+  for(const e of s.entries){const t=task(e.task);if(!t)continue;const m=dayMs(e,d)/60000;if(m<=0)continue;const r=per.get(t.id)||{t,m:0};r.m+=m;per.set(t.id,r);}
+  for(const t of s.tasks)if(t.done&&typeof t.done==='number'&&day(t.done)===d&&!per.has(t.id))per.set(t.id,{t,m:0});
+  const by=new Map();for(const r of per.values()){const k=r.t.objective||'';if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
+  const keys=[];for(const bd of bandList())for(const o of planOrder())if(bandOf(o)===bd.id&&by.has(o.id))keys.push(o.id);
+  for(const k of by.keys())if(k&&!keys.includes(k))keys.push(k);if(by.has(''))keys.push('');
+  let tot=0,nT=0;
+  const cards=keys.map(k=>{
+    const o=k?objective(k):null,pr=o?project(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>b.m-a.m),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
+    return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:'Día a día')+'</b>'+(pr?'<small>'+esc(projPath(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
+      L.map(r=>'<div class="pdc-r'+(r.t.done&&typeof r.t.done==='number'&&day(r.t.done)===d?' ok':'')+'"><span class="pdc-c">'+(r.t.done&&typeof r.t.done==='number'&&day(r.t.done)===d?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span><span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span></div>').join('')+'</section>';}).join('');
+  const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
+  return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
+    '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+' trabajados':'')+'</span></div></div>'+(cards?'<div class="bubbles pdcs">'+cards+'</div>':'<p class="empty">No hay trabajo registrado este día.</p>')+'</div>';
+}
 function dayModalHtml(d){
+  if(!topPanels&&d<day())return pastDayHtml(d);
   const today=day(),done=tlMode==='done',plan=computePlan(),wk=workedMap(),cellsOf=oid=>done?(wk.get(oid)??new Map()):(plan.get(oid)?.days??new Map());
   const order=[];
   for(const bd of bandList())for(const o of planOrder())if(bandOf(o)===bd.id)order.push(o);
@@ -4574,7 +4605,7 @@ function dayModalHtml(d){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dvDay&&!document.getElementById('pjm')&&Date.now()-pjmClosedAt>150&&!document.getElementById('tnote')&&!e.target.closest?.('[contenteditable],input,textarea')){dvDay='';syncDayModal();}});
 function dayCenterHtml(d,nav){
-  const od=dvDay,om=tlMode;dvDay=d;if(!nav)tlMode=d<day()?'done':'pend';
+  const od=dvDay,om=tlMode;dvDay=d;if(!nav)tlMode=d<day()?'done':'pend';else if(d<day())tlMode='done'; /* días pasados: lo completado y el tiempo trabajado */
   try{let r=dayModalHtml(d);if(!nav)r=r.replace(/<div class="dvm-top">[\s\S]*?<\/div><div class="dayview">/,'<div class="dayview">');return r;}finally{dvDay=od;tlMode=om;}
 }
 function dayRemindHtml(d){
