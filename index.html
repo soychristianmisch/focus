@@ -3355,7 +3355,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=307;
+const APPVER=308;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5026,7 +5026,9 @@ function archCard(pid){
 function plNewObj(pid,afterId){
   const o={id:uid(),project:pid,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
   s.objectives.push(o);if(afterId){const ref=objective(afterId);if(ref)mv(s.objectives,o,ref,true);}
-  pjm={kind:'obj',id:o.id,px:0};if(!document.getElementById('pjm'))openPjm('obj',o.id);pjmFocus={kind:'obj.name',id:o.id,select:true};save();focusNew('obj.name',o.id);
+  const stay=document.getElementById('pjm')&&pjm&&pjm.kind==='proj'; /* dentro de un proyecto: el objetivo nuevo aparece ahí mismo, sin saltar a otra ventana */
+  if(!stay){pjm={kind:'obj',id:o.id,px:0};if(!document.getElementById('pjm'))openPjm('obj',o.id);}
+  pjmFocus={kind:'obj.name',id:o.id,select:true};save();focusNew('obj.name',o.id);
 }
 function plNewProj(refId){
   const ref=project(refId);if(!ref)return;const root=rootProject(ref)||ref,area=root.area;
