@@ -2152,6 +2152,10 @@ mark.hl{background:#ffe14d;color:#000}
 .pj-crumb span{color:var(--ink);font-weight:600;padding:2px 5px}
 .pj-dcard .dsub{font-style:normal;font-weight:600;color:var(--ac)}
 .firstobj.subp{padding:16px 18px;margin-top:12px}
+.pjpage .firstobj.subp{width:50%;min-width:290px;padding:12px 14px;gap:12px}
+.pjpage .firstobj.subp .fo-plus{width:32px;height:32px;font-size:19px}
+.pjpage .firstobj.subp b{font-size:15px;white-space:nowrap}
+@media(max-width:700px){.pjpage .firstobj.subp{width:100%}}
 
 /* v166 rail */
 .prow{position:relative}
@@ -3315,7 +3319,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=295;
+const APPVER=296;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4824,13 +4828,12 @@ function pjmProj(p){
     return '<div class="pjs-kid'+(open?' open':'')+'" style="--ac:'+esc(k.color)+'"><button type="button" class="pjs-hd" data-act="pjmKid" data-id="'+esc(k.id)+'" aria-expanded="'+!!open+'"><svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><i class="pdot"></i><span class="t"><b>'+esc(k.name)+'</b><small>'+esc(k.description||(L.length+(L.length===1?' objetivo':' objetivos')+(ks.left?' · '+dur(ks.left)+' pendientes':'')))+'</small></span><span class="pjs-m">'+L.length+(L.length===1?' objetivo':' objetivos')+'</span></button>'+(open?'<div class="pjs-body">'+(L.map(pjmObjCard).join('')||'<p class="pjs-empty">Sin objetivos abiertos.</p>')+'</div>':'')+'</div>';};
   const addBtn=(act,t,sm)=>'<button type="button" class="firstobj subp" data-act="'+act+'" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>'+t+'</b><small>'+sm+'</small></span></button>';
   const split=kids.length>0||direct.length>0;
-  /* sin nada dentro: los dos botones juntos. Con algo ya hay dos secciones, cada una con su botón al final de su lista */
-  const lists=split?('<section class="pj-sec"><h2>Subproyectos'+(kids.length?' · '+kids.length:'')+'</h2>'+kids.map(kidCard).join('')+addBtn('plNewSub',kids.length?'Añade otro subproyecto':'Crea un subproyecto','fase o etapa dentro de '+esc(p.name))+'</section>'+
-    '<section class="pj-sec"><h2>Objetivos'+(direct.length?' · '+direct.length:'')+'</h2>'+direct.map(pjmObjCard).join('')+addBtn('plNewObj',direct.length?'Crea otro objetivo':'Crea un objetivo','en '+esc(p.name))+'</section>'):'';
-  const adds=split?'':'<div class="pjm-adds">'+addBtn('plNewSub','Crea un subproyecto','fase o etapa dentro de '+esc(p.name))+addBtn('plNewObj','Crea un objetivo','en '+esc(p.name))+'</div>';
-  return '<div class="pjpage" style="--pc:'+p.color+';--ac:'+p.color+'">'+head+'<div class="pj-cols"><div class="pj-left">'+projInboxHtml(p.id)+lists+adds+'<section class="pj-sec"><h2>Línea de tiempo</h2>'+(tls.length?tlScoped(tls):'')+'</section></div><div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
+  /* izquierda: objetivos (siempre, con su botón a media anchura); derecha, bajo Resumen: subproyectos y luego completados */
+  const lists='<section class="pj-sec"><h2>Objetivos'+(direct.length?' · '+direct.length:'')+'</h2>'+direct.map(pjmObjCard).join('')+addBtn('plNewObj',direct.length?'Crea otro objetivo':'Crea un objetivo','en '+esc(p.name))+'</section>';
+  const subs='<section class="pj-sec"><h2>Subproyectos'+(kids.length?' · '+kids.length:'')+'</h2>'+kids.map(kidCard).join('')+addBtn('plNewSub',kids.length?'Añade otro subproyecto':'Crea un subproyecto','fase o etapa dentro de '+esc(p.name))+'</section>';
+  return '<div class="pjpage" style="--pc:'+p.color+';--ac:'+p.color+'">'+head+'<div class="pj-cols"><div class="pj-left">'+projInboxHtml(p.id)+lists+'<section class="pj-sec"><h2>Línea de tiempo</h2>'+(tls.length?tlScoped(tls):'')+'</section></div><div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
     card('Pendiente',dur(st.left),(n=>n+(n===1?' tarea':' tareas'))(st.ts.filter(t=>!t.done).length))+card('Trabajado en total',dur(st.total),'últimos 14 días: '+dur(st.r14))+card('Progreso',st.pct+' %',st.ts.filter(t=>t.done).length+' de '+st.ts.length+(st.ts.length===1?' tarea':' tareas'))+card('Objetivos',String(st.objs.length),st.next?'próxima fecha · '+fmt({day:'numeric',month:'short'},dateAt(st.next)):'sin fecha límite')+'</div>'+
-    '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart(st)+'</div></section>'+archCard(p.id)+done+'</div></div></div>';
+    '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart(st)+'</div></section>'+subs+archCard(p.id)+done+'</div></div></div>';
 }
 const noBack=h=>h.replace(/<button class="viewall"[^>]*>[\s\S]*?<\/button>/,'');
 function pjmObj(o){
