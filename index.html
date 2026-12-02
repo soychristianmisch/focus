@@ -3355,7 +3355,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=303;
+const APPVER=304;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4577,17 +4577,24 @@ function dayTasks(oid,sec,d,plan,today){
 let dvDay='';
 /* días pasados: por proyecto, lo que se trabajó o completó ese día y cuánto tiempo */
 function pastDayHtml(d){
+  /* el pasado cuenta entero: también lo oculto en la línea de tiempo y lo de subproyectos ya completados (archivados) */
+  const arch=s.archive||[],TK=new Map(),OB=new Map(),PR=new Map();
+  for(const a of arch){for(const t of a.tasks||[])TK.set(t.id,t);for(const o of a.objectives||[])OB.set(o.id,o);for(const q of a.projects||[])PR.set(q.id,q);}
+  for(const t of s.tasks)TK.set(t.id,t);for(const o of s.objectives)OB.set(o.id,o);for(const q of s.projects)PR.set(q.id,q);
+  const ENT=[...s.entries];for(const a of arch)for(const e of a.entries||[])ENT.push(e);
+  const pth=q=>{const out=[];let x=q,n=0;while(x&&n++<12){out.unshift(x.name);x=x.parent&&x.parent!==x.id?PR.get(x.parent):null;}return out.join(' › ');};
+  const isDoneD=t=>t.done&&typeof t.done==='number'&&day(t.done)===d;
   const per=new Map();
-  for(const e of s.entries){const t=task(e.task);if(!t)continue;const m=dayMs(e,d)/60000;if(m<=0)continue;const r=per.get(t.id)||{t,m:0};r.m+=m;per.set(t.id,r);}
-  for(const t of s.tasks)if(t.done&&typeof t.done==='number'&&day(t.done)===d&&!per.has(t.id))per.set(t.id,{t,m:0});
+  for(const e of ENT){const t=TK.get(e.task);if(!t)continue;const m=dayMs(e,d)/60000;if(m<=0)continue;const r=per.get(t.id)||{t,m:0};r.m+=m;per.set(t.id,r);}
+  for(const t of TK.values())if(isDoneD(t)&&!per.has(t.id))per.set(t.id,{t,m:0});
   const by=new Map();for(const r of per.values()){const k=r.t.objective||'';if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
   const keys=[];for(const bd of bandList())for(const o of planOrder())if(bandOf(o)===bd.id&&by.has(o.id))keys.push(o.id);
   for(const k of by.keys())if(k&&!keys.includes(k))keys.push(k);if(by.has(''))keys.push('');
   let tot=0,nT=0;
   const cards=keys.map(k=>{
-    const o=k?objective(k):null,pr=o?project(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>b.m-a.m),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
-    return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:'Día a día')+'</b>'+(pr?'<small>'+esc(projPath(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
-      L.map(r=>'<div class="pdc-r'+(r.t.done&&typeof r.t.done==='number'&&day(r.t.done)===d?' ok':'')+'"><span class="pdc-c">'+(r.t.done&&typeof r.t.done==='number'&&day(r.t.done)===d?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span><span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span></div>').join('')+'</section>';}).join('');
+    const o=k?OB.get(k):null,pr=o?PR.get(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>b.m-a.m),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
+    return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:'Día a día')+'</b>'+(pr?'<small>'+esc(pth(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
+      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c">'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span><span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span></div>').join('')+'</section>';}).join('');
   const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
   return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
     '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+' trabajados':'')+'</span></div></div>'+(cards?'<div class="bubbles pdcs">'+cards+'</div>':'<p class="empty">No hay trabajo registrado este día.</p>')+'</div>';
