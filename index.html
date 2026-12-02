@@ -3063,6 +3063,7 @@ nav.tabs button[data-id=Proyectos]{display:none}
 .pdc-r.ok .pdc-c{background:var(--ac);border-color:var(--ac)}.pdc-c svg{width:12px;height:12px}
 .pdc-n{flex:1;min-width:0;font-size:14px}
 .pdc-x{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.qc{z-index:4000!important}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3344,7 +3345,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=300;
+const APPVER=301;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
