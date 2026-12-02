@@ -3038,6 +3038,16 @@ nav.tabs button[data-id=Proyectos]{display:none}
   .gmain>.hoy3{height:auto;display:block;padding:8px 10px}
   .gmain>.plan2{height:auto}
 }
+.nbox.cbox{padding:0;background:transparent;cursor:pointer;border-color:var(--line);color:var(--mute)}
+.nbox.cbox svg{width:13px;height:13px;opacity:.75}
+.nbox.cbox:hover{border-color:var(--ink);color:var(--ink)}
+.nbox.cbox.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nbox.cbox.on svg{opacity:1}
+.pj-acard{display:flex;align-items:center;gap:8px;padding-right:12px}
+.pj-acard .pjs-hd{flex:1 1 auto;width:auto;min-width:0}
+.pj-acard .pjs-hd .t{display:block;min-width:0}.pj-acard .pjs-hd .t b{display:block;font-weight:650}
+.pj-acard .pjs-hd .t small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+.pj-acard .acreact{flex:none}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3319,7 +3329,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=296;
+const APPVER=297;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4811,6 +4821,7 @@ function pjmProj(p){
   const head='<header class="pj-head"><div class="pj-line">'+editable('proj.name',p.id,p.name,'','ptitle','Proyecto sin nombre')+
    '<div class="pj-props"><button class="p" data-act="menu" data-kind="area" data-id="'+p.id+'"><i class="adot" style="background:'+areaTone(p.area)+'"></i>'+esc(p.area)+'</button>'+
    (hasN?'<a class="nbox" data-pnotion-edit="'+p.id+'" href="'+esc(p.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="pNotionEdit" data-id="'+p.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+
+   (p.parent?'<button type="button" class="nbox cbox'+(peeked.has(p.id)?' on':'')+'" data-act="completeProj" data-id="'+p.id+'" title="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-label="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-pressed="'+peeked.has(p.id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></button>':'')+
    '<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
    (par?'<nav class="pj-crumb" aria-label="Ruta">'+chain.map((c,i)=>i<chain.length-1?'<button type="button" data-act="pjOpen" data-kind="proj" data-id="'+esc(c.id)+'">'+esc(c.name)+'</button><i>›</i>':'<span>'+esc(c.name)+'</span>').join('')+'</nav>':'')+
    editable('proj.desc',p.id,p.description,'','pdesc','Añade una descripción breve')+'</header>';
@@ -4935,6 +4946,7 @@ function completeTree(top,msg){
   return true;
 }
 function sweepCompleted(oid){
+  return; /* ya no se archiva solo: lo decide el botón Completar */
   const o=objective(oid);if(!o||o.status!=='Completado')return;
   const top=topComplete(project(o.project));if(!top)return;
   if([...peeked].some(x=>descIds(top.id).includes(x)))return;
@@ -4956,9 +4968,9 @@ function settlePeeked(kind,id){
 function peekProj(id){const a=(s.archive||[]).find(x=>x.id===id);if(!a)return;if(unarchiveProj(id)){peeked.add(id);save(false);openPjm('proj',id);}}
 function archCard(pid){
   const L=archivedKids(pid);if(!L.length)return '';
-  return '<section class="pj-sec" id="pj-arch"><h2>Subproyectos completados · '+L.length+'</h2><div class="pj-dlist">'+L.map(a=>{
-    const nO=a.objectives.length,nT=a.tasks.length;
-    return '<div class="pj-drow arch"><button type="button" class="pjd-n archgo" data-act="peekProj" data-id="'+esc(a.id)+'" title="Ver el subproyecto completado"><b>'+esc(a.name)+'</b><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+nT+(nT===1?' tarea':' tareas')+' · completado el '+fmt({day:'numeric',month:'short'},a.at).replace('.','')+'</small></button><button type="button" class="btn" data-act="archNewObj" data-id="'+esc(a.id)+'">Crear objetivo</button><button type="button" class="btn" data-act="unarchiveProj" data-id="'+esc(a.id)+'">Reactivar</button></div>';}).join('')+'</div></section>';
+  return '<section class="pj-sec" id="pj-arch"><h2>Subproyectos completados · '+L.length+'</h2>'+L.map(a=>{
+    const nO=a.objectives.length,nT=a.tasks.length,col=(a.projects.find(q=>q.id===a.id)||{}).color||'#b4b4ae';
+    return '<div class="pjs-kid pj-acard" style="--ac:'+esc(col)+'"><button type="button" class="pjs-hd archgo" data-act="peekProj" data-id="'+esc(a.id)+'" title="Ver el subproyecto completado"><span class="gl sm dk">'+ICON.check+'</span><span class="t"><b>'+esc(a.name)+'</b><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+nT+(nT===1?' tarea':' tareas')+' · completado el '+fmt({day:'numeric',month:'short'},a.at).replace('.','')+'</small></span></button><button type="button" class="btn acreact" data-act="unarchiveProj" data-id="'+esc(a.id)+'">Reactivar</button></div>';}).join('')+'</section>';
 }
 function plNewObj(pid,afterId){
   const o={id:uid(),project:pid,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false};
@@ -5874,6 +5886,12 @@ function onClick(e){
       for(const d of Object.keys(s.order))s.order[d]=s.order[d].filter(x=>!ids.includes(x));
       s.objectives=s.objectives.filter(x=>x.id!==id);if(openObj===id)openObj='';hoyOpen.delete(id);save();break;
     }
+    case 'completeProj':{
+      if(peeked.has(id)){peeked.delete(id);const nm=project(id)?.name||'';save();render();notify('«'+nm+'» reactivado',()=>{archiveProj(id);save();});break;}
+      const p0=project(id);if(!p0)break;const par=p0.parent||'',nm=p0.name;const it=archiveProj(id);if(!it)break;
+      if(typeof pjm!=='undefined'&&pjm){if(par&&project(par)){pjm={kind:'proj',id:par,px:0};}else closePjm();}
+      if(openProj===id)openProj=par||'';
+      save();notify('«'+nm+'» completado',()=>{unarchiveProj(id);save();});break;}
     case 'archiveProj':{closePop();const p0=project(id);const par=p0?.parent||'';const nm=p0?.name||'';const it=archiveProj(id);if(!it)break;
       if(typeof pjm!=='undefined'&&pjm){if(par&&project(par)){pjm={kind:'proj',id:par,px:0};}else closePjm();}
       if(openProj===id)openProj=par||'';
