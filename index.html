@@ -3355,7 +3355,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=306;
+const APPVER=307;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5033,14 +5033,12 @@ function plNewProj(refId){
   const q={id:uid(),name:'Nuevo proyecto',area,color:areaTone(area),icon:'📁',notes:'',notesHtml:'',description:'',notion:'',parent:''};
   s.projects.push(q);
   {const i=s.projects.indexOf(root);if(i>=0){s.projects.pop();s.projects.splice(i+1,0,q);}}
-  s.objectives.push({id:uid(),project:q.id,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false});
   pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();focusNew('proj.name',q.id);
 }
 function plNewSub(parId){
   const par=project(parId);if(!par)return;
   const q={id:uid(),name:'Nuevo subproyecto',area:par.area,parent:par.id,color:par.color,icon:'',notes:'',notesHtml:'',description:'',notion:''};
   s.projects.push(q);
-  s.objectives.push({id:uid(),project:q.id,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false});
   pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();focusNew('proj.name',q.id);
 }
 /* ---------- analítica ---------- */
