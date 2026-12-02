@@ -3071,8 +3071,11 @@ nav.tabs button[data-id=Proyectos]{display:none}
 #tnote .tnzoom{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.82);display:grid;place-items:center;cursor:zoom-out;padding:20px}
 #tnote .tnzoom img{max-width:100%;max-height:100%;border-radius:10px}
 #tnote .tncard{overflow:auto}
+#runbar{top:0!important;z-index:31}
+body.hasrb header.top{top:var(--rb,0px)}
+@media(max-width:760px){#runbar{top:0!important}}
 </style></head>
-<body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
+<body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
 <script>'use strict';
 const KEY='focus.cloud.v1', THEME_KEY='enfoque.theme', ZONE='Europe/Madrid';
@@ -3352,7 +3355,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=302;
+const APPVER=303;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4227,7 +4230,7 @@ function execPanel(onlyStats=false){
       '<div class="xline">'+(()=>{const r=timerReading(t);return '<span class="xclock'+(r.over?' over':'')+'" data-clock="'+esc(t.id)+'" title="Tiempo trabajado">'+r.text+'</span>';})()+
       (t.done?'<span class="timer-done">'+ICON.check+' Completada</span>':
        '<button type="button" class="fl-b big'+(running?' run':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(running?'Pausar':'Empezar')+'" title="'+(running?'Pausar':'Empezar')+' (Espacio)">'+(running?ICON.pause:ICON.play)+'</button>'+
-       (running||pzd?'<button type="button" class="fl-b big ok" data-act="stopTask" data-id="'+esc(t.id)+'" aria-label="Parar" title="Parar: quita la barra y deja la tarea sin activar">'+ICON.stop+'</button>':'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar (C)">'+ICON.check+'</button>'))+'</div>':
+       (running||pzd?'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button>':'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar (C)">'+ICON.check+'</button>'))+'</div>':
       '<p class="empty" style="padding:6px 0">Añade una tarea al día o pulsa ▶ en cualquier tarea.</p>')+
     (suggestion&&task(suggestion)&&suggestion!==t?.id?'<div class="retake">¿Retomar «'+esc(task(suggestion).name)+'»? <button class="btn line" data-act="play" data-id="'+esc(suggestion)+'">Retomar</button> <button class="btn" data-act="dismiss">Ahora no</button></div>':'')+'</section>';
   const hh=m=>new Date(m).toLocaleTimeString('es-ES',{timeZone:ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -5222,7 +5225,7 @@ function runbar(t){
   const r=timerReading(t),run=s.running?.id===t.id;
   return '<div class="rb'+(run?'':' paused')+(r.over?' over':'')+'"><button type="button" class="rbn" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea"><span>'+esc(t.name)+'</span></button><b data-hclock>'+r.text+'</b>'+
     '<button type="button" class="rbb" data-act="'+(run?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(run?'Pausar':'Reanudar')+'" title="'+(run?'Pausar':'Reanudar')+'">'+(run?ICON.pause:ICON.play)+'</button>'+
-    '<button type="button" class="rbb ok" data-act="stopTask" data-id="'+esc(t.id)+'" aria-label="Parar" title="Parar: quita la barra">'+ICON.stop+'</button></div>';
+    '<button type="button" class="rbb ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button></div>';
 }
 function header(){
   const t=task(s.running?.id),r=t?timerReading(t):null;
@@ -5290,7 +5293,7 @@ function render0(){
   const cs=$('#calscroll')?.scrollTop, ts=$('#tl'), tlpos=ts?[ts.scrollLeft,ts.scrollTop]:null, colScroll=$$('[data-scroll]').map(c=>c.scrollTop), pageScroll=window.scrollY;
   if(view==='Proyectos'&&!matchMedia('(max-width:900px)').matches)view='Planificación';
   $('#top').innerHTML=header();
-  {$('#runbar').innerHTML='';document.body.classList.remove('hasrb');}
+  {const bt=barTask();$('#runbar').innerHTML=bt?runbar(bt):'';document.body.classList.toggle('hasrb',!!bt);}
   let html=view==='Proyectos'?'':{Trabajo:viewDay3,Hoy:viewHoy,'Planificación':viewPlan,'Analítica':viewAnalytics,Inbox:viewInbox}[view]();
   if(view==='Proyectos')html='<div class="app3 only">'+planRail()+'</div>';
   else if(view==='Trabajo'||view==='Planificación'||view==='Analítica')html='<div class="app3">'+planRail()+'<div class="gmain">'+html+'</div></div>';
@@ -7098,7 +7101,7 @@ function floatMain(){
     '<h2 class="xtitle"><button type="button" class="xgo" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea">'+esc(t.name)+'</button></h2><p class="est">'+esc(p?.name||'')+(o?' · '+esc(o.name):'')+' · Estimación: '+dur(t.minutes)+'</p>'+
     '<div class="xline"><span class="xclock'+(r.over?' over':'')+'" data-clock="'+esc(t.id)+'" title="Tiempo trabajado">'+r.text+'</span>'+
     (t.done?'<span class="timer-done">'+ICON.check+' Completada</span>':'<button type="button" class="fl-b big'+(running?' run':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(running?'Pausar':'Empezar')+'" title="'+(running?'Pausar':'Empezar')+'">'+(running?ICON.pause:ICON.play)+'</button>'+
-      (running||pzd?'<button type="button" class="fl-b big ok" data-act="stopTask" data-id="'+esc(t.id)+'" aria-label="Parar" title="Parar">'+ICON.stop+'</button>':'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar">'+ICON.check+'</button>'))+'</div></section>';
+      (running||pzd?'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button>':'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar">'+ICON.check+'</button>'))+'</div></section>';
 }
 function floatRow(t){
   const run=s.running?.id===t.id,id=esc(t.id);
