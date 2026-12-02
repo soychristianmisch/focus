@@ -3355,7 +3355,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=305;
+const APPVER=306;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4828,7 +4828,7 @@ function planRail(){
   const item=(p,depth)=>{
     const kids=kidsOf(p.id),allO=s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return projHidden(p.id)?'off':'on';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
     return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'" style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?pad:(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(depth?SUBI.replace('<svg ','<svg style="left:'+(pad+12)+'px" '):'')+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
-      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(vis==='on'?BARS_ON:vis==='part'?BARS_PART:BARS_OFF)+'</button></div>'+
+      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(vis==='on'?BARS_ON:vis==='part'?BARS_PART:BARS_OFF)+'</button></div>'+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
@@ -5629,7 +5629,7 @@ function menuFor(kind,id,anchor){
   if(kind==='color')return openPop(anchor,'<div class="swatches">'+PALETTE.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>');
   if(kind==='areacolor')return openPop(anchor,'<div class="swatches">'+PALETTE.map(c=>'<button style="--pc:'+c+'" data-act="setAreaColor" data-id="'+esc(id)+'" data-val="'+c+'" aria-pressed="'+(areaTone(id)===c)+'" aria-label="Color"></button>').join('')+'</div>');
   if(kind==='objdel')return openPop(anchor,'<div class="confirm"><p>¿Eliminar «'+esc(o?.name||'')+'»?</p><small>Se borrarán sus tareas y registros.</small><div class="crow"><button class="pi" data-act="closePopOnly">Cancelar</button>'+pi('Eliminar','delObjOk','data-id="'+id+'"','danger')+'</div></div>');
-  if(kind==='pladd')return openPop(anchor,pi(LVL_ICO.proj+'Proyecto','plNewProj','data-id="'+esc(id)+'"')+pi(LVL_ICO.sub+'Subproyecto','plNewSub','data-id="'+esc(id)+'"')+pi(LVL_ICO.obj+'Objetivo','plNewObj','data-id="'+esc(id)+'"'));
+  if(kind==='pladd')return openPop(anchor,pi(_s('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>')+'Proyecto','plNewProj','data-id="'+esc(id)+'"')+pi(LVL_ICO.sub+'Subproyecto','plNewSub','data-id="'+esc(id)+'"')+pi(LVL_ICO.obj+'Objetivo','plNewObj','data-id="'+esc(id)+'"'));
   if(kind==='inbdest'){
     const tk=task(id);
     const row=(lvl,html,kd,val)=>'<button class="pi" data-act="inbGo" data-id="'+esc(id)+'" data-kind="'+kd+'" data-val="'+esc(val)+'" style="padding-left:'+(10+lvl*14)+'px">'+html+'</button>';
