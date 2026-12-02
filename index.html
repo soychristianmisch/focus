@@ -3048,6 +3048,8 @@ nav.tabs button[data-id=Proyectos]{display:none}
 .pj-acard .pjs-hd .t{display:block;min-width:0}.pj-acard .pjs-hd .t b{display:block;font-weight:650}
 .pj-acard .pjs-hd .t small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
 .pj-acard .acreact{flex:none}
+.tq-row input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.tq-row input::-webkit-outer-spin-button,.tq-row input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 </style></head>
 <body><header class="top" id="top"></header><div id="runbar"></div><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3329,7 +3331,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=297;
+const APPVER=298;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
