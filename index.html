@@ -3331,7 +3331,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=298;
+const APPVER=299;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4809,7 +4809,7 @@ function pjmDone(o,rootId){
   return '<button type="button" class="pj-dcard" style="--ac:'+(p?.color||'#b4b4ae')+'" data-act="pjOpen" data-kind="obj" data-id="'+esc(o.id)+'"><span class="gl sm dk">'+ICON.check+'</span><span class="dt"><b>'+esc(o.name)+'</b><small>'+sp.ts.length+(sp.ts.length===1?' tarea':' tareas')+' · '+dur(sp.worked)+' trabajadas'+(sp.doneAt?' · '+fmt({day:'numeric',month:'short',year:'numeric'},sp.doneAt).replace('.',''):'')+'</small></span></button>';
 }
 const pjmKidOrder=q=>[...kidsOf(q.id).flatMap(pjmKidOrder),...s.objectives.filter(o=>o.project===q.id&&o.status!=='Completado')];
-const pjmObjCard=o=>{const op=pjOpenObj.has(o.id);return '<div class="pj-obj'+(op?'':' folded')+'" data-fold="'+esc(o.id)+'">'+noBack(bubble(o,false,false,!op,false,'objOpen',op))+'</div>';};
+const pjmObjCard=o=>'<div class="pj-obj" data-fold="'+esc(o.id)+'">'+noBack(bubble(o,false,false,false,false,'objOpen',false))+'</div>';
 function projInboxHtml(pid){
   const L=s.tasks.filter(t=>t.nuevo&&!t.done&&t.proj===pid);if(!L.length)return '';
   return '<div class="dimp">'+dcCard('dc-inb','Inbox',TRAY_SVG,'<div class="tasks" data-mode="list" data-inbox="1">'+L.map(taskRow).join('')+'</div>',' data-inbox="1"')+'</div>';
