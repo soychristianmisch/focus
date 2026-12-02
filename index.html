@@ -3355,7 +3355,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=304;
+const APPVER=305;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5028,6 +5028,14 @@ function plNewObj(pid,afterId){
   s.objectives.push(o);if(afterId){const ref=objective(afterId);if(ref)mv(s.objectives,o,ref,true);}
   pjm={kind:'obj',id:o.id,px:0};if(!document.getElementById('pjm'))openPjm('obj',o.id);pjmFocus={kind:'obj.name',id:o.id,select:true};save();focusNew('obj.name',o.id);
 }
+function plNewProj(refId){
+  const ref=project(refId);if(!ref)return;const root=rootProject(ref)||ref,area=root.area;
+  const q={id:uid(),name:'Nuevo proyecto',area,color:areaTone(area),icon:'📁',notes:'',notesHtml:'',description:'',notion:'',parent:''};
+  s.projects.push(q);
+  {const i=s.projects.indexOf(root);if(i>=0){s.projects.pop();s.projects.splice(i+1,0,q);}}
+  s.objectives.push({id:uid(),project:q.id,name:'Nuevo objetivo',icon:'🎯',status:'Más adelante',priority:'Normal',hours:2,phase:'',deadline:'',sections:[],sched:false});
+  pjmFocus={kind:'proj.name',id:q.id,select:true};openPjm('proj',q.id);save();focusNew('proj.name',q.id);
+}
 function plNewSub(parId){
   const par=project(parId);if(!par)return;
   const q={id:uid(),name:'Nuevo subproyecto',area:par.area,parent:par.id,color:par.color,icon:'',notes:'',notesHtml:'',description:'',notion:''};
@@ -5621,7 +5629,7 @@ function menuFor(kind,id,anchor){
   if(kind==='color')return openPop(anchor,'<div class="swatches">'+PALETTE.map(c=>'<button style="--pc:'+c+'" data-act="setColor" data-id="'+id+'" data-val="'+c+'" aria-pressed="'+(p.color===c)+'" aria-label="Color"></button>').join('')+'</div>');
   if(kind==='areacolor')return openPop(anchor,'<div class="swatches">'+PALETTE.map(c=>'<button style="--pc:'+c+'" data-act="setAreaColor" data-id="'+esc(id)+'" data-val="'+c+'" aria-pressed="'+(areaTone(id)===c)+'" aria-label="Color"></button>').join('')+'</div>');
   if(kind==='objdel')return openPop(anchor,'<div class="confirm"><p>¿Eliminar «'+esc(o?.name||'')+'»?</p><small>Se borrarán sus tareas y registros.</small><div class="crow"><button class="pi" data-act="closePopOnly">Cancelar</button>'+pi('Eliminar','delObjOk','data-id="'+id+'"','danger')+'</div></div>');
-  if(kind==='pladd')return openPop(anchor,pi(LVL_ICO.sub+'Subproyecto','plNewSub','data-id="'+esc(id)+'"')+pi(LVL_ICO.obj+'Objetivo','plNewObj','data-id="'+esc(id)+'"'));
+  if(kind==='pladd')return openPop(anchor,pi(LVL_ICO.proj+'Proyecto','plNewProj','data-id="'+esc(id)+'"')+pi(LVL_ICO.sub+'Subproyecto','plNewSub','data-id="'+esc(id)+'"')+pi(LVL_ICO.obj+'Objetivo','plNewObj','data-id="'+esc(id)+'"'));
   if(kind==='inbdest'){
     const tk=task(id);
     const row=(lvl,html,kd,val)=>'<button class="pi" data-act="inbGo" data-id="'+esc(id)+'" data-kind="'+kd+'" data-val="'+esc(val)+'" style="padding-left:'+(10+lvl*14)+'px">'+html+'</button>';
@@ -6022,6 +6030,7 @@ function onClick(e){
     case 'pjOpen':openPjm(b.dataset.kind,id);break;
     case 'pjmKid':{if(!pjm)break;(pjm.kids??=new Set());pjm.kids.has(id)?pjm.kids.delete(id):pjm.kids.add(id);pjmRender();break;}
     case 'plAdd':{if(b.dataset.kind==='obj'){const o=objective(id);if(o)plNewObj(o.project,o.id);}else menuFor('pladd',id,b);break;}
+    case 'plNewProj':closePop();plNewProj(id);break;
     case 'plNewSub':closePop();plNewSub(id);break;
     case 'plNewObj':closePop();plNewObj(id);break;
     case 'inbGo':{closePop();const tk=task(id),kd=b.dataset.kind,val=b.dataset.val;if(!tk)break;
