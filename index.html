@@ -3348,6 +3348,12 @@ body.prv .fab{background:var(--pray);box-shadow:0 8px 24px color-mix(in srgb,var
 /* v331 tanda activa: contorno amarillo sólido */
 .pr-dot.act{border:2px solid var(--pray);background:transparent}
 button.pr-dot.act{cursor:pointer}
+/* v332 filtros animados, tanda activa */
+.pr-board.anim .pr-card,.pr-board.anim .pr-col,.pr-board.anim .pr-add,.pr-board.anim .pr-empty,.pr-board.anim .pr-newcol{transition:height .35s ease,opacity .3s ease,margin .35s ease,padding .35s ease,border-width .35s ease}
+.pr-card.hid,.pr-col.hid,.pr-add.hid,.pr-empty.hid,.pr-newcol.hid{opacity:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-top-width:0!important;border-bottom-width:0!important;pointer-events:none;overflow:hidden}
+.pr-card.gone,.pr-col.gone,.pr-add.gone,.pr-empty.gone,.pr-newcol.gone{display:none!important}
+.pr-card.pa{filter:grayscale(1);opacity:.72}
+.pr-seg button{white-space:nowrap}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3629,7 +3635,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=331;
+const APPVER=332;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4284,6 +4290,7 @@ const PR_IC={
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
  week:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
  move:'<path d="M4 7h6l2 2h8v9H4z"/><path d="M9.5 13.5h5m-2-2l2 2-2 2"/>',
  img:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'};
 const prSvg=(n,z=16)=>'<svg viewBox="0 0 24 24" width="'+z+'" height="'+z+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+PR_IC[n]+'</svg>';
@@ -4292,7 +4299,7 @@ function prayer(){
   s.prayer??={};const p=s.prayer;
   if(!Array.isArray(p.areas)||!p.areas.length)p.areas=[['Familia',0],['Iglesia',5],['Ministerio',4],['Personal',2],['Nación y mundo',7],['Gratitud',3]].map(([n,c])=>({id:uid(),name:n,color:PR_COLORS[c]}));
   p.cards=Array.isArray(p.cards)?p.cards:[];p.log=Array.isArray(p.log)?p.log:[];p.sess=Array.isArray(p.sess)?p.sess:[];
-  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=['urg','resp'].includes(p.filter)?p.filter:'todas';prSeed(p);
+  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=['hoy','urg','inact','resp'].includes(p.filter)?p.filter:'todas';prSeed(p);
   for(const c of p.cards)if(c.verse){c.detail=(c.detail?c.detail+'\n':'')+c.verse;delete c.verse;}
   return p;
 }
@@ -4304,15 +4311,15 @@ function prStats(){
 }
 const prAgo=t=>{if(!t)return 'sin orar aún';const d=Math.round((+dateAt(day())-+dateAt(day(t)))/864e5);return d<=0?'hoy':d===1?'ayer':'hace '+d+' días';};
 const prDue=(c,x)=>{if(c.status!=='active')return false;if(!x.last)return true;const f=PR_FREQ[c.freq||'daily'][1],d=Math.round((+dateAt(day())-+dateAt(day(x.last)))/864e5);return d>=f;};
-function prPick(n){
+function prPick(n,skip=[]){
   const p=prayer(),st=prStats(),act=p.cards.filter(c=>c.status==='active'&&c.area);
-  const urg=act.filter(c=>c.urgent).sort((a,b)=>st.get(a.id).last-st.get(b.id).last).slice(0,n).map(c=>c.id);
+  const urg=act.filter(c=>c.urgent&&!skip.includes(c.id)).sort((a,b)=>st.get(a.id).last-st.get(b.id).last).map(c=>c.id);
   const pool=act.filter(c=>!c.urgent).map(c=>{
     const x=st.get(c.id),f=PR_FREQ[c.freq||'daily'][1],since=x.last?(Date.now()-x.last)/864e5:f*3;
     let w=Math.min(4,Math.max(.05,since/f));if(x.today&&f===1)w*=.05;else if(x.today)w*=.1;
     return {c,w};});
   const out=[];let prev='';
-  while(out.length<n-urg.length&&pool.length){
+  while(out.length<n&&pool.length){
     const ws=pool.map(e=>e.w*(e.c.area===prev?.35:1)),tot=ws.reduce((a,b)=>a+b,0);let r=Math.random()*tot,i=0;
     for(;i<ws.length-1;i++){r-=ws[i];if(r<=0)break;}
     const [e]=pool.splice(i,1);out.push(e.c.id);prev=e.c.area;
@@ -4322,38 +4329,41 @@ function prPick(n){
 }
 function prPlan(){
   const p=prayer(),t=day(),st=prStats();
-  const due=p.cards.filter(c=>c.area&&prDue(c,st.get(c.id))).length;
-  /* las tandas de hoy salen del orden en que se ha orado: trozos de «size» motivos. La última, si está a medias, es la activa */
-  const seen=[...new Set(p.log.filter(l=>day(l.t)===t).sort((x,y)=>x.t-y.t).map(l=>l.card))];
+  const urgIds=p.cards.filter(c=>c.status==='active'&&c.area&&c.urgent).map(c=>c.id),isU=new Set(urgIds);
+  const act=p.cards.filter(c=>c.area&&prDue(c,st.get(c.id)));
+  const due=act.length,dueN=act.filter(c=>!isU.has(c.id)).length;
+  /* las tandas de hoy salen del orden en que se ha orado (sin contar las urgentes, que van de más en cada tanda): trozos de «size» motivos. La última, si está a medias, es la activa */
+  const todayL=p.log.filter(l=>day(l.t)===t).sort((x,y)=>x.t-y.t);
+  const seen=[...new Set(todayL.map(l=>l.card))],seenN=[...new Set(todayL.filter(l=>!isU.has(l.card)).map(l=>l.card))];
   const prayed=seen.length,size=Math.min(30,Math.max(1,p.per||8));
-  const k=Math.floor(prayed/size),rem=prayed%size;
-  const need=rem>0?size-rem:Math.min(size,due);
-  const hasAct=due>0||rem>0;
-  const actDone=rem>0&&due===0; /* queda a medias pero ya no hay nada pendiente: se da por cerrada */
-  const left=due>0?Math.ceil(Math.max(0,due-need)/size):0;
-  const chunks=[];for(let i=0;i<seen.length;i+=size)chunks.push(seen.slice(i,i+size));
-  return {seen,chunks,k,rem,need,hasAct,actDone,done:chunks.slice(0,k+(actDone?1:0)),due,size,prayed,left,pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
+  const k=Math.floor(seenN.length/size),rem=seenN.length%size;
+  const need=rem>0?size-rem:Math.min(size,dueN);
+  const hasAct=dueN>0||rem>0;
+  const actDone=rem>0&&dueN===0; /* queda a medias pero ya no hay nada pendiente: se da por cerrada */
+  const left=dueN>0?Math.ceil(Math.max(0,dueN-need)/size):0;
+  const chunks=[];for(let i=0;i<seenN.length;i+=size)chunks.push(seenN.slice(i,i+size));
+  const urgDoneIds=urgIds.filter(id=>todayL.some(l=>l.card===id&&l.tn===k));
+  return {seen,chunks,k,rem,need,hasAct,actDone,done:chunks.slice(0,k+(actDone?1:0)),due,size,prayed,left,urgDoneIds,urgN:urgIds.length,pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
 }
 function viewPrayer(){
-  const p=prayer(),st=prStats(),f=p.filter,main=f==='todas',pl=prPlan();
-  const seg=[['todas','Oraciones','heart'],['urg','Urgentes','flame'],['resp','Progreso','chart']];
+  const p=prayer(),st=prStats(),f=['todas','hoy','urg','inact','resp'].includes(p.filter)?p.filter:'todas',main=f!=='resp',pl=prPlan();
+  const seg=[['todas','Todas','heart'],['hoy','Por orar hoy','sun'],['urg','Urgentes','flame'],['inact','Inactivas','pause'],['resp','Progreso','chart']];
   const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
   const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
-    return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+'"'+(main?' draggable="true"':'')+' data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+(c.urgent?'<span class="pr-urg" title="Urgente">'+prSvg('flame',13)+'</span>':'')+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(pa?esc(aname(c))+' · ':c.area&&!ans?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(ans?'respondida el '+fmt({day:'numeric',month:'short',year:'numeric'},c.answeredAt||Date.now()).replace(/\./g,''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+(c.imgs?.length?' · '+prSvg('img',11):'')+'</em></div>'+
+    const fl=pa?'inact':c.status==='active'?'todas'+(due?' hoy':'')+(c.urgent?' urg':''):'';
+    return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+(pa?' pa':'')+'" data-fl="'+fl+'"'+(main?' draggable="true"':'')+' data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+(c.urgent?'<span class="pr-urg" title="Urgente">'+prSvg('flame',13)+'</span>':'')+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(pa?esc(aname(c))+' · ':c.area&&!ans?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(ans?'respondida el '+fmt({day:'numeric',month:'short',year:'numeric'},c.answeredAt||Date.now()).replace(/\./g,''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+(c.imgs?.length?' · '+prSvg('img',11):'')+'</em></div>'+
       (!c.area&&c.status==='active'?'<button type="button" class="pr-mv" data-act="prMove" data-id="'+esc(c.id)+'" title="Cambiar de área" aria-label="Cambiar de área">'+prSvg('move',16)+'</button>':'')+
       (c.status==='active'?'<button type="button" class="pr-tap'+(dn?' on':'')+'" data-act="prTap" data-id="'+esc(c.id)+'" title="'+(dn?'Orado hoy (pulsa para desmarcar)':'Marcar como orado')+'" aria-label="Marcar como orado">'+ICON.check+'</button>':'<button type="button" class="pr-resume" data-act="prResume" data-id="'+esc(c.id)+'" title="'+(ans?'Volver a oraciones activas':'Volver a su sitio')+'">'+(ans?'Reabrir':'↩ Reactivar')+'</button>')+'</article>';};
-  const want=c=>f==='resp'?c.status==='answered':f==='urg'?(c.status==='active'&&c.urgent):c.status==='active';
+  const want=c=>f==='resp'?c.status==='answered':(c.status==='active'||c.status==='paused');
   const inb=p.cards.filter(c=>!c.area&&want(c));
-  const inbox=(main||inb.length)?'<section class="pr-col pr-inbox" data-area=""><header><i></i><b>Bandeja</b><span>'+inb.length+'</span></header><div class="pr-cards">'+(inb.length?inb.map(card).join(''):'<p class="pr-empty">Aquí llegan las oraciones nuevas. Arrástralas a un área o usa el botón de carpeta.</p>')+'</div></section>':'';
+  const inbox=(main||inb.length)?'<section class="pr-col pr-inbox" data-area=""><header><i></i><b>Bandeja</b><span>'+inb.length+'</span></header><div class="pr-cards">'+(inb.length?inb.map(card).join(''):'')+'<p class="pr-empty" data-ph="1">Aquí llegan las oraciones nuevas. Arrástralas a un área o usa el botón de carpeta.</p></div></section>':'';
   const cols=p.areas.map(a=>{
     const L=p.cards.filter(c=>c.area===a.id&&want(c));
     if(!main&&!L.length)return '';
     return '<section class="pr-col" data-area="'+esc(a.id)+'" style="--ac:'+esc(a.color)+'"><header data-act="prArea" data-id="'+esc(a.id)+'" title="Editar el área"><i></i><b>'+esc(a.name)+'</b><span>'+L.length+'</span></header><div class="pr-cards">'+
-      (L.length?L.map(card).join(''):'<p class="pr-empty">Sin tarjetas</p>')+'</div>'+
-      (main?'<button type="button" class="pr-add" data-act="prNew" data-id="'+esc(a.id)+'">+ Tarjeta</button>':'')+'</section>';
+      L.map(card).join('')+'<p class="pr-empty" data-ph="1">Sin tarjetas</p></div>'+
+      (main?'<button type="button" class="pr-add" data-only="todas" data-act="prNew" data-id="'+esc(a.id)+'">+ Tarjeta</button>':'')+'</section>';
   }).join('');
-  const pz=p.cards.filter(c=>c.status==='paused');
-  const pause=main?'<section class="pr-col pr-pause pr-pausewide" data-area="__pause"><header><i></i><b>En pausa</b><span>'+pz.length+'</span></header><div class="pr-cards">'+(pz.length?pz.map(card).join(''):'<p class="pr-empty">Arrastra aquí lo que quieras pausar</p>')+'</div></section>':'';
   const maxp=10;
   const nd=pl.done.length,act=pl.hasAct&&!pl.actDone,items=[];
   pl.done.forEach((c,n)=>items.push('<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+n+'" title="Tanda '+(n+1)+' · '+c.length+' '+(c.length===1?'motivo':'motivos')+'" aria-label="Tanda hecha">'+ICON.check+'</button>'));
@@ -4365,7 +4375,7 @@ function viewPrayer(){
     (f==='resp'?prProgressHtml():'')+
     (main?dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
     '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>':'')+
-    '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button>':'')+'</div>'+pause+'</div>';
+    '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-only="todas" data-act="prAreaNew">+ Área</button>':'')+'</div></div>';
 }
 let prMo=0,prRange=30;
 function prTipHtml(key){
@@ -4432,6 +4442,31 @@ function prProgressHtml(){
   const li=(c,v)=>'<div class="prp-r l"><span>'+esc(c.title)+'</span><b>'+v+'</b></div>';
   const lists='<div class="prp-c"><div class="prp-ch"><h4>Más oradas</h4></div>'+(top.length?top.map(c=>li(c,st.get(c.id).n+'×')).join(''):'<p class="prp-n">Todavía nada.</p>')+'<div class="prp-ch" style="margin-top:14px"><h4>Más tiempo sin orar</h4></div>'+old.map(c=>li(c,prAgo(st.get(c.id).last))).join('')+'</div>';
   return kpis+chart+'<div class="prp-grid">'+heat+evo+area+lists+'</div><h3 class="prp-h">Oraciones respondidas</h3>';
+}
+/* filtros de la pestaña: las tarjetas no se mueven, solo se pliegan o se despliegan */
+function prHide(el,h,anim,delay=0){
+  if(h===el.classList.contains('hid'))return;
+  clearTimeout(el._t);
+  if(!anim){el.classList.toggle('hid',h);el.classList.toggle('gone',h);el.style.height='';el.style.overflow='';return;}
+  if(h){const go=()=>{el.style.height=el.offsetHeight+'px';el.style.overflow='hidden';void el.offsetHeight;el.classList.add('hid');el.style.height='0px';el._t=setTimeout(()=>el.classList.add('gone'),380);};
+    if(delay)el._t=setTimeout(go,delay);else go();return;}
+  el.classList.remove('gone');
+  if(el.classList.contains('pr-col')){el.style.height='';el.style.overflow='';void el.offsetHeight;el.classList.remove('hid');return;}
+  el.classList.remove('hid');el.style.overflow='hidden';el.style.height='auto';const H=el.offsetHeight;
+  el.classList.add('hid');el.style.height='0px';void el.offsetHeight;el.classList.remove('hid');el.style.height=H+'px';
+  el._t=setTimeout(()=>{el.style.height='';el.style.overflow='';},380);
+}
+function prApplyFilter(anim){
+  const b=document.querySelector('.pr-board'),f=prayer().filter;if(!b||f==='resp')return;
+  if(anim){b.classList.add('anim');clearTimeout(b._a);b._a=setTimeout(()=>b.classList.remove('anim'),700);}
+  b.querySelectorAll('.pr-col').forEach(col=>{
+    let n=0;col.querySelectorAll('.pr-card').forEach(c=>{const ok=(c.dataset.fl||'').split(' ').includes(f);if(ok)n++;prHide(c,!ok,anim);});
+    col.querySelectorAll('[data-ph]').forEach(e=>prHide(e,f!=='todas'||n>0,anim));
+    col.querySelectorAll('[data-only]').forEach(e=>prHide(e,e.dataset.only!==f,anim));
+    const sp=col.querySelector(':scope>header span');if(sp)sp.textContent=n;
+    prHide(col,f!=='todas'&&n===0,anim,f!=='todas'&&n===0?360:0);
+  });
+  b.querySelectorAll('.pr-newcol').forEach(e=>prHide(e,e.dataset.only!==f,anim));
 }
 function prMasonry(){
   const b=document.querySelector('.pr-board');if(!b)return;
@@ -4565,7 +4600,7 @@ function prAreaModal(id){
     if(k==='ok'){const nm=g('#prn').value.trim();if(!nm){g('#prn').focus();return;}if(a){a.name=nm;a.color=col;}else p.areas.push({id:uid(),name:nm,color:col});m.close();save();render();}});
 }
 function prPlay(){
-  const p=prayer();let pl0=prPlan(),q=prPick(pl0.need||pl0.size),i=0,prayed=0,base=pl0.rem;
+  const p=prayer();let pl0=prPlan(),q=prPick(pl0.need||pl0.size,pl0.urgDoneIds),i=0,prayed=0,base=pl0.rem+pl0.urgDoneIds.length;
   if(!q.length){notify('No hay tarjetas activas en un área. Clasifica alguna desde la Bandeja.');return;}
   const el=document.createElement('div');el.id='prs';document.body.appendChild(el);
   const finish=()=>{el.remove();document.removeEventListener('keydown',kd,true);save();render();};
@@ -4580,10 +4615,10 @@ function prPlay(){
   };
   const next=()=>{i++;paint();};
   const act=k=>{const c=p.cards.find(x=>x.id===q[i]);
-    if(k==='ok'&&c){p.log.push({id:uid(),card:c.id,t:Date.now()});prayed++;next();}
+    if(k==='ok'&&c){p.log.push({id:uid(),card:c.id,t:Date.now(),...(c.urgent?{tn:pl0.k}:{})});prayed++;next();}
     else if(k==='skip')next();
     else if(k==='ansq'&&c)prConfirm('¿Esta oración ya ha sido respondida?',()=>{c.status='answered';c.answeredAt=Date.now();save();next();});
-    else if(k==='more'){save();pl0=prPlan();q=prPick(pl0.need||pl0.size);i=0;prayed=0;base=pl0.rem;if(!q.length)return finish();paint();}
+    else if(k==='more'){save();pl0=prPlan();q=prPick(pl0.need||pl0.size,pl0.urgDoneIds);i=0;prayed=0;base=pl0.rem+pl0.urgDoneIds.length;if(!q.length)return finish();paint();}
     else if(k==='close')finish();};
   const kd=e=>{if(document.getElementById('prm')||document.getElementById('prc'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else if(i<q.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('ok');}else if(e.key==='ArrowRight'){e.preventDefault();act('skip');}};
   document.addEventListener('keydown',kd,true);
@@ -5968,7 +6003,7 @@ function render0(){
   let html=view==='Proyectos'?'':{Trabajo:viewDay3,Hoy:viewHoy,'Planificación':viewPlan,'Analítica':viewAnalytics,'Oración':viewPrayer,Inbox:viewInbox}[view]();
   if(view==='Proyectos')html='<div class="app3 only">'+planRail()+'</div>';
   else if(view==='Trabajo'||view==='Planificación'||view==='Analítica'||view==='Oración')html='<div class="app3">'+planRail()+'<div class="gmain"'+(view==='Oración'?' data-scroll':'')+'>'+html+'</div></div>';
-  $('#main').innerHTML=html;document.body.classList.toggle('prv',view==='Oración');if(view==='Oración')prMasonry();
+  $('#main').innerHTML=html;document.body.classList.toggle('prv',view==='Oración');if(view==='Oración'){prApplyFilter(false);prMasonry();}
   const cal=$('#calscroll');
   if(cal){
     if(cs!=null)cal.scrollTop=cs;
@@ -6369,7 +6404,9 @@ function onClick(e){
   if(!b)return;
   const act=b.dataset.act,id=b.dataset.id,t=task(id);
   switch(act){
-    case 'prFilter':prayer().filter=id;save();render();break;
+    case 'prFilter':{const P=prayer(),prev=P.filter||'todas';P.filter=id;save();
+      if(prev!=='resp'&&id!=='resp'&&document.querySelector('.pr-board')){document.querySelectorAll('.pr-seg button').forEach(x=>x.classList.toggle('on',x.dataset.id===id));prApplyFilter(true);}
+      else render();break;}
     case 'prNew':prCardModal(null,id);break;
     case 'prEdit':prCardModal(id);break;
     case 'prArea':prAreaModal(id);break;
@@ -6379,7 +6416,9 @@ function onClick(e){
     case 'prPlay':prPlay();break;
     case 'prTap':{const P=prayer(),c=P.cards.find(x=>x.id===id);if(!c)break;const t0=day(),mine=P.log.filter(l=>l.card===id&&day(l.t)===t0);
       if(mine.length){P.log=P.log.filter(l=>!(l.card===id&&day(l.t)===t0));save();render();notify('Desmarcado «'+c.title+'»',()=>{P.log.push(...mine);save();});}
-      else{const lg={id:uid(),card:id,t:Date.now()};P.log.push(lg);save();render();notify('Orado por «'+c.title+'»',()=>{const Q=prayer();Q.log=Q.log.filter(l=>l.id!==lg.id);save();});}
+      else{const lg={id:uid(),card:id,t:Date.now()};P.log.push(lg);save();
+        const el=document.querySelector('.pr-card[data-id="'+id+'"]');
+        if(P.filter==='hoy'&&el){el.querySelector('.pr-tap')?.classList.add('on');el.dataset.fl=(el.dataset.fl||'').replace(/\bhoy\b/,'').trim();setTimeout(()=>prApplyFilter(true),300);setTimeout(()=>{if(view==='Oración'&&!document.getElementById('prm'))render();},1100);}else render();notify('Orado por «'+c.title+'»',()=>{const Q=prayer();Q.log=Q.log.filter(l=>l.id!==lg.id);save();});}
       break;}
     case 'prRange':prRange=+id;render();break;
     case 'prMo':prMo=Math.min(0,prMo+(+id));render();break;
