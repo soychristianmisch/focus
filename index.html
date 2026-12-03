@@ -3187,6 +3187,7 @@ body.hasrb header.top{top:var(--rb,0px)}
 @media(min-width:901px){.gmain>.hoy3{padding-right:96px;grid-template-columns:minmax(0,836px) clamp(280px,32%,480px)}}
 .pr-dots{bottom:calc(var(--fb) + 156px + env(safe-area-inset-bottom,0px));gap:11px}.pr-dot{width:24px;height:24px}.pr-dot.ok svg{width:12px;height:12px}
 .pr-cnt{display:flex;flex-direction:column;align-items:center;line-height:1.05;margin-bottom:4px}.pr-cnt b{font-size:26px;font-weight:700;color:var(--ink)}.pr-cnt span{font-size:12px;color:var(--mute)}
+.pr-per{bottom:calc(var(--fb) + 68px + env(safe-area-inset-bottom,0px))}.pr-dots{bottom:calc(var(--fb) + 152px + env(safe-area-inset-bottom,0px));gap:7px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3468,7 +3469,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=321;
+const APPVER=322;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
