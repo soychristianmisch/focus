@@ -3147,6 +3147,19 @@ body.hasrb header.top{top:var(--rb,0px)}
 .prs-ans{align-self:center;width:34px;height:34px;border-radius:50%;border:1.5px solid #4f9d69;background:transparent;color:#4f9d69;opacity:.55;display:grid;place-items:center;cursor:pointer;padding:0}
 .prs-ans svg{width:16px;height:16px}.prs-ans:hover{opacity:1;background:#4f9d69;color:#fff}
 .prs-x{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:14px;font-weight:600;border-radius:99px;padding:7px 16px;cursor:pointer}.prs-x:hover{background:rgba(255,255,255,.25)}
+
+.pr{--fb:90px}body.hasrb .pr{--fb:146px}
+@media (max-width:760px){.pr{--fb:152px}body.hasrb .pr{--fb:208px}}
+.pr-fab{position:fixed;right:22px;bottom:calc(var(--fb) + env(safe-area-inset-bottom,0px));z-index:60;width:54px;height:54px;border-radius:17px;border:0;background:var(--violet);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--violet) 40%,transparent),0 2px 6px rgba(0,0,0,.18);transition:transform .12s,filter .12s}
+:root[data-theme=dark] .pr-fab{color:#1b1233}
+.pr-fab:hover{filter:brightness(1.08);transform:translateY(-1px)}.pr-fab:active{transform:scale(.95)}.pr-fab svg{width:24px;height:24px}
+.pr-per{position:fixed;right:22px;bottom:calc(var(--fb) + 62px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:3px 4px;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.12);font-size:13.5px;color:var(--mute)}
+.pr-per button{width:28px;height:28px;border-radius:50%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:18px;cursor:pointer}.pr-per button:hover{background:var(--line)}
+.pr-per b{color:var(--ink)}.pr-per span{padding:0 4px}
+@media (max-width:760px){.pr-fab,.pr-per{right:16px}}
+.pr-prog{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);min-width:240px}
+.pr-prog b{color:var(--ink)}
+.pr-pb{width:150px;height:8px;border-radius:8px;background:var(--line);overflow:hidden;flex:none}.pr-pb i{display:block;height:100%;background:var(--play);border-radius:8px;transition:width .3s}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3428,7 +3441,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=314;
+const APPVER=315;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4104,11 +4117,11 @@ function prPick(n){
 }
 function prPlan(){
   const p=prayer(),t=day(),st=prStats();
-  if(!p.plan||p.plan.day!==t)p.plan={day:t,target:p.blocks};
   const done=p.sess.filter(x=>day(x.t)===t).sort((x,y)=>x.t-y.t);
   const due=p.cards.filter(c=>c.area&&prDue(c,st.get(c.id))).length;
-  const left=Math.max(p.plan.target-done.length,0);
-  return {done,left,due,size:Math.min(30,due?Math.ceil(due/Math.max(left,1)):(p.per||8))};
+  const prayed=new Set(p.log.filter(l=>day(l.t)===t).map(l=>l.card)).size;
+  const size=Math.min(30,Math.max(1,p.per||8));
+  return {done,due,size,prayed,left:Math.ceil(due/size),pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
 }
 function viewPrayer(){
   const p=prayer(),st=prStats(),f=p.filter,today=day(),pl=prPlan();
@@ -4130,10 +4143,12 @@ function viewPrayer(){
   }).join('');
   const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t);
   const chips=pl.done.map((x,i)=>'<button type="button" class="pr-ch" data-act="prSess" data-id="'+esc(x.id)+'" title="Ver lo que oraste">✓ '+hm(x.t)+' · '+x.n+'</button>').join('');
-  const plan='<div class="pr-plan">'+chips+'<span class="pr-left"><button type="button" data-act="prLeft" data-id="-1" aria-label="Menos tandas">−</button><span><b>'+pl.left+'</b> '+(pl.left===1?'tanda':'tandas')+' por hacer</span><button type="button" data-act="prLeft" data-id="1" aria-label="Más tandas">+</button></span><span class="pr-sz">'+pl.due+' pendientes · '+pl.size+' por tanda</span></div>';
+  const plan='<div class="pr-plan">'+chips+'</div>';
+  const prog='<div class="pr-prog" title="Progreso de hoy"><div class="pr-pb"><i style="width:'+pl.pct+'%"></i></div><span><b>'+pl.prayed+'</b> de '+(pl.prayed+pl.due)+' hoy · '+pl.done.length+(pl.done.length===1?' tanda hecha':' tandas hechas')+(pl.left?' · quedan ~'+pl.left:' · todo al día')+'</span></div>';
   return '<div class="pr"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Filtro">'+seg.map(([k,l])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+(f===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>'+
-    '<span class="pr-day"><b>'+todayN+'</b> '+(todayN===1?'oración':'oraciones')+' hoy</span><span class="pr-sp"></span>'+plan+
-    '<button type="button" class="btn pr-play" data-act="prPlay">'+ICON.play+' Orar · '+pl.size+'</button></div>'+
+    prog+'<span class="pr-sp"></span>'+plan+'</div>'+
+    '<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">−</button><span><b>'+pl.size+'</b> motivos</span><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">+</button></div>'+
+    '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>'+
     '<div class="pr-board">'+inbox+cols+'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button></div></div>';
 }
 function prConfirm(msg,yes){
@@ -6013,7 +6028,7 @@ function onClick(e){
     case 'prArea':prAreaModal(id);break;
     case 'prAreaNew':prAreaModal(null);break;
     case 'prSess':prSessModal(id);break;
-    case 'prLeft':{const pl=prPlan(),P=prayer();P.plan.target=Math.max(pl.done.length,P.plan.target+(+id));save();render();break;}
+    case 'prPer':{const P=prayer();P.per=Math.min(30,Math.max(1,(P.per||8)+(+id)));save();render();break;}
     case 'prPlay':prPlay();break;
     case 'prTap':{const c=prayer().cards.find(x=>x.id===id);if(!c)break;const lg={id:uid(),card:id,t:Date.now()};prayer().log.push(lg);save();render();notify('Orado por «'+c.title+'»',()=>{const P=prayer();P.log=P.log.filter(l=>l.id!==lg.id);save();});break;}
     case 'prResume':{const c=prayer().cards.find(x=>x.id===id);if(c){c.status='active';delete c.answeredAt;save();}break;}
