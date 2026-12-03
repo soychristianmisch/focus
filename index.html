@@ -3173,6 +3173,16 @@ body.hasrb header.top{top:var(--rb,0px)}
 .pr-pause{--ac:#b9b9b2;background:color-mix(in srgb,var(--faint) 10%,var(--card));border-top-color:#c9c9c3;opacity:.85}
 .pr-pause .pr-card{background:transparent}.pr-pause .pr-ct b{color:var(--mute)}
 .pr-dropfix{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3000;padding:14px 26px!important;border:2px dashed var(--faint)!important;border-radius:16px!important;background:var(--card);color:var(--mute);font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.2)}.pr-dropfix.over{background:color-mix(in srgb,var(--faint) 18%,var(--card));color:var(--ink)}
+
+.pr-main{padding-right:96px}
+@media (max-width:760px){.pr-main{padding-right:84px}}
+.pr-dots{flex-direction:column-reverse;flex-wrap:nowrap;align-items:center;justify-content:flex-start;width:54px;max-width:none;gap:7px}
+.pr-dot{width:28px;height:28px;border-radius:50%}
+.pr-dot.ok svg{width:14px;height:14px}
+.pr-more{align-self:center;font-size:12px;color:var(--faint)}
+@media (max-width:760px){.pr-dots{right:16px}}
+.pr-resume{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;border-radius:99px;padding:6px 12px;cursor:pointer}
+.pr-resume:hover{border-color:var(--ink)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3454,7 +3464,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=317;
+const APPVER=318;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4142,7 +4152,7 @@ function viewPrayer(){
   const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
   const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
     return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+'"'+(main?' draggable="true"':'')+' data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(pa?esc(aname(c))+' · ':c.area&&!ans?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(ans?'respondida el '+fmt({day:'numeric',month:'short',year:'numeric'},c.answeredAt||Date.now()).replace(/\./g,''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+'</em></div>'+
-      (c.status==='active'?'<button type="button" class="pr-tap'+(dn?' on':'')+'" data-act="prTap" data-id="'+esc(c.id)+'" title="Marcar como orado" aria-label="Marcar como orado">'+(dn?'<b>'+x.today+'</b>':ICON.check)+'</button>':'<button type="button" class="pr-tap" data-act="prResume" data-id="'+esc(c.id)+'" title="'+(ans?'Reabrir':'Reactivar')+'" aria-label="Reactivar">'+ICON.play+'</button>')+'</article>';};
+      (c.status==='active'?'<button type="button" class="pr-tap'+(dn?' on':'')+'" data-act="prTap" data-id="'+esc(c.id)+'" title="Marcar como orado" aria-label="Marcar como orado">'+(dn?'<b>'+x.today+'</b>':ICON.check)+'</button>':'<button type="button" class="pr-resume" data-act="prResume" data-id="'+esc(c.id)+'" title="'+(ans?'Volver a oraciones activas':'Volver a su sitio')+'">'+(ans?'Reabrir':'↩ Reactivar')+'</button>')+'</article>';};
   const want=c=>main?c.status==='active':c.status==='answered';
   const inb=p.cards.filter(c=>!c.area&&want(c));
   const inbox=(main||inb.length)?'<section class="pr-col pr-inbox" data-area=""><header><i></i><b>Bandeja</b><span>'+inb.length+'</span></header>'+
@@ -4158,10 +4168,10 @@ function viewPrayer(){
   const pz=p.cards.filter(c=>c.status==='paused');
   const pause=main?'<section class="pr-col pr-pause" data-area="__pause"><header><i></i><b>En pausa</b><span>'+pz.length+'</span></header><div class="pr-cards">'+(pz.length?pz.map(card).join(''):'<p class="pr-empty">Arrastra aquí lo que quieras pausar</p>')+'</div></section>':'';
   const prog='<div class="pr-prog" title="Progreso de hoy"><div class="pr-pb"><i style="width:'+pl.pct+'%"></i></div><span><b>'+pl.prayed+'</b> de '+(pl.prayed+pl.due)+' hoy'+(pl.left?' · quedan ~'+pl.left+(pl.left===1?' tanda':' tandas'):' · todo al día')+'</span></div>';
-  const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t),maxp=12;
-  const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+pl.done.map(x=>'<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+esc(x.id)+'" title="Tanda de las '+hm(x.t)+' · '+x.n+' oraciones" aria-label="Tanda hecha">'+ICON.check+'</button>').join('')+
-    Array.from({length:Math.min(pl.left,maxp)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>maxp?'<span class="pr-more">+'+(pl.left-maxp)+'</span>':'')+'</div>';
-  return '<div class="pr"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+((main?'todas':'resp')===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>'+
+  const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t),maxp=10;
+  const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+pl.done.slice(-maxp).map(x=>'<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+esc(x.id)+'" title="Tanda de las '+hm(x.t)+' · '+x.n+' oraciones" aria-label="Tanda hecha">'+ICON.check+'</button>').join('')+
+    Array.from({length:Math.max(0,Math.min(pl.left,maxp-pl.done.length))},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>Math.max(0,maxp-pl.done.length)?'<span class="pr-more">+'+(pl.left-Math.max(0,maxp-pl.done.length))+'</span>':'')+'</div>';
+  return '<div class="pr'+(main?' pr-main':'')+'"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+((main?'todas':'resp')===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>'+
     (main?prog:'')+'</div>'+
     (main?dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
     '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>':'')+
