@@ -3428,7 +3428,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=313;
+const APPVER=314;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4012,11 +4012,74 @@ function viewProyectosOld(){
 const PR_COLORS=['#d9534f','#e08a3c','#d4a017','#4f9d69','#3a9bb0','#4f7fd1','#8a66c7','#c4639b','#8b8b84'];
 const PR_FREQ={daily:['A diario',1],weekly:['Cada semana',7],monthly:['Cada mes',30]};
 const PR_LENS=['Alaba a Dios por esto','Da gracias por lo que ya ves','Intercede con tus propias palabras','Pide sabiduría y dirección','Ora una promesa de la Escritura sobre esto','Quédate en silencio y escucha','Dilo en una sola frase','Entrégalo y suéltalo','Pide que Dios se muestre en esto','Bendice con nombre y apellidos'];
+/* Primera carga de motivos de oración (se aplica una sola vez; ids fijos para no duplicar entre dispositivos) */
+const PR_SEED=[
+['Hogar y provisión',7,[
+['Nuestro apartamento actual','Que sea un lugar de paz y descanso, y que Dios nos guíe en cada decisión sobre dónde vivir.','Salmos 127:1','d',2],
+['Una secadora de ropa','Provisión de una secadora para casa, a tiempo y a la manera de Dios.','Filipenses 4:19','w',2],
+['Restauración de nuestra situación financiera','Que Dios restaure lo perdido y dé la vuelta a la situación económica de estos dos últimos años.','Joel 2:25','d',3],
+['Un coche para la familia','Provisión de un coche seguro y adecuado para la familia y para el ministerio.','Mateo 7:7-8','w',2],
+['Una casa donde crecer','Una casa propia que bendiga a la familia, con la que mejore de forma considerable nuestra situación.','Isaías 54:2','w',2]]],
+['Familia',0,[
+['Corazón de mi padre tocado por Dios','Que mi padre experimente la presencia de Dios y su corazón sea tocado.','Ezequiel 36:26','d',3],
+['Pruebas de mi padre','Paz y buenos resultados en las pruebas que tiene que hacerse, y que sienta a Dios cerca en el proceso.','Jeremías 30:17','d',3],
+['La casa de mi padre','Que su casa esté cuidada y bendecida, y sabiduría para lo que haya que decidir.','Isaías 32:18','w',2],
+['Eva: encuentros con Dios en sueños y en el día a día','Que Eva experimente más la presencia de Dios, de noche y de día.','Joel 2:28','d',3],
+['Salud y fortaleza para toda la familia','Que estemos fuertes y sanos, en cuerpo y en ánimo.','Jeremías 17:14','d',3],
+['Protección de los niños en todo','Protección en su salud y en cada área de su vida.','Salmos 91:11-12','d',3],
+['Protección sobre toda la familia','Cobertura de Dios en cada aspecto y cada área, en casa y fuera de ella.','Salmos 121:7-8','d',2],
+['Un cambio tras estos dos años','Que el Señor dé la vuelta a la situación por la que hemos pasado y veamos un cambio real.','Salmos 126:4','d',3]]],
+['Iglesia',5,[
+['Volver a congregarnos','Gratitud por estar yendo de nuevo a la iglesia y que sea una etapa de crecimiento para toda la familia.','Hebreos 10:24-25','w',2],
+['Puertas abiertas en la iglesia de Lazi','Que se abran puertas y encontremos dónde servir y aportar.','Apocalipsis 3:8','w',2],
+['Ser de bendición a la iglesia','Que podamos bendecir a la iglesia y a cada persona, y que mucha gente sea bendecida a través de nosotros.','Génesis 12:2','w',2]]],
+['Ministerio',4,[
+['El ministerio que estamos desarrollando','Dirección, visión clara y fruto en lo que Dios nos ha puesto en las manos.','Salmos 90:17','d',3],
+['Puertas abiertas para el ministerio','Que se abran las puertas correctas y se cierren las que no convienen.','Colosenses 4:3','d',2],
+['Proyectos que bendigan a mucha gente','Desarrollar proyectos que lleguen a las personas y las acerquen a Dios.','Proverbios 16:3','w',2]]],
+['Negocios',1,[
+['Feel Like Yourself Again y el proyecto de las madres','Que el proyecto online llegue a las madres que lo necesitan y las bendiga de verdad.','Isaías 40:11','d',2],
+['Proyectos con ministerios cristianos','Las conversaciones que empiezo en LinkedIn con organizaciones de todo el mundo.','Proverbios 18:16','d',3],
+['Reuniones con organizaciones locales','Favor y sabiduría en las reuniones que tengo aquí con organizaciones de Madrid.','Proverbios 3:5-6','w',2]]],
+['One by One',3,[
+['One by One: cada persona conocida por nombre','Que lo que creamos llegue a muchos y cada uno se sienta visto y conocido por Dios.','Juan 10:3','d',3],
+['Nuevas ideas y conceptos para One by One','Creatividad y sabiduría para desarrollarlos bien.','Santiago 1:5','w',2]]],
+['Fuego y corazón',6,[
+['Arder en la presencia de Dios','Que el fuego de su presencia nos encienda y nos mantenga ardiendo.','Hebreos 12:29','d',3],
+['Pasión y visión por Dios','Más pasión y una visión que no se apague.','Romanos 12:11','d',2],
+['Crecer en el conocimiento de las Escrituras','Hambre y entendimiento de la Palabra.','Salmos 119:18','d',2],
+['Oír con claridad la voz de Dios','Discernir lo que Dios dice en cada paso.','Juan 10:27','d',3],
+['Fe, autoridad, milagros y señales','Convicción de fe, autoridad y ver milagros y prodigios al dar pasos de fe.','Marcos 16:17-18','w',2],
+['Conocer más a Dios y ser dirigidos paso a paso','Que cada paso esté guiado por Él, en cada área de la vida.','Salmos 37:23','d',2]]],
+['Personal',2,[
+['Sabiduría en cada paso','Sabiduría en todo lo que hay que hacer y en lo que sentimos de parte de Dios.','Santiago 1:5','d',3],
+['Puertas abiertas y puertas cerradas','Que se abran las que Dios abre y se queden cerradas las que deben estarlo.','Apocalipsis 3:7-8','w',2],
+['Nuevas ideas y nuevos conceptos','Ideas frescas y claridad para llevarlas a cabo.','Proverbios 8:12','w',1],
+['Administrar bien el tiempo','Sabiduría con el tiempo y dirección en la productividad de cada día.','Salmos 90:12','w',2]]],
+['Gratitud',3,[
+['Disfrutar de cada día','Vivir cada día como un regalo de Dios.','Salmos 118:24','w',1],
+['Dar gracias en todo','Un corazón agradecido en todas las circunstancias.','1 Tesalonicenses 5:18','d',2]]],
+['Nación y mundo',7,[
+['Avivamiento en Madrid','Un mover de Dios en Madrid, a nivel local.','Habacuc 3:2','d',3],
+['Avivamiento global a través de lo online','Que lo que desarrollamos contribuya a un avivamiento en distintas partes del mundo.','Hechos 1:8','w',2]]]
+];
+function prSeed(p){
+  if(p.seed1)return;p.seed1=1;
+  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(),slug=x=>norm(x).replace(/[^a-z0-9]+/g,'-');
+  let n=0;
+  for(const [an,ci,items] of PR_SEED){
+    let a=p.areas.find(x=>norm(x.name)===norm(an));
+    if(!a){a=p.areas.find(x=>x.id==='pa-'+slug(an));}
+    if(!a){a={id:'pa-'+slug(an),name:an,color:PR_COLORS[ci]};p.areas.push(a);}
+    for(const [t,d,v,f,pr] of items){const id='ps1-'+(++n);
+      if(!p.cards.some(c=>c.id===id))p.cards.push({id,title:t,detail:d,verse:v,area:a.id,freq:f==='d'?'daily':'weekly',prio:pr,status:'active',created:Date.now()});}
+  }
+}
 function prayer(){
   s.prayer??={};const p=s.prayer;
   if(!Array.isArray(p.areas)||!p.areas.length)p.areas=[['Familia',0],['Iglesia',5],['Ministerio',4],['Personal',2],['Nación y mundo',7],['Gratitud',3]].map(([n,c])=>({id:uid(),name:n,color:PR_COLORS[c]}));
   p.cards=Array.isArray(p.cards)?p.cards:[];p.log=Array.isArray(p.log)?p.log:[];p.sess=Array.isArray(p.sess)?p.sess:[];
-  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=p.filter||'hoy';return p;
+  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=p.filter||'hoy';prSeed(p);return p;
 }
 function prStats(){
   const p=prayer(),m=new Map(),today=day();
