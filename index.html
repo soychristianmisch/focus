@@ -3321,6 +3321,30 @@ body.prv .fab{background:var(--pray);box-shadow:0 8px 24px color-mix(in srgb,var
 .pcn-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
 .pcn-imgs{display:flex;gap:8px;flex-wrap:wrap}.pcn-imgs:empty{display:none}
 .pcn-foot{display:flex;align-items:center;gap:10px;margin-top:6px}.pcn-h{flex:1;font-size:12px;color:var(--faint)}
+
+.pcn-area{align-self:center;border:1px solid var(--ac,#b4b4ae);background:transparent;color:var(--ac,#6b6b66);font:inherit;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;border-radius:99px;padding:5px 14px;cursor:pointer}
+.pcn-area span{font-size:10px;letter-spacing:0}.pcn-area:hover{background:color-mix(in srgb,var(--ac,#b4b4ae) 14%,transparent)}
+.prm-card .pcn-t,.prm-card .pcn-d{text-align:center}
+.pcn-chips{justify-content:center}.pcn-imgs{justify-content:center}
+.pcn-fl{flex:1;display:flex;gap:12px}
+.pcn-foot .pce-t{color:var(--mute)}.pcn-foot .pce-t:hover{color:var(--ink)}.pcn-foot .pce-t.danger:hover{color:#d9534f}
+.pcn-stats{border-top:1px solid var(--line);margin-top:6px;padding-top:14px}
+.pcn-sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-size:13px;font-weight:650}.pcn-sh em{font-style:normal;font-weight:400;color:var(--faint);font-size:12px}
+.sgw{display:flex;gap:6px;justify-content:center;overflow:hidden}
+.sg-d{display:grid;grid-template-rows:repeat(7,13px);gap:4px}.sg-d b{font-size:10px;line-height:13px;color:var(--faint);font-weight:500;text-align:right}
+.sg-g{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);grid-template-columns:repeat(var(--cols),13px);gap:4px}
+.sg{width:13px;height:13px;border-radius:50%;background:var(--bg3);display:block}
+.sg.on{background:var(--ac)}.sg.multi{background:color-mix(in srgb,var(--ac) 100%,#000 22%)}
+.sg.fut{background:transparent;border:1px solid var(--line);box-sizing:border-box}.sg.now{outline:2px solid var(--ink);outline-offset:1px}
+.sg[data-prtip]:hover{outline:2px solid var(--ink);outline-offset:1px}
+.sg-m{display:grid;grid-template-columns:repeat(var(--cols),13px);gap:4px;margin-top:5px}.sg-m span{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:visible}
+.pcn-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;text-align:center}.pcn-nums b{display:block;font-size:18px}.pcn-nums span{font-size:12px;color:var(--mute)}
+.pcn-fe{margin:10px 0 0;text-align:center;color:var(--faint);font-size:12px}
+.prs-d{text-align:center!important}
+.prs-card .prs-ans{width:56px;height:56px;border:2px solid var(--ac);color:var(--ac);opacity:1;background:transparent;margin-top:6px}
+.prs-card .prs-ans svg{width:26px;height:26px}
+.prs-card .prs-ans:hover{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac)}
+.prs-go{margin-top:8px!important}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3602,7 +3626,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=328;
+const APPVER=329;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4338,6 +4362,7 @@ function prTipHtml(key){
     const L=[...by.entries()].map(([id,n])=>[p.cards.find(c=>c.id===id),n]).filter(x=>x[0]);
     return '<h5>'+PR_CAP(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(k)))+'</h5><p>'+L.length+' de '+prExist(k)+' peticiones</p>'+(L.length?L.slice(0,16).map(([c,n])=>'<div>'+dot(p.areas.find(a=>a.id===c.area))+'<span>'+esc(c.title)+'</span>'+(n>1?'<b>×'+n+'</b>':'')+'</div>').join('')+(L.length>16?'<p>+'+(L.length-16)+' más</p>':''):'<p>Sin oraciones ese día.</p>');
   }
+  if(key[0]==='c'){const [cid,dd]=k.split('|'),n=p.log.filter(l=>l.card===cid&&day(l.t)===dd).length;return '<h5>'+PR_CAP(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(dd)))+'</h5><p>'+(n?'Orado '+(n===1?'una vez':n+' veces'):'Sin oración ese día')+'</p>';}
   const a=p.areas.find(x=>x.id===k),since=shift(day(),-29),cnt=new Map();
   for(const l of p.log)if(day(l.t)>=since)cnt.set(l.card,(cnt.get(l.card)||0)+1);
   const L=p.cards.filter(c=>c.area===k&&c.status==='active').map(c=>[c,cnt.get(c.id)||0]).sort((x,y)=>y[1]-x[1]);
@@ -4452,55 +4477,57 @@ function prModal(html,id='prm'){
   m.addEventListener('mousedown',e=>{if(e.target===m&&!m.classList.contains('full'))close();});
   m.close=close;return m;
 }
+function prStreakGrid(by,cid,cols=24){
+  const today=day(),dow=(new Date(dateAt(today)).getDay()+6)%7,start=shift(today,-(dow+7*(cols-1)));
+  const names=['L','M','X','J','V','S','D'],mon=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  let cells='',labs='',prev=-1;
+  for(let c=0;c<cols;c++){
+    const d0=shift(start,c*7),mm=+d0.slice(5,7)-1;
+    labs+='<span>'+(mm!==prev&&(c>0||true)?(prev=mm,mon[mm]):'')+'</span>';
+    for(let r=0;r<7;r++){const d=shift(start,c*7+r),n=by.get(d)||0,fut=d>today;
+      cells+='<i class="sg'+(n?' on':'')+(n>1?' multi':'')+(fut?' fut':'')+(d===today?' now':'')+'"'+(fut?'':' data-prtip="c:'+cid+'|'+d+'"')+'></i>';}
+  }
+  return '<div class="sgw"><div class="sg-d">'+names.map(x=>'<b>'+x+'</b>').join('')+'</div><div><div class="sg-g" style="--cols:'+cols+'">'+cells+'</div><div class="sg-m" style="--cols:'+cols+'">'+labs+'</div></div></div>';
+}
 function prCardModal(id,areaId){
   const p=prayer(),c=id?p.cards.find(x=>x.id===id):null,x=c?prStats().get(c.id):null;
-  let area=c?c.area:(areaId||''),freq=c?.freq||'daily',urg=!!c?.urgent,imgs=(c?.imgs||[]).slice(),mo=0;
+  let area=c?c.area:(areaId||''),freq=c?.freq||'daily',urg=!!c?.urgent,imgs=(c?.imgs||[]).slice();
   const col=()=>p.areas.find(q=>q.id===area)?.color||'#b4b4ae';
-  const body=c?'<div class="pce"><button type="button" class="pce-area" data-k="area"></button>'+
-    '<textarea id="prt" class="pce-title" rows="1" placeholder="Tema o persona"></textarea>'+
-    '<textarea id="prd" class="pce-det" rows="2" placeholder="Detalle: qué pedir, contexto, versículos…"></textarea>'+
-    '<div class="pce-chips" id="prchips"></div><div class="pce-imgs" id="primgs"></div><input type="file" id="prfile" accept="image/*" multiple hidden>'+
-    '<div class="pce-stats" id="prst"></div>'+
-    '<div class="pce-foot"><div class="pce-fl"><button type="button" class="pce-t danger" data-k="del">Eliminar</button>'+(c.status==='active'?'<button type="button" class="pce-t" data-k="pause">Pausar</button><button type="button" class="pce-t" data-k="ans">Respondida</button>':'<button type="button" class="pce-t" data-k="act">Reactivar</button>')+'</div><button type="button" class="pce-t" data-k="x">Cancelar</button><button type="button" class="btn pr-play pce-ok" data-k="ok">Guardar</button></div></div>'
-    :'<div class="pcn"><textarea id="prt" class="pcn-t" rows="1" placeholder="Título de la oración"></textarea>'+
-    '<textarea id="prd" class="pcn-d" rows="3" placeholder="Añade un detalle, un versículo…"></textarea>'+
+  const m=prModal('<div class="pcn"><button type="button" class="pcn-area" data-k="area"></button>'+
+    '<textarea id="prt" class="pcn-t" rows="1" placeholder="Título de la oración"></textarea>'+
+    '<textarea id="prd" class="pcn-d" rows="2" placeholder="Añade un detalle, un versículo…"></textarea>'+
     '<div class="pcn-chips" id="prchips"></div><div class="pcn-imgs" id="primgs"></div><input type="file" id="prfile" accept="image/*" multiple hidden>'+
-    '<div class="pcn-foot"><span class="pcn-h">Intro para crear · Mayús+Intro, nueva línea</span><button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">Crear</button></div></div>';
-  const m=prModal(body);
-  if(c)m.classList.add('full');else m.classList.add('compact');
+    (c?'<div class="pcn-stats" id="prst"></div>':'')+
+    '<div class="pcn-foot">'+(c?'<div class="pcn-fl"><button type="button" class="pce-t danger" data-k="del">Eliminar</button>'+(c.status==='active'?'<button type="button" class="pce-t" data-k="pause">Pausar</button><button type="button" class="pce-t" data-k="ans">Respondida</button>':'<button type="button" class="pce-t" data-k="act">Reactivar</button>')+'</div>':'<span class="pcn-h">Intro: pasa al detalle · Cmd/Ctrl+Intro: crear</span>')+'<button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">'+(c?'Guardar':'Crear')+'</button></div></div>');
+  m.classList.add('compact');
   const g=q=>m.querySelector(q),grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+'px';};
   g('#prt').value=c?.title||'';g('#prd').value=c?.detail||'';
   const paint=()=>{
     m.style.setProperty('--ac',col());
-    const an=p.areas.find(q=>q.id===area);
-    if(c)g('[data-k=area]').innerHTML=esc(an?.name||'Bandeja')+' <span>▾</span>';
-    g('#prchips').innerHTML=(c?'':'<button type="button" class="prc" data-k="area"><i class="prc-dot" style="background:'+esc(col())+'"></i><span>'+esc(an?.name||'Bandeja')+'</span></button>')+'<button type="button" class="prc" data-k="freq">'+prSvg(PR_FICON[freq],15)+'<span>'+PR_FREQ[freq][0]+'</span></button>'+
+    g('[data-k=area]').innerHTML=esc(p.areas.find(q=>q.id===area)?.name||'Bandeja')+' <span>▾</span>';
+    g('#prchips').innerHTML='<button type="button" class="prc" data-k="freq">'+prSvg(PR_FICON[freq],15)+'<span>'+PR_FREQ[freq][0]+'</span></button>'+
       '<button type="button" class="prc urg'+(urg?' on':'')+'" data-k="urg" aria-pressed="'+urg+'">'+prSvg('flame',15)+'<span>Urgente</span></button>'+
       '<button type="button" class="prc" data-k="addimg">'+prSvg('img',15)+'<span>Imagen</span></button>';
     g('#primgs').innerHTML=imgs.map((u,i)=>'<span class="prm-th"><img src="'+u+'" alt=""><button type="button" data-k="rmimg" data-i="'+i+'" aria-label="Quitar imagen">✕</button></span>').join('');
     if(c){
       const by=new Map();for(const l of p.log)if(l.card===c.id){const d=day(l.t);by.set(d,(by.get(d)||0)+1);}
-      const days=[...by.keys()],mi=prMonthInfo(mo);let str=0,d=day();if(!by.get(d))d=shift(d,-1);while(by.get(d)){str++;d=shift(d,-1);}
-      const inM=days.filter(q=>+q.slice(0,4)===mi.y&&+q.slice(5,7)===mi.m+1).length;
-      g('#prst').innerHTML='<div class="pce-sh"><h4>Constancia</h4><div class="prp-nav"><button type="button" data-k="mo" data-i="-1" aria-label="Mes anterior">‹</button><span>'+mi.label+'</span><button type="button" data-k="mo" data-i="1" aria-label="Mes siguiente"'+(mo>=0?' disabled':'')+'>›</button></div></div>'+
-        prMonthGrid(mo,(dd,i,now,fut)=>{const n=by.get(dd)||0;return '<span class="prh'+(now?' now':'')+(fut?' fut':'')+(n?' full':'')+(n>1?' multi':'')+'" title="'+dd+(n?' · '+n+(n===1?' vez':' veces'):'')+'">'+(n?ICON.check:'<i>'+i+'</i>')+'</span>';})+
-        '<div class="pce-nums"><div><b>'+x.n+'</b><span>veces en total</span></div><div><b>'+inM+'</b><span>días este mes</span></div><div><b>'+str+'</b><span>racha de días</span></div><div><b>'+(x.last?prAgo(x.last):'—')+'</b><span>última vez</span></div></div>'+
-        (c.created?'<p class="prp-n">Añadida el '+fmt({day:'numeric',month:'long',year:'numeric'},c.created)+(c.status==='answered'&&c.answeredAt?' · respondida el '+fmt({day:'numeric',month:'long',year:'numeric'},c.answeredAt):'')+'</p>':'');
+      let str=0,d=day();if(!by.get(d))d=shift(d,-1);while(by.get(d)){str++;d=shift(d,-1);}
+      g('#prst').innerHTML='<div class="pcn-sh"><span>Constancia</span><em>últimas 24 semanas</em></div>'+prStreakGrid(by,c.id)+
+        '<div class="pcn-nums"><div><b>'+x.n+'</b><span>veces</span></div><div><b>'+by.size+'</b><span>días</span></div><div><b>'+str+'</b><span>racha</span></div><div><b>'+(x.last?prAgo(x.last):'—')+'</b><span>última vez</span></div></div>'+
+        (c.created?'<p class="pcn-fe">Añadida el '+fmt({day:'numeric',month:'long',year:'numeric'},c.created)+(c.status==='answered'&&c.answeredAt?' · respondida el '+fmt({day:'numeric',month:'long',year:'numeric'},c.answeredAt):'')+'</p>':'');
     }
   };paint();
   grow(g('#prt'));grow(g('#prd'));setTimeout(()=>g('#prt').focus(),30);
   g('#prt').addEventListener('input',e=>grow(e.target));g('#prd').addEventListener('input',e=>grow(e.target));
-  g('#prt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();if(c)g('#prd').focus();else g('[data-k=ok]').click();}});
-  if(!c)g('#prd').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();g('[data-k=ok]').click();}});
+  g('#prt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey&&!e.isComposing){e.preventDefault();g('#prd').focus();}});
   const done=()=>{m.close();save();render();};
   const read=()=>({title:g('#prt').value.trim().replace(/\s+/g,' '),detail:g('#prd').value.trim(),area,freq,urgent:urg,imgs});
-  m.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))g('[data-k=ok]').click();});
+  m.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();g('[data-k=ok]').click();}});
   g('#prfile').addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,Math.max(0,4-imgs.length))){try{imgs.push(await shrinkImg(f,1280,.72));}catch{}}e.target.value='';paint();});
   m.addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(!bt)return;const k=bt.dataset.k;
     if(k==='area')return prMenu(bt,[{v:'',label:'Bandeja',color:'#b4b4ae',on:area===''},...p.areas.map(a=>({v:a.id,label:a.name,color:a.color,on:area===a.id}))],v=>{area=v;paint();});
     if(k==='freq')return prMenu(bt,Object.entries(PR_FREQ).map(([q,v])=>({v:q,label:v[0],icon:prSvg(PR_FICON[q],16),on:freq===q})),v=>{freq=v;paint();});
     if(k==='urg'){urg=!urg;return paint();}
-    if(k==='mo'){mo=Math.min(0,mo+(+bt.dataset.i));return paint();}
     if(k==='addimg'){if(imgs.length>=4){notify('Máximo 4 imágenes por oración.');return;}return g('#prfile').click();}
     if(k==='rmimg'){imgs.splice(+bt.dataset.i,1);return paint();}
     if(k==='x')return m.close();
@@ -4534,7 +4561,8 @@ function prPlay(){
     if(i>=q.length){el.innerHTML='<div class="prs-in"><div class="prs-end"><div class="prs-trophy">🎉</div><h2>¡Enhorabuena!</h2><p>Has completado una tanda de oración'+(prayed?' · '+prayed+(prayed===1?' motivo':' motivos'):'')+'.</p><div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div><button type="button" class="prs-link" data-k="more">Hacer otra tanda</button></div></div>';if(prayed)prConfetti();return;}
     const c=p.cards.find(x=>x.id===q[i]),a=p.areas.find(x=>x.id===c.area);
     el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(i+1)+' / '+q.length+'</span><div class="prs-bar"><i style="width:'+Math.round(i/q.length*100)+'%"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Salir del modo oración">✕ Salir</button></div>'+
-      '<div class="prs-card"><span class="prs-area">'+esc(a?.name||'')+'</span><h2>'+esc(c.title)+'</h2><button type="button" class="prs-ans" data-k="ansq" title="Marcar como respondida" aria-label="Marcar como respondida">'+ICON.check+'</button>'+(c.detail?'<p class="prs-d">'+esc(c.detail)+'</p>':'')+
+      '<div class="prs-card"><span class="prs-area">'+esc(a?.name||'')+'</span><h2>'+esc(c.title)+'</h2>'+(c.detail?'<p class="prs-d">'+esc(c.detail)+'</p>':'')+
+      '<button type="button" class="prs-ans" data-k="ansq" title="Marcar como respondida" aria-label="Marcar como respondida">'+ICON.check+'</button>'+
       '<button type="button" class="btn pr-play big prs-go" data-k="ok">He orado</button></div>'+
       (c.imgs?.length?'<div class="prs-imgs">'+c.imgs.map(u=>'<img src="'+u+'" alt="">').join('')+'</div>':'')+'</div>';
   };
