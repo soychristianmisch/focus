@@ -3626,7 +3626,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=329;
+const APPVER=330;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5385,7 +5385,7 @@ function timeline(projects,embedded=false,opts={}){
     const resetB=isInternal(o)?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+o.project+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'';
     const title='<div class="tb-title"'+(o?' draggable="true" data-drag="tlobj" data-id="'+oid+'" data-act="tlToggle" title="'+(open?'Plegar':'Desplegar')+' secciones · arrastra a otro día para fijar el inicio"':'')+' style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'">'+(depth?ARR:'')+
       '<div class="rt"><b>'+esc(o?o.name:'Día a día')+(o?chv(open):'')+(o?'<button type="button" class="tb-open" data-act="pjOpen" data-kind="obj" data-id="'+oid+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>':'')+resetB+'</b><div class="rm">'+(o?'<span class="atag sm">'+esc(rootProject(p)?.area||p.area)+'</span>':'')+(o&&s.tlFree?'<span class="atag sm ptg" title="'+esc(path)+'">'+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir el subproyecto «'+esc(p.name)+'»" aria-label="Abrir el subproyecto">'+OPEN_SVG+'</button></span>':'')+'<small>'+(o&&!s.tlFree?esc(path)+' · ':'')+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+(o?.deadline?' · límite '+fdt(o.deadline):'')+'</small>'+warn+since+'</div></div></div>';
-    return '<div class="tl-group tb-g" data-obj="'+oid+'" style="--pc:'+ac+'">'+title+'<div class="tb-bub'+(o?' clk':'')+'"'+(o?' data-act="tlToggle" data-id="'+oid+'" draggable="true" data-drag="tlmove" data-mk="obj" data-st="'+b.start+'" data-mem="'+oid+'@'+b.start+'" title="'+(open?'Clic para plegar':'Clic para ver las secciones')+' · arrastra la barra para moverla en el tiempo"':'')+' style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px">'+(o?'<span class="tb-grip" aria-hidden="true"></span>':'')+'<div class="tb-r t">'+blk+'</div>'+srows+'</div></div>';
+    return '<div class="tl-group tb-g" data-obj="'+oid+'" style="--pc:'+ac+'">'+title+'<div class="tb-bub'+(o?' clk':'')+'"'+(o?' data-act="tlToggle" data-id="'+oid+'" draggable="true" data-drag="tlmove" data-mk="obj" data-st="'+b.start+'" data-mem="'+oid+'@'+b.start+'" title="'+(open?'Clic: pliega y abre la ventana':'Clic para ver las secciones')+' · arrastra la barra para moverla en el tiempo"':'')+' style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px">'+(o?'<span class="tb-grip" aria-hidden="true"></span>':'')+'<div class="tb-r t">'+blk+'</div>'+srows+'</div></div>';
   };
   const pgroup=(p,rsub,depth,open,thin=false,tag='')=>{
     const band=rsub[0].band,segs=rsub.flatMap(r=>r.segs),ds=rsub.flatMap(r=>[r.b.start,r.b.end]).sort(),st=ds[0],en=ds.at(-1);
@@ -6472,7 +6472,9 @@ function onClick(e){
     case 'setAreaColor':{closePop();s.areaColors??={};s.areaColors[id]=b.dataset.val;s.projects.forEach(p=>{if(p.area===id)p.color=b.dataset.val;});save();break;}
     case 'plFold':plFold.has(id)?plFold.delete(id):plFold.add(id);plFoldSave();render();break;
     case 'clearStart':{const o=objective(id);closePop();if(o){clearPin(o);save();}break;}
-    case 'tlToggle':tlOpen.has(id)?tlOpen.delete(id):tlOpen.add(id);render();break;
+    case 'tlToggle':{const wasOpen=(tlLevel==='sec')!==tlOpen.has(id);tlOpen.has(id)?tlOpen.delete(id):tlOpen.add(id);render();
+      /* clic en la barra: 1.º despliega las secciones; 2.º las pliega y abre la ventana del objetivo */
+      if(wasOpen&&b.classList.contains('tb-bub')&&objective(id))openPjm('obj',id);break;}
     case 'tlView':if(b.closest('#pjm')&&pjm){pjm.mode=id;pjm.anim=true;}else{tlMode=id;tlScroll='anim';}render();break;
     case 'tlExpandAll':{const ids=s.objectives.map(o=>o.id);if(ids.length&&ids.every(x=>tlOpen.has(x)))tlOpen.clear();else ids.forEach(x=>tlOpen.add(x));render();break;}
     case 'insTask':if(b.dataset.done==='1'){doneOpen.delete(b.dataset.obj||DAILY.id);}leaveHoy(b.dataset.obj??'');addTask(b.dataset.obj??'',b.dataset.sec??'',b.dataset.after??'',b.dataset.today==='1'||inFeed(),b.dataset.before??'');break;
