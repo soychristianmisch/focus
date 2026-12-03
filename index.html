@@ -3163,6 +3163,16 @@ body.hasrb header.top{top:var(--rb,0px)}
 .pr-per{flex-direction:column;gap:0;width:54px;box-sizing:border-box;padding:2px 0;border-radius:17px;justify-content:center;bottom:calc(var(--fb) + 62px + env(safe-area-inset-bottom,0px))}
 .pr-per button{width:54px;height:22px;border-radius:8px;font-size:11px;color:var(--mute)}
 .pr-per b{font-size:18px;line-height:1;color:var(--ink);padding:1px 0}
+
+.pr-dots{position:fixed;right:22px;bottom:calc(var(--fb) + 140px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:200px;pointer-events:none}
+.pr-dots>*{pointer-events:auto}
+.pr-dot{width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:1.5px dashed var(--faint);background:transparent;padding:0;display:grid;place-items:center}
+.pr-dot.ok{border:0;background:var(--play);color:#fff;cursor:pointer;box-shadow:0 2px 6px color-mix(in srgb,var(--play) 40%,transparent)}.pr-dot.ok svg{width:11px;height:11px}
+.pr-more{font-size:12px;color:var(--faint);align-self:center}
+@media (max-width:760px){.pr-dots{right:16px}}
+.pr-pause{--ac:#b9b9b2;background:color-mix(in srgb,var(--faint) 10%,var(--card));border-top-color:#c9c9c3;opacity:.85}
+.pr-pause .pr-card{background:transparent}.pr-pause .pr-ct b{color:var(--mute)}
+.pr-dropfix{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3000;padding:14px 26px!important;border:2px dashed var(--faint)!important;border-radius:16px!important;background:var(--card);color:var(--mute);font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.2)}.pr-dropfix.over{background:color-mix(in srgb,var(--faint) 18%,var(--card));color:var(--ink)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3444,7 +3454,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=316;
+const APPVER=317;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4095,7 +4105,7 @@ function prayer(){
   s.prayer??={};const p=s.prayer;
   if(!Array.isArray(p.areas)||!p.areas.length)p.areas=[['Familia',0],['Iglesia',5],['Ministerio',4],['Personal',2],['Nación y mundo',7],['Gratitud',3]].map(([n,c])=>({id:uid(),name:n,color:PR_COLORS[c]}));
   p.cards=Array.isArray(p.cards)?p.cards:[];p.log=Array.isArray(p.log)?p.log:[];p.sess=Array.isArray(p.sess)?p.sess:[];
-  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=p.filter||'hoy';prSeed(p);return p;
+  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=p.filter==='resp'?'resp':'todas';prSeed(p);return p;
 }
 function prStats(){
   const p=prayer(),m=new Map(),today=day();
@@ -4127,32 +4137,35 @@ function prPlan(){
   return {done,due,size,prayed,left:Math.ceil(due/size),pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
 }
 function viewPrayer(){
-  const p=prayer(),st=prStats(),f=p.filter,today=day(),pl=prPlan();
-  const todayN=p.log.filter(l=>day(l.t)===today).length;
-  const seg=[['hoy','Oraciones'],['todas','Todas'],['pausa','En pausa'],['resp','Gratitud']];
-  const show=c=>f==='hoy'?prDue(c,st.get(c.id)):f==='todas'?c.status==='active':f==='pausa'?c.status==='paused':c.status==='answered';
-  const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x);
-    return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+'" draggable="true" data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(c.area?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(c.status==='answered'?'respondida el '+fmt({day:'numeric',month:'short'},c.answeredAt||Date.now()).replace('.',''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+'</em></div>'+
-      (c.status==='active'?'<button type="button" class="pr-tap'+(dn?' on':'')+'" data-act="prTap" data-id="'+esc(c.id)+'" title="Marcar como orado" aria-label="Marcar como orado">'+(dn?'<b>'+x.today+'</b>':ICON.check)+'</button>':'<button type="button" class="pr-tap" data-act="prResume" data-id="'+esc(c.id)+'" title="Reactivar" aria-label="Reactivar">'+ICON.play+'</button>')+'</article>';};
-  const inb=p.cards.filter(c=>!c.area&&((f==='hoy'||f==='todas')?c.status==='active':show(c)));
-  const inbox=(f==='hoy'||f==='todas'||inb.length)?'<section class="pr-col pr-inbox" data-area=""><header><i></i><b>Bandeja</b><span>'+inb.length+'</span></header>'+
-    (f==='hoy'||f==='todas'?'<input id="prq" class="pr-q" type="text" placeholder="Anota lo que se te ocurra y pulsa Enter" autocomplete="off">':'')+
+  const p=prayer(),st=prStats(),main=p.filter!=='resp',pl=prPlan();
+  const seg=[['todas','Oraciones'],['resp','Respuestas']];
+  const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
+  const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
+    return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+'"'+(main?' draggable="true"':'')+' data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(pa?esc(aname(c))+' · ':c.area&&!ans?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(ans?'respondida el '+fmt({day:'numeric',month:'short',year:'numeric'},c.answeredAt||Date.now()).replace(/\./g,''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+'</em></div>'+
+      (c.status==='active'?'<button type="button" class="pr-tap'+(dn?' on':'')+'" data-act="prTap" data-id="'+esc(c.id)+'" title="Marcar como orado" aria-label="Marcar como orado">'+(dn?'<b>'+x.today+'</b>':ICON.check)+'</button>':'<button type="button" class="pr-tap" data-act="prResume" data-id="'+esc(c.id)+'" title="'+(ans?'Reabrir':'Reactivar')+'" aria-label="Reactivar">'+ICON.play+'</button>')+'</article>';};
+  const want=c=>main?c.status==='active':c.status==='answered';
+  const inb=p.cards.filter(c=>!c.area&&want(c));
+  const inbox=(main||inb.length)?'<section class="pr-col pr-inbox" data-area=""><header><i></i><b>Bandeja</b><span>'+inb.length+'</span></header>'+
+    (main?'<input id="prq" class="pr-q" type="text" placeholder="Anota lo que se te ocurra y pulsa Enter" autocomplete="off">':'')+
     '<div class="pr-cards">'+(inb.length?inb.map(card).join(''):'<p class="pr-empty">Arrastra desde aquí a un área</p>')+'</div></section>':'';
   const cols=p.areas.map(a=>{
-    const L=p.cards.filter(c=>c.area===a.id&&show(c));
+    const L=p.cards.filter(c=>c.area===a.id&&want(c));
+    if(!main&&!L.length)return '';
     return '<section class="pr-col" data-area="'+esc(a.id)+'" style="--ac:'+esc(a.color)+'"><header data-act="prArea" data-id="'+esc(a.id)+'" title="Editar el área"><i></i><b>'+esc(a.name)+'</b><span>'+L.length+'</span></header><div class="pr-cards">'+
-      (L.length?L.map(card).join(''):'<p class="pr-empty">'+(f==='hoy'?'Nada pendiente hoy':'Sin tarjetas')+'</p>')+
-      '</div><button type="button" class="pr-add" data-act="prNew" data-id="'+esc(a.id)+'">+ Tarjeta</button></section>';
+      (L.length?L.map(card).join(''):'<p class="pr-empty">Sin tarjetas</p>')+'</div>'+
+      (main?'<button type="button" class="pr-add" data-act="prNew" data-id="'+esc(a.id)+'">+ Tarjeta</button>':'')+'</section>';
   }).join('');
-  const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t);
-  const chips=pl.done.map((x,i)=>'<button type="button" class="pr-ch" data-act="prSess" data-id="'+esc(x.id)+'" title="Ver lo que oraste">✓ '+hm(x.t)+' · '+x.n+'</button>').join('');
-  const plan='<div class="pr-plan">'+chips+'</div>';
-  const prog='<div class="pr-prog" title="Progreso de hoy"><div class="pr-pb"><i style="width:'+pl.pct+'%"></i></div><span><b>'+pl.prayed+'</b> de '+(pl.prayed+pl.due)+' hoy · '+pl.done.length+(pl.done.length===1?' tanda hecha':' tandas hechas')+(pl.left?' · quedan ~'+pl.left:' · todo al día')+'</span></div>';
-  return '<div class="pr"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Filtro">'+seg.map(([k,l])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+(f===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>'+
-    prog+'<span class="pr-sp"></span>'+plan+'</div>'+
-    '<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
-    '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>'+
-    '<div class="pr-board">'+inbox+cols+'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button></div></div>';
+  const pz=p.cards.filter(c=>c.status==='paused');
+  const pause=main?'<section class="pr-col pr-pause" data-area="__pause"><header><i></i><b>En pausa</b><span>'+pz.length+'</span></header><div class="pr-cards">'+(pz.length?pz.map(card).join(''):'<p class="pr-empty">Arrastra aquí lo que quieras pausar</p>')+'</div></section>':'';
+  const prog='<div class="pr-prog" title="Progreso de hoy"><div class="pr-pb"><i style="width:'+pl.pct+'%"></i></div><span><b>'+pl.prayed+'</b> de '+(pl.prayed+pl.due)+' hoy'+(pl.left?' · quedan ~'+pl.left+(pl.left===1?' tanda':' tandas'):' · todo al día')+'</span></div>';
+  const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t),maxp=12;
+  const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+pl.done.map(x=>'<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+esc(x.id)+'" title="Tanda de las '+hm(x.t)+' · '+x.n+' oraciones" aria-label="Tanda hecha">'+ICON.check+'</button>').join('')+
+    Array.from({length:Math.min(pl.left,maxp)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>maxp?'<span class="pr-more">+'+(pl.left-maxp)+'</span>':'')+'</div>';
+  return '<div class="pr"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+((main?'todas':'resp')===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>'+
+    (main?prog:'')+'</div>'+
+    (main?dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
+    '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>':'')+
+    '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button>'+pause:'')+'</div></div>';
 }
 function prConfirm(msg,yes){
   const m=prModal('<h3>'+esc(msg)+'</h3><div class="prm-foot"><span class="pr-sp"></span><button type="button" class="btn" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">Sí, confirmar</button></div>');
@@ -4168,10 +4181,10 @@ function prSessModal(id){
 /* arrastrar tarjetas entre columnas */
 if(!window._prDnd){window._prDnd=1;
   let dragId=null;
-  document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.pr-card');if(!c)return;dragId=c.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(_){}c.classList.add('drag');});
-  document.addEventListener('dragend',e=>{dragId=null;document.querySelectorAll('.pr-card.drag,.pr-col.over').forEach(x=>x.classList.remove('drag','over'));});
+  document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.pr-card');if(!c)return;dragId=c.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(_){}c.classList.add('drag');if(!document.getElementById('prpd')){const d=document.createElement('div');d.id='prpd';d.className='pr-col pr-dropfix';d.dataset.area='__pause';d.textContent='Soltar aquí para pausar';document.body.appendChild(d);}});
+  document.addEventListener('dragend',e=>{dragId=null;document.querySelectorAll('.pr-card.drag,.pr-col.over').forEach(x=>x.classList.remove('drag','over'));document.getElementById('prpd')?.remove();});
   document.addEventListener('dragover',e=>{const col=e.target.closest?.('.pr-col');if(!col||!dragId)return;e.preventDefault();document.querySelectorAll('.pr-col.over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over');});
-  document.addEventListener('drop',e=>{const col=e.target.closest?.('.pr-col');if(!col||!dragId)return;e.preventDefault();const c=prayer().cards.find(x=>x.id===dragId);dragId=null;if(!c)return;const a=col.dataset.area||'';if(c.area!==a){c.area=a;save();}render();});
+  document.addEventListener('drop',e=>{const col=e.target.closest?.('.pr-col');if(!col||!dragId)return;e.preventDefault();const c=prayer().cards.find(x=>x.id===dragId);dragId=null;if(!c)return;const a=col.dataset.area||'';if(a==='__pause'){c.status='paused';}else{c.status='active';delete c.answeredAt;c.area=a;}save();render();});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='prq'){const v=e.target.value.trim();if(!v)return;prayer().cards.push({id:uid(),title:v,area:'',freq:'daily',prio:2,status:'active',created:Date.now()});save();render();setTimeout(()=>document.getElementById('prq')?.focus(),30);}});
 }
 /* ventanas sencillas */
