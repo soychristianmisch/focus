@@ -3185,6 +3185,7 @@ body.hasrb header.top{top:var(--rb,0px)}
 .pr-resume:hover{border-color:var(--ink)}
 
 @media(min-width:901px){.gmain>.hoy3{padding-right:96px;grid-template-columns:minmax(0,836px) clamp(280px,32%,480px)}}
+.pr-dots{bottom:calc(var(--fb) + 156px + env(safe-area-inset-bottom,0px));gap:11px}.pr-dot{width:24px;height:24px}.pr-dot.ok svg{width:12px;height:12px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3466,7 +3467,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=319;
+const APPVER=320;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
