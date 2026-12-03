@@ -3146,6 +3146,7 @@ body.hasrb header.top{top:var(--rb,0px)}
 .prm-ls li{display:flex;align-items:center;gap:9px;font-size:14.5px}.prm-ls i{width:9px;height:9px;border-radius:50%;flex:none}.prm-ls b{flex:1;font-weight:600}.prm-ls span{color:var(--mute);font-size:13px}
 .prs-ans{align-self:center;width:34px;height:34px;border-radius:50%;border:1.5px solid #4f9d69;background:transparent;color:#4f9d69;opacity:.55;display:grid;place-items:center;cursor:pointer;padding:0}
 .prs-ans svg{width:16px;height:16px}.prs-ans:hover{opacity:1;background:#4f9d69;color:#fff}
+.prs-x{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:14px;font-weight:600;border-radius:99px;padding:7px 16px;cursor:pointer}.prs-x:hover{background:rgba(255,255,255,.25)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3427,7 +3428,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=312;
+const APPVER=313;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4148,9 +4149,9 @@ function prPlay(){
   const paint=()=>{
     if(i>=q.length){const pl=prPlan();el.innerHTML='<div class="prs-in"><div class="prs-end"><h2>Tanda terminada</h2><p>'+prayed+(prayed===1?' oración':' oraciones')+' en esta tanda.</p><div class="prs-btns"><button type="button" class="btn" data-k="more">Otra tanda</button><button type="button" class="btn pr-play" data-k="close">Cerrar</button></div></div></div>';return;}
     const c=p.cards.find(x=>x.id===q[i]),a=p.areas.find(x=>x.id===c.area);
-    el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(i+1)+' / '+q.length+'</span><div class="prs-bar"><i style="width:'+Math.round(i/q.length*100)+'%"></i></div><button type="button" class="iconbtn" data-k="close" aria-label="Salir">✕</button></div>'+
+    el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(i+1)+' / '+q.length+'</span><div class="prs-bar"><i style="width:'+Math.round(i/q.length*100)+'%"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Salir del modo oración">✕ Salir</button></div>'+
       '<div class="prs-card"><span class="prs-area">'+esc(a?.name||'')+'</span><h2>'+esc(c.title)+'</h2><button type="button" class="prs-ans" data-k="ansq" title="Marcar como respondida" aria-label="Marcar como respondida">'+ICON.check+'</button>'+(c.detail?'<p class="prs-d">'+esc(c.detail)+'</p>':'')+(c.verse?'<p class="prs-v">'+esc(c.verse)+'</p>':'')+'<p class="prs-cue">'+esc(cue)+'</p></div>'+
-      '<div class="prs-btns"><button type="button" class="btn" data-k="skip">Siguiente</button><button type="button" class="btn pr-play big" data-k="ok">Orado</button></div></div>';
+      '<div class="prs-btns"><button type="button" class="btn pr-play big" data-k="ok">He orado</button></div></div>';
   };
   const next=()=>{i++;cue=lens();paint();};
   const act=k=>{const c=p.cards.find(x=>x.id===q[i]);
