@@ -3295,6 +3295,11 @@ body.prv .fab{background:var(--pray);box-shadow:0 8px 24px color-mix(in srgb,var
 #prm.full .pce-title,#prm.full .pce-det{background:transparent;border:0;padding:6px 8px;margin:0;width:100%;box-sizing:border-box;color:#f2f2ee}
 #prm.full .pce-det{color:#d0d0ca;max-width:640px}
 #prm.full .pce-title:focus,#prm.full .pce-det:focus{background:rgba(255,255,255,.05);border-radius:12px}
+
+.pr-col:not(.pr-inbox):not(.pr-pause){background:color-mix(in srgb,var(--ac) 11%,var(--bg));border-color:color-mix(in srgb,var(--ac) 28%,var(--line))}
+.pr-pausewide{margin-top:22px;width:100%;box-sizing:border-box}
+.pr-pausewide .pr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.pr-pausewide .pr-empty{grid-column:1/-1}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3576,7 +3581,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=325;
+const APPVER=326;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4294,7 +4299,7 @@ function viewPrayer(){
       (main?'<button type="button" class="pr-add" data-act="prNew" data-id="'+esc(a.id)+'">+ Tarjeta</button>':'')+'</section>';
   }).join('');
   const pz=p.cards.filter(c=>c.status==='paused');
-  const pause=main?'<section class="pr-col pr-pause" data-area="__pause"><header><i></i><b>En pausa</b><span>'+pz.length+'</span></header><div class="pr-cards">'+(pz.length?pz.map(card).join(''):'<p class="pr-empty">Arrastra aquí lo que quieras pausar</p>')+'</div></section>':'';
+  const pause=main?'<section class="pr-col pr-pause pr-pausewide" data-area="__pause"><header><i></i><b>En pausa</b><span>'+pz.length+'</span></header><div class="pr-cards">'+(pz.length?pz.map(card).join(''):'<p class="pr-empty">Arrastra aquí lo que quieras pausar</p>')+'</div></section>':'';
   const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t),maxp=10,room=Math.max(0,maxp-pl.done.length);
   const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+pl.done.slice(-maxp).map(x=>'<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+esc(x.id)+'" title="Tanda de las '+hm(x.t)+' · '+x.n+' oraciones" aria-label="Tanda hecha">'+ICON.check+'</button>').join('')+
     Array.from({length:Math.min(pl.left,room)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>room?'<span class="pr-more">+'+(pl.left-room)+'</span>':'')+'<div class="pr-cnt" title="Motivos orados hoy"><b>'+pl.prayed+'</b><span>de '+(pl.prayed+pl.due)+'</span></div></div>';
@@ -4302,7 +4307,7 @@ function viewPrayer(){
     (f==='resp'?prProgressHtml():'')+
     (main?dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
     '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>':'')+
-    '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button>'+pause:'')+'</div></div>';
+    '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button>':'')+'</div>'+pause+'</div>';
 }
 let prMo=0;
 const PR_CAP=x=>x.charAt(0).toUpperCase()+x.slice(1);
