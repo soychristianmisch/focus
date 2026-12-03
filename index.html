@@ -3074,6 +3074,8 @@ nav.tabs button[data-id=Proyectos]{display:none}
 #runbar{top:0!important;z-index:31}
 body.hasrb header.top{top:var(--rb,0px)}
 @media(max-width:760px){#runbar{top:0!important}}
+.pdc-d{flex:none;width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:var(--faint);cursor:pointer;display:grid;place-items:center}
+.pdc-d:hover{background:rgba(128,128,128,.16);color:var(--ink)}.pdc-d svg{width:15px;height:15px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3355,7 +3357,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=308;
+const APPVER=309;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4594,7 +4596,7 @@ function pastDayHtml(d){
   const cards=keys.map(k=>{
     const o=k?OB.get(k):null,pr=o?PR.get(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>b.m-a.m),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
     return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:'Día a día')+'</b>'+(pr?'<small>'+esc(pth(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
-      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c">'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span><span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span></div>').join('')+'</section>';}).join('');
+      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c">'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span><span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span>'+(isDoneD(r.t)&&s.tasks.includes(r.t)?'<button type="button" class="pdc-d" data-act="doneDate" data-id="'+esc(r.t.id)+'" title="Cambiar el día en que se completó" aria-label="Cambiar el día en que se completó"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>':'')+'</div>').join('')+'</section>';}).join('');
   const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
   return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
     '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+' trabajados':'')+'</span></div></div>'+(cards?'<div class="bubbles pdcs">'+cards+'</div>':'<p class="empty">No hay trabajo registrado este día.</p>')+'</div>';
