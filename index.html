@@ -3345,6 +3345,9 @@ body.prv .fab{background:var(--pray);box-shadow:0 8px 24px color-mix(in srgb,var
 .prs-card .prs-ans svg{width:26px;height:26px}
 .prs-card .prs-ans:hover{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac)}
 .prs-go{margin-top:8px!important}
+/* v331 tanda activa: contorno amarillo sólido */
+.pr-dot.act{border:2px solid var(--pray);background:transparent}
+button.pr-dot.act{cursor:pointer}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3626,7 +3629,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=330;
+const APPVER=331;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4319,11 +4322,17 @@ function prPick(n){
 }
 function prPlan(){
   const p=prayer(),t=day(),st=prStats();
-  const done=p.sess.filter(x=>day(x.t)===t).sort((x,y)=>x.t-y.t);
   const due=p.cards.filter(c=>c.area&&prDue(c,st.get(c.id))).length;
-  const prayed=new Set(p.log.filter(l=>day(l.t)===t).map(l=>l.card)).size;
-  const size=Math.min(30,Math.max(1,p.per||8));
-  return {done,due,size,prayed,left:Math.ceil(due/size),pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
+  /* las tandas de hoy salen del orden en que se ha orado: trozos de «size» motivos. La última, si está a medias, es la activa */
+  const seen=[...new Set(p.log.filter(l=>day(l.t)===t).sort((x,y)=>x.t-y.t).map(l=>l.card))];
+  const prayed=seen.length,size=Math.min(30,Math.max(1,p.per||8));
+  const k=Math.floor(prayed/size),rem=prayed%size;
+  const need=rem>0?size-rem:Math.min(size,due);
+  const hasAct=due>0||rem>0;
+  const actDone=rem>0&&due===0; /* queda a medias pero ya no hay nada pendiente: se da por cerrada */
+  const left=due>0?Math.ceil(Math.max(0,due-need)/size):0;
+  const chunks=[];for(let i=0;i<seen.length;i+=size)chunks.push(seen.slice(i,i+size));
+  return {seen,chunks,k,rem,need,hasAct,actDone,done:chunks.slice(0,k+(actDone?1:0)),due,size,prayed,left,pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
 }
 function viewPrayer(){
   const p=prayer(),st=prStats(),f=p.filter,main=f==='todas',pl=prPlan();
@@ -4345,8 +4354,12 @@ function viewPrayer(){
   }).join('');
   const pz=p.cards.filter(c=>c.status==='paused');
   const pause=main?'<section class="pr-col pr-pause pr-pausewide" data-area="__pause"><header><i></i><b>En pausa</b><span>'+pz.length+'</span></header><div class="pr-cards">'+(pz.length?pz.map(card).join(''):'<p class="pr-empty">Arrastra aquí lo que quieras pausar</p>')+'</div></section>':'';
-  const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t),maxp=10,room=Math.max(0,maxp-pl.done.length);
-  const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+pl.done.slice(-maxp).map(x=>'<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+esc(x.id)+'" title="Tanda de las '+hm(x.t)+' · '+x.n+' oraciones" aria-label="Tanda hecha">'+ICON.check+'</button>').join('')+
+  const maxp=10;
+  const nd=pl.done.length,act=pl.hasAct&&!pl.actDone,items=[];
+  pl.done.forEach((c,n)=>items.push('<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+n+'" title="Tanda '+(n+1)+' · '+c.length+' '+(c.length===1?'motivo':'motivos')+'" aria-label="Tanda hecha">'+ICON.check+'</button>'));
+  if(act)items.push(pl.rem>0?'<button type="button" class="pr-dot act" data-act="prSess" data-id="'+nd+'" title="Tanda '+(nd+1)+' en curso · '+pl.rem+' de '+pl.size+'" aria-label="Tanda en curso"></button>':'<span class="pr-dot act" title="Tanda '+(nd+1)+' en curso"></span>');
+  const room=Math.max(0,maxp-items.length);
+  const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+items.slice(-maxp).join('')+
     Array.from({length:Math.min(pl.left,room)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>room?'<span class="pr-more">+'+(pl.left-room)+'</span>':'')+'<div class="pr-cnt" title="Motivos orados hoy"><b>'+pl.prayed+'</b><span>de '+(pl.prayed+pl.due)+'</span></div></div>';
   return '<div class="pr'+(main?' pr-main':'')+'"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l,ic])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+(f===k?' class="on"':'')+'>'+prSvg(ic,15)+'<span>'+l+'</span></button>').join('')+'</div></div>'+
     (f==='resp'?prProgressHtml():'')+
@@ -4453,10 +4466,10 @@ function prConfirm(msg,yes){
   m.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k==='x')m.close();if(k==='ok'){m.close();yes();}});
   setTimeout(()=>m.querySelector('[data-k=x]').focus(),30);
 }
-function prSessModal(id){
-  const p=prayer(),x=p.sess.find(q=>q.id===id);if(!x)return;
-  const L=(x.cards||[]).map(i=>p.cards.find(c=>c.id===i)).filter(Boolean);
-  const m=prModal('<h3>Tanda de las '+fmt({hour:'2-digit',minute:'2-digit'},x.t)+'</h3>'+(L.length?'<ul class="prm-ls">'+L.map(c=>{const a=p.areas.find(q=>q.id===c.area);return '<li><i style="background:'+esc(a?.color||'#888')+'"></i><b>'+esc(c.title)+'</b><span>'+esc(a?.name||'Bandeja')+'</span></li>';}).join('')+'</ul>':'<p class="prm-st">'+x.n+' oraciones (sin detalle guardado).</p>')+'<div class="prm-foot"><span class="pr-sp"></span><button type="button" class="btn" data-k="x">Cerrar</button></div>');
+function prSessModal(n){
+  const p=prayer(),pl=prPlan(),ids=pl.chunks[+n];if(!ids)return;
+  const L=ids.map(i=>p.cards.find(c=>c.id===i)).filter(Boolean),cur=(+n)>=pl.done.length;
+  const m=prModal('<h3>Tanda '+(+n+1)+(cur?' · en curso':'')+'</h3><p class="prm-st">'+ids.length+(cur?' de '+pl.size:'')+' '+(ids.length===1?'motivo':'motivos')+'</p>'+(L.length?'<ul class="prm-ls">'+L.map(c=>{const a=p.areas.find(q=>q.id===c.area);return '<li><i style="background:'+esc(a?.color||'#888')+'"></i><b>'+esc(c.title)+'</b><span>'+esc(a?.name||'Bandeja')+'</span></li>';}).join('')+'</ul>':'')+'<div class="prm-foot"><span class="pr-sp"></span><button type="button" class="btn" data-k="x">Cerrar</button></div>');
   m.addEventListener('click',e=>{if(e.target.closest('[data-k]'))m.close();});
 }
 /* arrastrar tarjetas entre columnas */
@@ -4552,15 +4565,14 @@ function prAreaModal(id){
     if(k==='ok'){const nm=g('#prn').value.trim();if(!nm){g('#prn').focus();return;}if(a){a.name=nm;a.color=col;}else p.areas.push({id:uid(),name:nm,color:col});m.close();save();render();}});
 }
 function prPlay(){
-  const p=prayer();let q=prPick(prPlan().size),i=0,prayed=0,got=[];
+  const p=prayer();let pl0=prPlan(),q=prPick(pl0.need||pl0.size),i=0,prayed=0,base=pl0.rem;
   if(!q.length){notify('No hay tarjetas activas en un área. Clasifica alguna desde la Bandeja.');return;}
   const el=document.createElement('div');el.id='prs';document.body.appendChild(el);
-  const rec=()=>{if(prayed)p.sess.push({id:uid(),t:Date.now(),n:prayed,cards:got.slice()});prayed=0;got=[];};
-  const finish=()=>{rec();el.remove();document.removeEventListener('keydown',kd,true);save();render();};
+  const finish=()=>{el.remove();document.removeEventListener('keydown',kd,true);save();render();};
   const paint=()=>{
-    if(i>=q.length){el.innerHTML='<div class="prs-in"><div class="prs-end"><div class="prs-trophy">🎉</div><h2>¡Enhorabuena!</h2><p>Has completado una tanda de oración'+(prayed?' · '+prayed+(prayed===1?' motivo':' motivos'):'')+'.</p><div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div><button type="button" class="prs-link" data-k="more">Hacer otra tanda</button></div></div>';if(prayed)prConfetti();return;}
+    if(i>=q.length){el.innerHTML='<div class="prs-in"><div class="prs-end"><div class="prs-trophy">🎉</div><h2>¡Enhorabuena!</h2><p>Has completado la tanda'+(prayed?' · '+prayed+(prayed===1?' motivo':' motivos'):'')+'.</p><div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div><button type="button" class="prs-link" data-k="more">Hacer otra tanda</button></div></div>';if(prayed)prConfetti();return;}
     const c=p.cards.find(x=>x.id===q[i]),a=p.areas.find(x=>x.id===c.area);
-    el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(i+1)+' / '+q.length+'</span><div class="prs-bar"><i style="width:'+Math.round(i/q.length*100)+'%"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Salir del modo oración">✕ Salir</button></div>'+
+    el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(base+i+1)+' / '+(base+q.length)+'</span><div class="prs-bar"><i style="width:'+Math.round((base+i)/(base+q.length)*100)+'%"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Salir del modo oración">✕ Salir</button></div>'+
       '<div class="prs-card"><span class="prs-area">'+esc(a?.name||'')+'</span><h2>'+esc(c.title)+'</h2>'+(c.detail?'<p class="prs-d">'+esc(c.detail)+'</p>':'')+
       '<button type="button" class="prs-ans" data-k="ansq" title="Marcar como respondida" aria-label="Marcar como respondida">'+ICON.check+'</button>'+
       '<button type="button" class="btn pr-play big prs-go" data-k="ok">He orado</button></div>'+
@@ -4568,10 +4580,10 @@ function prPlay(){
   };
   const next=()=>{i++;paint();};
   const act=k=>{const c=p.cards.find(x=>x.id===q[i]);
-    if(k==='ok'&&c){p.log.push({id:uid(),card:c.id,t:Date.now()});prayed++;got.push(c.id);next();}
+    if(k==='ok'&&c){p.log.push({id:uid(),card:c.id,t:Date.now()});prayed++;next();}
     else if(k==='skip')next();
     else if(k==='ansq'&&c)prConfirm('¿Esta oración ya ha sido respondida?',()=>{c.status='answered';c.answeredAt=Date.now();save();next();});
-    else if(k==='more'){rec();save();q=prPick(prPlan().size);i=0;if(!q.length)return finish();paint();}
+    else if(k==='more'){save();pl0=prPlan();q=prPick(pl0.need||pl0.size);i=0;prayed=0;base=pl0.rem;if(!q.length)return finish();paint();}
     else if(k==='close')finish();};
   const kd=e=>{if(document.getElementById('prm')||document.getElementById('prc'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else if(i<q.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('ok');}else if(e.key==='ArrowRight'){e.preventDefault();act('skip');}};
   document.addEventListener('keydown',kd,true);
