@@ -3309,8 +3309,18 @@ body.prv .fab{background:var(--pray);box-shadow:0 8px 24px color-mix(in srgb,var
 .prp-v{font-size:11px;color:var(--mute);height:14px}.prp-dl{font-size:10.5px;color:var(--faint);height:14px}
 .prp-bw .prp-bt{flex:none}
 .prp-rg{padding:2px}.prp-rg button{padding:4px 11px;font-size:13px}
-.prp-r[data-prtip]{cursor:help;border-radius:8px}.prp-r[data-prtip]:hover{background:var(--bg2)}
+.prp-r[data-prtip]{cursor:default;border-radius:8px}.prp-r[data-prtip]:hover{background:var(--bg2)}
 .prh[data-prtip]:hover{outline:2px solid var(--ink);outline-offset:1px}
+
+#prm.compact{background:rgba(0,0,0,.5);backdrop-filter:blur(2px)}
+#prm.compact .prm-card{width:min(520px,100%);padding:22px 24px 16px;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.pcn{display:flex;flex-direction:column;gap:10px}
+.prm-card .pcn-t{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;color:var(--ink);font:inherit;font-size:26px;font-weight:650;line-height:1.2;padding:4px 0;resize:none;outline:0;overflow:hidden;border-radius:0}
+.prm-card .pcn-d{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;padding:4px 0;resize:none;outline:0;margin:0;border-radius:0;min-height:72px}
+.pcn-t::placeholder,.pcn-d::placeholder{color:var(--faint)}
+.pcn-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.pcn-imgs{display:flex;gap:8px;flex-wrap:wrap}.pcn-imgs:empty{display:none}
+.pcn-foot{display:flex;align-items:center;gap:10px;margin-top:6px}.pcn-h{flex:1;font-size:12px;color:var(--faint)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3592,7 +3602,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=327;
+const APPVER=328;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4370,8 +4380,8 @@ function prProgressHtml(){
       return '<span class="prh'+(now?' now':'')+(fut?' fut':'')+(done?' full':'')+'" style="'+(n&&!fut?'background:color-mix(in srgb,var(--pray) '+Math.round(20+f*80)+'%,transparent)':'')+'" data-prtip="d:'+d+'">'+(done?ICON.check:'<i>'+i+'</i>')+'</span>';})+
     '<p class="prp-n">Cada día se pinta según cuántas de tus peticiones oraste. Con tick, todas.</p></div>';
   const RN=prRange,days=Array.from({length:RN},(_,i)=>shift(today,i-RN+1)),tot=days.map(prExist),cn=days.map(d=>by.get(d)?.size||0),mx=Math.max(1,...tot,...cn);
-  const chart='<div class="prp-c prp-cc"><div class="prp-ch"><h4>Oraciones por día</h4><div class="pr-seg prp-rg" role="group" aria-label="Rango">'+[30,90].map(n=>'<button type="button" data-act="prRange" data-id="'+n+'"'+(RN===n?' class="on"':'')+'>'+n+' días</button>').join('')+'</div></div><div class="prp-bars'+(RN>30?' dense':'')+'">'+days.map((d,i)=>
-    '<div class="prp-bw'+(d===today?' now':'')+'" data-prtip="d:'+d+'"><span class="prp-v">'+(RN<=30&&cn[i]?cn[i]:'')+'</span><div class="prp-bt" style="height:'+Math.round(tot[i]/mx*100)+'%"><i style="height:'+(tot[i]?Math.min(100,Math.round(cn[i]/tot[i]*100)):0)+'%"></i></div><span class="prp-dl">'+((RN<=30?i%5===0:i%10===0)||i===RN-1?+d.slice(8):'')+'</span></div>').join('')+'</div><p class="prp-n">La barra gris es el total de peticiones de ese día; la ámbar, por cuántas oraste. Pasa el ratón por una barra para ver cuáles.</p></div>';
+  const chart='<div class="prp-c prp-cc"><div class="prp-ch"><h4>Oraciones por día</h4><div class="pr-seg prp-rg" role="group" aria-label="Rango">'+[14,30,60,90].map(n=>'<button type="button" data-act="prRange" data-id="'+n+'"'+(RN===n?' class="on"':'')+'>'+n+' días</button>').join('')+'</div></div><div class="prp-bars'+(RN>30?' dense':'')+'">'+days.map((d,i)=>
+    '<div class="prp-bw'+(d===today?' now':'')+'" data-prtip="d:'+d+'"><span class="prp-v">'+(RN<=30&&cn[i]?cn[i]:'')+'</span><div class="prp-bt" style="height:'+Math.round(tot[i]/mx*100)+'%"><i style="height:'+(tot[i]?Math.min(100,Math.round(cn[i]/tot[i]*100)):0)+'%"></i></div><span class="prp-dl">'+((RN<=14?true:RN<=30?i%5===0:i%10===0)||i===RN-1?+d.slice(8):'')+'</span></div>').join('')+'</div><p class="prp-n">La barra gris es el total de peticiones de ese día; la ámbar, por cuántas oraste. Pasa el ratón por una barra para ver cuáles.</p></div>';
   const N=60,ds=Array.from({length:N},(_,i)=>shift(today,i-N+1)),A=ds.map(prExist),R=ds.map(d=>ans.filter(c=>c.answeredAt&&day(c.answeredAt)<=d).length),M=Math.max(1,...A,...R),W=600,H=150;
   const pts=a=>a.map((v,i)=>Math.round(i*W/(N-1))+','+Math.round(H-v/M*H*0.92-4)).join(' ');
   const evo='<div class="prp-c"><div class="prp-ch"><h4>Evolución de las peticiones</h4><div class="prp-lg"><i style="background:var(--pray)"></i>Activas<i style="background:#4f9d69"></i>Respondidas</div></div><svg viewBox="0 0 '+W+' '+(H+4)+'" preserveAspectRatio="none" class="prp-svg"><polyline fill="none" stroke="var(--pray)" stroke-width="2.5" stroke-linejoin="round" points="'+pts(A)+'"/><polyline fill="none" stroke="#4f9d69" stroke-width="2.5" stroke-linejoin="round" points="'+pts(R)+'"/></svg><div class="prp-ax"><span>'+fmt({day:'numeric',month:'short'},dateAt(ds[0]))+'</span><span>hoy · '+A[N-1]+' activas · '+R[N-1]+' respondidas</span></div></div>';
@@ -4446,19 +4456,25 @@ function prCardModal(id,areaId){
   const p=prayer(),c=id?p.cards.find(x=>x.id===id):null,x=c?prStats().get(c.id):null;
   let area=c?c.area:(areaId||''),freq=c?.freq||'daily',urg=!!c?.urgent,imgs=(c?.imgs||[]).slice(),mo=0;
   const col=()=>p.areas.find(q=>q.id===area)?.color||'#b4b4ae';
-  const m=prModal('<div class="pce"><button type="button" class="pce-area" data-k="area"></button>'+
+  const body=c?'<div class="pce"><button type="button" class="pce-area" data-k="area"></button>'+
     '<textarea id="prt" class="pce-title" rows="1" placeholder="Tema o persona"></textarea>'+
     '<textarea id="prd" class="pce-det" rows="2" placeholder="Detalle: qué pedir, contexto, versículos…"></textarea>'+
     '<div class="pce-chips" id="prchips"></div><div class="pce-imgs" id="primgs"></div><input type="file" id="prfile" accept="image/*" multiple hidden>'+
-    (c?'<div class="pce-stats" id="prst"></div>':'')+
-    '<div class="pce-foot"><div class="pce-fl">'+(c?'<button type="button" class="pce-t danger" data-k="del">Eliminar</button>':'')+(c&&c.status==='active'?'<button type="button" class="pce-t" data-k="pause">Pausar</button><button type="button" class="pce-t" data-k="ans">Respondida</button>':'')+(c&&c.status!=='active'?'<button type="button" class="pce-t" data-k="act">Reactivar</button>':'')+'</div><button type="button" class="pce-t" data-k="x">Cancelar</button><button type="button" class="btn pr-play pce-ok" data-k="ok">Guardar</button></div></div>');
-  m.classList.add('full');
+    '<div class="pce-stats" id="prst"></div>'+
+    '<div class="pce-foot"><div class="pce-fl"><button type="button" class="pce-t danger" data-k="del">Eliminar</button>'+(c.status==='active'?'<button type="button" class="pce-t" data-k="pause">Pausar</button><button type="button" class="pce-t" data-k="ans">Respondida</button>':'<button type="button" class="pce-t" data-k="act">Reactivar</button>')+'</div><button type="button" class="pce-t" data-k="x">Cancelar</button><button type="button" class="btn pr-play pce-ok" data-k="ok">Guardar</button></div></div>'
+    :'<div class="pcn"><textarea id="prt" class="pcn-t" rows="1" placeholder="Título de la oración"></textarea>'+
+    '<textarea id="prd" class="pcn-d" rows="3" placeholder="Añade un detalle, un versículo…"></textarea>'+
+    '<div class="pcn-chips" id="prchips"></div><div class="pcn-imgs" id="primgs"></div><input type="file" id="prfile" accept="image/*" multiple hidden>'+
+    '<div class="pcn-foot"><span class="pcn-h">Intro para crear · Mayús+Intro, nueva línea</span><button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">Crear</button></div></div>';
+  const m=prModal(body);
+  if(c)m.classList.add('full');else m.classList.add('compact');
   const g=q=>m.querySelector(q),grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+'px';};
   g('#prt').value=c?.title||'';g('#prd').value=c?.detail||'';
   const paint=()=>{
     m.style.setProperty('--ac',col());
-    g('[data-k=area]').innerHTML=esc(p.areas.find(q=>q.id===area)?.name||'Bandeja')+' <span>▾</span>';
-    g('#prchips').innerHTML='<button type="button" class="prc" data-k="freq">'+prSvg(PR_FICON[freq],15)+'<span>'+PR_FREQ[freq][0]+'</span></button>'+
+    const an=p.areas.find(q=>q.id===area);
+    if(c)g('[data-k=area]').innerHTML=esc(an?.name||'Bandeja')+' <span>▾</span>';
+    g('#prchips').innerHTML=(c?'':'<button type="button" class="prc" data-k="area"><i class="prc-dot" style="background:'+esc(col())+'"></i><span>'+esc(an?.name||'Bandeja')+'</span></button>')+'<button type="button" class="prc" data-k="freq">'+prSvg(PR_FICON[freq],15)+'<span>'+PR_FREQ[freq][0]+'</span></button>'+
       '<button type="button" class="prc urg'+(urg?' on':'')+'" data-k="urg" aria-pressed="'+urg+'">'+prSvg('flame',15)+'<span>Urgente</span></button>'+
       '<button type="button" class="prc" data-k="addimg">'+prSvg('img',15)+'<span>Imagen</span></button>';
     g('#primgs').innerHTML=imgs.map((u,i)=>'<span class="prm-th"><img src="'+u+'" alt=""><button type="button" data-k="rmimg" data-i="'+i+'" aria-label="Quitar imagen">✕</button></span>').join('');
@@ -4474,7 +4490,8 @@ function prCardModal(id,areaId){
   };paint();
   grow(g('#prt'));grow(g('#prd'));setTimeout(()=>g('#prt').focus(),30);
   g('#prt').addEventListener('input',e=>grow(e.target));g('#prd').addEventListener('input',e=>grow(e.target));
-  g('#prt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();g('#prd').focus();}});
+  g('#prt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();if(c)g('#prd').focus();else g('[data-k=ok]').click();}});
+  if(!c)g('#prd').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();g('[data-k=ok]').click();}});
   const done=()=>{m.close();save();render();};
   const read=()=>({title:g('#prt').value.trim().replace(/\s+/g,' '),detail:g('#prd').value.trim(),area,freq,urgent:urg,imgs});
   m.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))g('[data-k=ok]').click();});
