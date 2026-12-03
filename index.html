@@ -3660,7 +3660,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=335;
+const APPVER=336;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -7128,11 +7128,12 @@ document.addEventListener('keydown',e=>{
   /* atajos: Cmd+Mayús+N (Alt+N de reserva) abre Nuevo sin micrófono; Cmd+Opción+Mayús+N abre y dicta */
   if(!e.isComposing&&!e.repeat){
     const lg=document.getElementById('login');
-    if((e.metaKey||e.ctrlKey)&&e.shiftKey&&!e.altKey&&e.code==='KeyP'&&!(lg&&lg.offsetParent)){e.preventDefault();if(!document.getElementById('prm'))prCardModal(null,'');return;}
+    if((e.metaKey||e.ctrlKey)&&e.shiftKey&&!e.altKey&&e.code==='KeyP'&&!(lg&&lg.offsetParent)){e.preventDefault();if(!document.getElementById('prm')&&!document.getElementById('prc')&&!document.getElementById('prs'))prPlay();return;}
     const mod=e.metaKey||e.ctrlKey,N=e.code==='KeyN',
       mic=mod&&e.shiftKey&&e.altKey&&N,plain=(mod&&e.shiftKey&&!e.altKey&&N)||(e.altKey&&!mod&&!e.shiftKey&&N);
     if((mic||plain)&&!(lg&&lg.offsetParent)){
       e.preventDefault();
+      if(view==='Oración'){if(document.getElementById('prs')||document.getElementById('prc'))return;if(document.getElementById('prm'))document.getElementById('prt')?.focus();else prCardModal(null,'');return;}
       if(!document.getElementById('qc'))openQuick();else document.getElementById('qcin')?.focus();
       if(mic)toggleMicQ();return;
     }
