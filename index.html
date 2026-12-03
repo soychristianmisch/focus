@@ -3379,6 +3379,7 @@ button.pr-dot.act{cursor:pointer}
 .pts-go{background:var(--pray)!important;border-color:var(--pray)!important;color:#fff!important}
 .pts-go{font-size:15px!important;font-weight:600!important;border-radius:999px!important;padding:11px 24px!important;height:auto!important;min-height:0!important}
 #prm.tanda .pcn-close{top:14px;right:14px}
+#prs.pre{z-index:3700}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3660,7 +3661,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=336;
+const APPVER=337;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4316,6 +4317,7 @@ const PR_IC={
  week:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
  archive:'<rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/>',
  trash:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5M14 11v5"/>',
  move:'<path d="M4 7h6l2 2h8v9H4z"/><path d="M9.5 13.5h5m-2-2l2 2-2 2"/>',
@@ -4553,7 +4555,7 @@ function prModal(html,id='prm'){
   document.getElementById(id)?.remove();
   const m=document.createElement('div');m.id=id;m.innerHTML='<div class="prm-card" role="dialog" aria-modal="true">'+html+'</div>';document.body.appendChild(m);
   const close=()=>{m.remove();document.removeEventListener('keydown',kd,true);};
-  const kd=e=>{if(e.key==='Escape'){if(document.getElementById('prmenu')||(id==='prm'&&document.getElementById('prc')))return;e.preventDefault();e.stopPropagation();close();}};document.addEventListener('keydown',kd,true);
+  const kd=e=>{if(e.key==='Escape'){if(document.getElementById('prmenu')||(id==='prm'&&(document.getElementById('prc')||document.getElementById('prs'))))return;e.preventDefault();e.stopPropagation();close();}};document.addEventListener('keydown',kd,true);
   m.addEventListener('mousedown',e=>{if(e.target===m&&!m.classList.contains('full'))close();});
   m.close=close;return m;
 }
@@ -4578,7 +4580,7 @@ function prCardModal(id,areaId){
     '<textarea id="prd" class="pcn-d" rows="2" placeholder="Añade un detalle, un versículo…"></textarea>'+
     '<div class="pcn-chips" id="prchips"></div><div class="pcn-imgs" id="primgs"></div><input type="file" id="prfile" accept="image/*" multiple hidden>'+
     (c?'<div class="pcn-stats" id="prst"></div>':'')+
-    '<div class="pcn-foot">'+(c?'<div class="pcn-fl"><button type="button" class="pcn-ib danger" data-k="del" title="Eliminar" aria-label="Eliminar">'+prSvg('trash',18)+'</button><button type="button" class="pcn-ib'+(c.status==='paused'?' on':'')+'" data-k="pause" title="'+(c.status==='paused'?'Desarchivar':'Archivar')+'" aria-label="Archivar">'+prSvg('archive',18)+'</button></div>':'<span class="pcn-h">Intro: pasa al detalle · Cmd/Ctrl+Intro: crear</span>')+'<button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">'+(c?'Guardar':'Crear')+'</button></div></div>');
+    '<div class="pcn-foot">'+(c?'<div class="pcn-fl"><button type="button" class="pcn-ib danger" data-k="del" title="Eliminar" aria-label="Eliminar">'+prSvg('trash',18)+'</button><button type="button" class="pcn-ib" data-k="prev" title="Vista previa" aria-label="Vista previa">'+prSvg('eye',18)+'</button><button type="button" class="pcn-ib'+(c.status==='paused'?' on':'')+'" data-k="pause" title="'+(c.status==='paused'?'Desarchivar':'Archivar')+'" aria-label="Archivar">'+prSvg('archive',18)+'</button></div>':'<span class="pcn-h">Intro: pasa al detalle · Cmd/Ctrl+Intro: crear</span>')+'<button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">'+(c?'Guardar':'Crear')+'</button></div></div>');
   m.classList.add('compact');
   const g=q=>m.querySelector(q),grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+'px';};
   g('#prt').value=c?.title||'';g('#prd').value=c?.detail||'';
@@ -4603,7 +4605,7 @@ function prCardModal(id,areaId){
   g('#prt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey&&!e.isComposing){e.preventDefault();g('#prd').focus();}});
   const done=()=>{m.close();save();render();};
   const read=()=>({title:g('#prt').value.trim().replace(/\s+/g,' '),detail:g('#prd').value.trim(),area,freq,urgent:urg,imgs});
-  const ck=e=>{if(!m.isConnected){document.removeEventListener('keydown',ck,true);return;}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!document.getElementById('prc')){e.preventDefault();e.stopPropagation();g('[data-k=ok]').click();}};
+  const ck=e=>{if(!m.isConnected){document.removeEventListener('keydown',ck,true);return;}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!document.getElementById('prc')&&!document.getElementById('prs')){e.preventDefault();e.stopPropagation();g('[data-k=ok]').click();}};
   document.addEventListener('keydown',ck,true);
   g('#prfile').addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,Math.max(0,4-imgs.length))){try{imgs.push(await shrinkImg(f,1280,.72));}catch{}}e.target.value='';paint();});
   m.addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(!bt)return;const k=bt.dataset.k;
@@ -4614,11 +4616,26 @@ function prCardModal(id,areaId){
     if(k==='addimg'){if(imgs.length>=4){notify('Máximo 4 imágenes por oración.');return;}return g('#prfile').click();}
     if(k==='rmimg'){imgs.splice(+bt.dataset.i,1);return paint();}
     if(k==='x')return m.close();
+    if(k==='prev')return prPreview(read());
     if(k==='del')return prConfirm('¿Eliminar esta oración y su historial?',()=>{p.cards=p.cards.filter(q=>q.id!==c.id);p.log=p.log.filter(l=>l.card!==c.id);m.close();save();render();});
     if(k==='pause'){const v=read();if(v.title)Object.assign(c,v);if(c.status==='paused'){c.status='active';}else{c.status='paused';delete c.answeredAt;}return done();}
     if(k==='ok'){const v=read();if(!v.title){g('#prt').focus();return;}const st=ans?'answered':'active';
       if(c){Object.assign(c,v);if(ans){if(c.status!=='answered')c.answeredAt=Date.now();c.status='answered';}else if(c.status==='answered'){c.status='active';delete c.answeredAt;}}
       else p.cards.push({id:uid(),status:st,created:Date.now(),...(ans?{answeredAt:Date.now()}:{}),...v});return done();}});
+}
+function prPreview(v){
+  const p=prayer(),a=p.areas.find(x=>x.id===v.area);
+  document.getElementById('prs')?.remove();
+  const el=document.createElement('div');el.id='prs';el.className='pre';document.body.appendChild(el);
+  const close=()=>{el.remove();document.removeEventListener('keydown',kd,true);};
+  const kd=e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();close();}};
+  document.addEventListener('keydown',kd,true);
+  el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>Vista previa</span><div class="prs-bar"><i style="width:0"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Cerrar la vista previa">✕ Cerrar</button></div>'+
+    '<div class="prs-card"><span class="prs-area">'+esc(a?.name||'Bandeja')+'</span><h2>'+esc(v.title||'Sin título')+'</h2>'+(v.detail?'<p class="prs-d">'+esc(v.detail)+'</p>':'')+
+    '<button type="button" class="prs-ans" data-k="close" aria-label="Marcar como respondida">'+ICON.check+'</button>'+
+    '<button type="button" class="btn pr-play big prs-go" data-k="close">He orado</button></div>'+
+    (v.imgs?.length?'<div class="prs-imgs">'+v.imgs.map(u=>'<img src="'+u+'" alt="">').join('')+'</div>':'')+'</div>';
+  el.addEventListener('click',e=>{if(e.target.closest('[data-k]'))close();});
 }
 function prAreaModal(id){
   const p=prayer(),a=id?p.areas.find(x=>x.id===id):null,n=a?p.cards.filter(c=>c.area===a.id).length:0;let col=a?.color||PR_COLORS[p.areas.length%PR_COLORS.length];
