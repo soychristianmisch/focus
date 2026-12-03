@@ -3186,6 +3186,7 @@ body.hasrb header.top{top:var(--rb,0px)}
 
 @media(min-width:901px){.gmain>.hoy3{padding-right:96px;grid-template-columns:minmax(0,836px) clamp(280px,32%,480px)}}
 .pr-dots{bottom:calc(var(--fb) + 156px + env(safe-area-inset-bottom,0px));gap:11px}.pr-dot{width:24px;height:24px}.pr-dot.ok svg{width:12px;height:12px}
+.pr-cnt{display:flex;flex-direction:column;align-items:center;line-height:1.05;margin-bottom:4px}.pr-cnt b{font-size:26px;font-weight:700;color:var(--ink)}.pr-cnt span{font-size:12px;color:var(--mute)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3467,7 +3468,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=320;
+const APPVER=321;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4173,9 +4174,9 @@ function viewPrayer(){
   const prog='<div class="pr-prog" title="Progreso de hoy"><div class="pr-pb"><i style="width:'+pl.pct+'%"></i></div><span><b>'+pl.prayed+'</b> de '+(pl.prayed+pl.due)+' hoy'+(pl.left?' · quedan ~'+pl.left+(pl.left===1?' tanda':' tandas'):' · todo al día')+'</span></div>';
   const hm=t=>fmt({hour:'2-digit',minute:'2-digit'},t),maxp=10;
   const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+pl.done.slice(-maxp).map(x=>'<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+esc(x.id)+'" title="Tanda de las '+hm(x.t)+' · '+x.n+' oraciones" aria-label="Tanda hecha">'+ICON.check+'</button>').join('')+
-    Array.from({length:Math.max(0,Math.min(pl.left,maxp-pl.done.length))},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>Math.max(0,maxp-pl.done.length)?'<span class="pr-more">+'+(pl.left-Math.max(0,maxp-pl.done.length))+'</span>':'')+'</div>';
+    Array.from({length:Math.max(0,Math.min(pl.left,maxp-pl.done.length))},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>Math.max(0,maxp-pl.done.length)?'<span class="pr-more">+'+(pl.left-Math.max(0,maxp-pl.done.length))+'</span>':'')+'<div class="pr-cnt" title="Motivos orados hoy"><b>'+pl.prayed+'</b><span>de '+(pl.prayed+pl.due)+'</span></div></div>';
   return '<div class="pr'+(main?' pr-main':'')+'"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l])=>'<button type="button" data-act="prFilter" data-id="'+k+'"'+((main?'todas':'resp')===k?' class="on"':'')+'>'+l+'</button>').join('')+'</div>'+
-    (main?prog:'')+'</div>'+
+    '</div>'+
     (main?dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
     '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>':'')+
     '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-act="prAreaNew">+ Área</button>'+pause:'')+'</div></div>';
