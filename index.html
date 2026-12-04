@@ -3674,7 +3674,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=342;
+const APPVER=343;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4342,7 +4342,7 @@ function prayer(){
   if(!Array.isArray(p.areas)||!p.areas.length)p.areas=[['Familia',0],['Iglesia',5],['Ministerio',4],['Personal',2],['Nación y mundo',7],['Gratitud',3]].map(([n,c])=>({id:uid(),name:n,color:PR_COLORS[c]}));
   p.cards=Array.isArray(p.cards)?p.cards:[];p.log=Array.isArray(p.log)?p.log:[];p.sess=Array.isArray(p.sess)?p.sess:[];
   if(!p.allDaily){p.allDaily=1;p.cards.forEach(c=>{c.freq='daily';});}
-  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=['hoy','urg','inact','resp'].includes(p.filter)?p.filter:'todas';prSeed(p);
+  p.blocks=p.blocks||3;p.per=p.per||8;p.filter=['hoy','urg','todas','inact','resp'].includes(p.filter)?p.filter:'hoy';prSeed(p);
   for(const c of p.cards)if(c.verse){c.detail=(c.detail?c.detail+'\n':'')+c.verse;delete c.verse;}
   return p;
 }
@@ -4393,8 +4393,8 @@ function prPlan(){
   return {seen,chunks,k,rem,need,hasAct,actDone,done:chunks.slice(0,k+(actDone?1:0)),due,size,prayed,left,urgDoneIds,urgN:urgIds.length,pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
 }
 function viewPrayer(){
-  const p=prayer(),st=prStats(),f=['todas','hoy','urg','inact','resp'].includes(p.filter)?p.filter:'todas',main=f!=='resp',pl=prPlan();
-  const seg=[['todas','Todas','heart'],['hoy','Por orar hoy','sun'],['urg','Urgentes','flame'],['inact','Archivadas','archive'],['resp','Progreso','chart']];
+  const p=prayer(),st=prStats(),f=['hoy','urg','todas','inact','resp'].includes(p.filter)?p.filter:'hoy',main=f!=='resp',pl=prPlan();
+  const seg=[['hoy','Por orar hoy','sun'],['urg','Urgentes','flame'],['todas','Todas','heart'],['inact','Archivadas','archive'],['resp','Progreso','chart']];
   const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
   const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
     const fl=pa?'inact':c.status==='active'?'todas'+(due?' hoy':'')+(c.urgent?' urg':''):'';
