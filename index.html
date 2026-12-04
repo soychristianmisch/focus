@@ -3363,7 +3363,9 @@ button.pr-dot.act{cursor:pointer}
 .prc.ans.on{background:color-mix(in srgb,var(--ac,var(--pray)) 16%,transparent);border-color:var(--ac,var(--pray));color:var(--ink)}
 .pcn-fl{gap:4px!important}
 .pcn-chips{gap:6px;flex-wrap:nowrap}.pcn-chips .prc{padding:7px 10px;font-size:13.5px;gap:6px;white-space:nowrap}
-@media (max-width:520px){.pcn-chips{flex-wrap:wrap}}
+@media (max-width:520px){.pcn-chips{flex-wrap:nowrap;gap:4px}.pcn-chips .prc{flex:1 1 0;min-width:0;justify-content:center;padding:7px 4px;font-size:12.5px;gap:4px}.pcn-chips .prc svg{width:14px;height:14px;flex:none}.pcn-chips .prc span{overflow:hidden;text-overflow:ellipsis}}
+/* v339 sin líneas alrededor de las etiquetas */
+.pcn-chips{border-top:0!important;padding-top:6px!important;margin-top:2px!important}.pcn-stats{border-top:0!important;margin-top:0!important;padding-top:8px!important}
 .pr-board.anim .pr-card,.pr-board.anim .pr-col,.pr-board.anim .pr-add,.pr-board.anim .pr-empty,.pr-board.anim .pr-newcol{transition:height .45s cubic-bezier(.4,0,.2,1),opacity .35s ease,margin .45s cubic-bezier(.4,0,.2,1),padding .45s cubic-bezier(.4,0,.2,1),border-width .45s ease,transform .45s ease}
 .pr-card.hid{margin-top:-8px!important;transform:scale(.96)}
 /* v335 tarjeta de tanda */
@@ -3389,6 +3391,7 @@ button.pr-dot.act{cursor:pointer}
 body.prv .fab{background:#fff!important;box-shadow:0 8px 24px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.14)!important;border:1px solid var(--line)}
 body.prv .fab svg{display:none}
 body.prv .fab::after{content:"";width:22px;height:22px;border:3.5px solid #161616;border-radius:50%;box-sizing:border-box}
+@media (max-width:520px){.pcn-chips .prc{flex-direction:column;gap:3px;padding:7px 2px 6px;font-size:11.5px;border-radius:14px;line-height:1.15}.pcn-chips .prc span{overflow:visible;text-overflow:clip}}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3670,7 +3673,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=338;
+const APPVER=339;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
