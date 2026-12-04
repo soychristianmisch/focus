@@ -3393,6 +3393,18 @@ body.prv .fab svg{display:none}
 body.prv .fab::after{content:"";width:22px;height:22px;border:3.5px solid #fff;border-radius:50%;box-sizing:border-box}
 @media (max-width:520px){.pcn-chips .prc{flex-direction:column;gap:3px;padding:7px 2px 6px;font-size:11.5px;border-radius:14px;line-height:1.15}.pcn-chips .prc span{overflow:visible;text-overflow:clip}}
 @media (max-width:520px){.prm-card textarea.pcn-t{font-size:32px!important;line-height:1.18}.prm-card textarea.pcn-d{font-size:17px!important}}
+/* v344 kanban horizontal en escritorio, menú del área */
+.pr-board.kb{display:flex;flex-direction:row;align-items:flex-start;gap:14px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 16px;scroll-padding:0 16px}
+.pr-board.kb>.pr-col{flex:0 0 310px;width:310px;box-sizing:border-box}
+.pr-board.kb>.pr-newcol{flex:0 0 220px;width:220px;align-self:flex-start;min-height:64px}
+.pr-board.kb>.pr-col.hid{margin-right:-14px!important;padding-left:0!important;padding-right:0!important;border-left-width:0!important;border-right-width:0!important}
+.pr-board.anim.kb>.pr-col{transition:width .45s cubic-bezier(.4,0,.2,1),flex-basis .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1),opacity .28s ease,margin .45s cubic-bezier(.4,0,.2,1),padding .45s cubic-bezier(.4,0,.2,1),border-width .45s ease}
+.pr-col>header{cursor:default}.pr-col>header b[data-act]{cursor:pointer}.pr-col>header b[data-act]:hover{text-decoration:underline;text-decoration-color:var(--faint)}
+.pr-k3{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.pr-k3:hover{color:var(--ink);border-color:var(--ink)}
+.prm-opts{display:flex;flex-direction:column;gap:8px;margin-top:14px}.prm-opts .btn{width:100%;justify-content:center}
+.prp-bw.fut{pointer-events:none;opacity:.5}.prp-bw.fut .prp-bt{background:transparent;border-bottom:2px dotted var(--line);height:0!important;min-height:0}.prp-bw.fut .prp-dl{color:var(--faint)}
+.pr-board.kb{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--faint) 60%,transparent) transparent}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3674,7 +3686,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=343;
+const APPVER=344;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4330,6 +4342,8 @@ const PR_IC={
  week:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+ dots:'<circle cx="6" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18" cy="12" r="1.6" fill="currentColor"/>',
+ edit:'<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/>',
  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
  archive:'<rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/>',
  trash:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.2a1 1 0 0 0 1 .8h7.4a1 1 0 0 0 1-.8L17.5 7M10 11v5M14 11v5"/>',
@@ -4394,7 +4408,7 @@ function prPlan(){
 }
 function viewPrayer(){
   const p=prayer(),st=prStats(),f=['hoy','urg','todas','inact','resp'].includes(p.filter)?p.filter:'hoy',main=f!=='resp',pl=prPlan();
-  const seg=[['hoy','Por orar hoy','sun'],['urg','Urgentes','flame'],['todas','Todas','heart'],['inact','Archivadas','archive'],['resp','Progreso','chart']];
+  const seg=[['hoy','Por orar hoy','sun'],['todas','Todas','heart'],['urg','Urgentes','flame'],['inact','Archivadas','archive'],['resp','Progreso','chart']];
   const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
   const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
     const fl=pa?'inact':c.status==='active'?'todas'+(due?' hoy':'')+(c.urgent?' urg':''):'';
@@ -4407,7 +4421,7 @@ function viewPrayer(){
   const cols=p.areas.map(a=>{
     const L=p.cards.filter(c=>c.area===a.id&&want(c));
     if(!main&&!L.length)return '';
-    return '<section class="pr-col" data-area="'+esc(a.id)+'" style="--ac:'+esc(a.color)+'"><header data-act="prArea" data-id="'+esc(a.id)+'" title="Editar el área"><i></i><b>'+esc(a.name)+'</b><span>'+L.length+'</span></header><div class="pr-cards">'+
+    return '<section class="pr-col" data-area="'+esc(a.id)+'" style="--ac:'+esc(a.color)+'"><header><i></i><b data-act="prArea" data-id="'+esc(a.id)+'" title="Editar el área">'+esc(a.name)+'</b><span>'+L.length+'</span><button type="button" class="pr-k3" data-act="prAreaMenu" data-id="'+esc(a.id)+'" title="Opciones del área" aria-label="Opciones del área">'+prSvg('dots',16)+'</button></header><div class="pr-cards">'+
       L.map(card).join('')+'<p class="pr-empty" data-ph="1">Sin tarjetas</p></div>'+
       (main?'<button type="button" class="pr-add" data-only="todas" data-act="prNew" data-id="'+esc(a.id)+'">+ Tarjeta</button>':'')+'</section>';
   }).join('');
@@ -4476,7 +4490,7 @@ function prProgressHtml(){
     '<p class="prp-n">Cada día se pinta según cuántas de tus peticiones oraste. Con tick, todas.</p></div>';
   const RN=prRange,days=Array.from({length:RN},(_,i)=>shift(today,i-RN+1)),tot=days.map(prExist),cn=days.map(d=>by.get(d)?.size||0),mx=Math.max(1,...tot,...cn);
   const chart='<div class="prp-c prp-cc"><div class="prp-ch"><h4>Oraciones por día</h4><div class="pr-seg prp-rg" role="group" aria-label="Rango">'+[14,30,60,90].map(n=>'<button type="button" data-act="prRange" data-id="'+n+'"'+(RN===n?' class="on"':'')+'>'+n+' días</button>').join('')+'</div></div><div class="prp-bars'+(RN>30?' dense':'')+'">'+days.map((d,i)=>
-    '<div class="prp-bw'+(d===today?' now':'')+'" data-prtip="d:'+d+'"><span class="prp-v">'+(RN<=30&&cn[i]?cn[i]:'')+'</span><div class="prp-bt" style="height:'+Math.round(tot[i]/mx*100)+'%"><i style="height:'+(tot[i]?Math.min(100,Math.round(cn[i]/tot[i]*100)):0)+'%"></i></div><span class="prp-dl">'+((RN<=14?true:RN<=30?i%5===0:i%10===0)||i===RN-1?+d.slice(8):'')+'</span></div>').join('')+'</div><p class="prp-n">La barra gris es el total de peticiones de ese día; la ámbar, por cuántas oraste. Pasa el ratón por una barra para ver cuáles.</p></div>';
+    '<div class="prp-bw'+(d===today?' now':'')+'" data-prtip="d:'+d+'"><span class="prp-v">'+(RN<=30&&cn[i]?cn[i]:'')+'</span><div class="prp-bt" style="height:'+Math.round(tot[i]/mx*100)+'%"><i style="height:'+(tot[i]?Math.min(100,Math.round(cn[i]/tot[i]*100)):0)+'%"></i></div><span class="prp-dl">'+((RN<=14?true:RN<=30?i%5===0:i%10===0)||i===RN-1?+d.slice(8):'')+'</span></div>').join('')+Array.from({length:Math.max(4,Math.round(RN*.3))},(_,k)=>{const d=shift(today,k+1),i=RN+k;return '<div class="prp-bw fut" aria-hidden="true"><span class="prp-v"></span><div class="prp-bt"></div><span class="prp-dl">'+((RN<=14?true:RN<=30?i%5===0:i%10===0)?+d.slice(8):'')+'</span></div>';}).join('')+'</div><p class="prp-n">La barra gris es el total de peticiones de ese día; la ámbar, por cuántas oraste. Pasa el ratón por una barra para ver cuáles.</p></div>';
   const N=60,ds=Array.from({length:N},(_,i)=>shift(today,i-N+1)),A=ds.map(prExist),R=ds.map(d=>ans.filter(c=>c.answeredAt&&day(c.answeredAt)<=d).length),M=Math.max(1,...A,...R),W=600,H=150;
   const pts=a=>a.map((v,i)=>Math.round(i*W/(N-1))+','+Math.round(H-v/M*H*0.92-4)).join(' ');
   const evo='<div class="prp-c"><div class="prp-ch"><h4>Evolución de las peticiones</h4><div class="prp-lg"><i style="background:var(--pray)"></i>Activas<i style="background:#4f9d69"></i>Respondidas</div></div><svg viewBox="0 0 '+W+' '+(H+4)+'" preserveAspectRatio="none" class="prp-svg"><polyline fill="none" stroke="var(--pray)" stroke-width="2.5" stroke-linejoin="round" points="'+pts(A)+'"/><polyline fill="none" stroke="#4f9d69" stroke-width="2.5" stroke-linejoin="round" points="'+pts(R)+'"/></svg><div class="prp-ax"><span>'+fmt({day:'numeric',month:'short'},dateAt(ds[0]))+'</span><span>hoy · '+A[N-1]+' activas · '+R[N-1]+' respondidas</span></div></div>';
@@ -4493,16 +4507,18 @@ function prProgressHtml(){
 /* filtros de la pestaña: las tarjetas no se mueven, solo se pliegan o se despliegan */
 function prHide(el,h,anim){
   if(h===(el.dataset.h==='1'))return;
+  const W=el.classList.contains('pr-col')&&el.parentElement?.classList.contains('kb'),D=W?'width':'height',O=W?'offsetWidth':'offsetHeight';
+  const clr=()=>{el.style.height='';el.style.width='';el.style.flexBasis='';el.style.overflow='';};
   el.dataset.h=h?'1':'';clearTimeout(el._t);clearTimeout(el._t2);
-  if(!anim){el.classList.toggle('hid',h);el.classList.toggle('gone',h);el.classList.remove('fade');el.style.height='';el.style.overflow='';return;}
+  if(!anim){el.classList.toggle('hid',h);el.classList.toggle('gone',h);el.classList.remove('fade');clr();return;}
   if(h){ /* primero se desvanece, después el hueco se cierra */
-    el.style.height=el.offsetHeight+'px';el.style.overflow='hidden';el.classList.add('fade');
-    el._t=setTimeout(()=>{void el.offsetHeight;el.classList.add('hid');el.style.height='0px';el._t2=setTimeout(()=>el.classList.add('gone'),460);},280);return;}
+    el.style[D]=el[O]+'px';if(W)el.style.flexBasis=el[O]+'px';el.style.overflow='hidden';el.classList.add('fade');
+    el._t=setTimeout(()=>{void el.offsetHeight;el.classList.add('hid');el.style[D]='0px';if(W)el.style.flexBasis='0px';el._t2=setTimeout(()=>el.classList.add('gone'),460);},280);return;}
   /* al mostrar: primero se abre el hueco, después aparece */
-  el.classList.remove('gone');el.classList.add('fade','hid');el.style.overflow='hidden';el.style.height='auto';
-  el.classList.remove('hid');const H=el.offsetHeight;el.classList.add('hid');el.style.height='0px';void el.offsetHeight;
-  el.classList.remove('hid');el.style.height=H+'px';
-  el._t=setTimeout(()=>{el.classList.remove('fade');el._t2=setTimeout(()=>{el.style.height='';el.style.overflow='';},320);},440);
+  el.classList.remove('gone');el.classList.add('fade');el.classList.remove('hid');clr();el.style.overflow='hidden';const H=el[O];
+  el.classList.add('hid');el.style[D]='0px';if(W)el.style.flexBasis='0px';void el.offsetHeight;
+  el.classList.remove('hid');el.style[D]=H+'px';if(W)el.style.flexBasis=H+'px';
+  el._t=setTimeout(()=>{el.classList.remove('fade');el._t2=setTimeout(clr,320);},440);
 }
 function prApplyFilter(anim,ff){
   const b=document.querySelector('.pr-board'),f=ff||prayer().filter;if(!b||f==='resp')return;
@@ -4520,6 +4536,7 @@ function prApplyFilter(anim,ff){
 }
 function prMasonry(){
   const b=document.querySelector('.pr-board');if(!b)return;
+  if(innerWidth>=901){b.classList.add('kb');return;}
   const n=Math.max(1,Math.floor((b.clientWidth+14)/(290+14)));if(n<2)return;
   const items=[...b.children],cs=Array.from({length:n},()=>{const d=document.createElement('div');d.className='pr-mcol';return d;});
   b.classList.add('mas');cs.forEach(c=>b.appendChild(c));
@@ -4657,18 +4674,33 @@ function prPreview(v){
     '<button type="button" class="btn pr-play big prs-go" data-k="close">He orado</button></div></div>';
   el.addEventListener('click',e=>{if(e.target.closest('[data-k]'))close();});
 }
+function prAreaDelete(id){
+  const p=prayer(),a=p.areas.find(x=>x.id===id);if(!a)return;
+  const own=p.cards.filter(c=>c.area===id),n=own.length;
+  const snap=()=>({areas:p.areas.slice(),cards:p.cards.map(c=>({...c})),log:p.log.slice()});
+  const undo=s=>()=>{p.areas=s.areas;p.cards=s.cards;p.log=s.log;save();render();};
+  const run=mode=>{const s=snap();
+    if(mode==='all'){const ids=new Set(own.map(c=>c.id));p.cards=p.cards.filter(c=>!ids.has(c.id));p.log=p.log.filter(l=>!ids.has(l.card));}
+    else own.forEach(c=>{c.area='';});
+    p.areas=p.areas.filter(x=>x.id!==id);save();render();
+    notify('Área «'+a.name+'» eliminada'+(n?(mode==='all'?' con '+n+(n===1?' motivo':' motivos'):' · '+n+(n===1?' motivo pasa':' motivos pasan')+' a la Bandeja'):''),undo(s));};
+  if(!n){run('inbox');return;}
+  const m=prModal('<h3>Eliminar «'+esc(a.name)+'»</h3><p class="prm-st">Tiene '+n+(n===1?' motivo de oración':' motivos de oración')+' (activos, archivados y respondidos). ¿Qué hacemos con '+(n===1?'él':'ellos')+'?</p>'+
+    '<div class="prm-opts"><button type="button" class="btn pr-play" data-k="inbox">Pasarlos a la Bandeja y eliminar el área</button><button type="button" class="btn danger" data-k="all">Eliminar el área con todos sus motivos</button><button type="button" class="btn" data-k="x">Cancelar</button></div>');
+  m.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;m.close();if(k!=='x')run(k);});
+}
 function prAreaModal(id){
   const p=prayer(),a=id?p.areas.find(x=>x.id===id):null,n=a?p.cards.filter(c=>c.area===a.id).length:0;let col=a?.color||PR_COLORS[p.areas.length%PR_COLORS.length];
   const m=prModal('<h3>'+(a?'Editar área':'Nueva área')+'</h3><label>Nombre<input id="prn" type="text" value="'+esc(a?.name||'')+'" placeholder="Familia, Iglesia, Trabajo…"></label>'+
     '<div class="prm-cols">'+PR_COLORS.map(c=>'<button type="button" class="prm-c'+(c===col?' on':'')+'" data-c="'+c+'" style="background:'+c+'" aria-label="Color"></button>').join('')+'</div>'+
-    (a?'<p class="prm-st">'+(n?'Tiene '+n+(n===1?' tarjeta: muévelas o elimínalas antes de borrar el área.':' tarjetas: muévelas o elimínalas antes de borrar el área.'):'Sin tarjetas.')+'</p>':'')+
-    '<div class="prm-foot">'+(a&&!n?'<button type="button" class="btn danger" data-k="del">Eliminar</button>':'')+'<span class="pr-sp"></span><button type="button" class="btn" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">Guardar</button></div>');
+    (a?'<p class="prm-st">'+(n?'Tiene '+n+(n===1?' tarjeta.':' tarjetas.'):'Sin tarjetas.')+'</p>':'')+
+    '<div class="prm-foot">'+(a?'<button type="button" class="btn danger" data-k="del">Eliminar…</button>':'')+'<span class="pr-sp"></span><button type="button" class="btn" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">Guardar</button></div>');
   const g=q=>m.querySelector(q);setTimeout(()=>g('#prn').focus(),30);
   m.addEventListener('keydown',e=>{if(e.key==='Enter')g('[data-k=ok]').click();});
   m.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){col=c.dataset.c;m.querySelectorAll('.prm-c').forEach(b=>b.classList.toggle('on',b===c));return;}
     const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
     if(k==='x')return m.close();
-    if(k==='del'){p.areas=p.areas.filter(q=>q.id!==a.id);m.close();save();render();return;}
+    if(k==='del'){m.close();prAreaDelete(a.id);return;}
     if(k==='ok'){const nm=g('#prn').value.trim();if(!nm){g('#prn').focus();return;}if(a){a.name=nm;a.color=col;}else p.areas.push({id:uid(),name:nm,color:col});m.close();save();render();}});
 }
 function prPlay(rp){
@@ -6481,6 +6513,7 @@ function onClick(e){
     case 'prNew':prCardModal(null,id);break;
     case 'prEdit':prCardModal(id);break;
     case 'prArea':prAreaModal(id);break;
+    case 'prAreaMenu':prMenu(b,[{v:'edit',label:'Editar nombre y color',icon:prSvg('edit',16)},{v:'del',label:'Eliminar área…',icon:prSvg('trash',16)}],v=>{if(v==='edit')prAreaModal(id);else prAreaDelete(id);});break;
     case 'prAreaNew':prAreaModal(null);break;
     case 'prSess':prSessModal(id);break;
     case 'prPer':{const P=prayer();prPlan();P.per=Math.min(30,Math.max(1,(P.per||8)+(+id)));save();render();break;}
