@@ -3392,6 +3392,7 @@ body.prv .fab{background:var(--pray)!important;box-shadow:0 8px 24px color-mix(i
 body.prv .fab svg{display:none}
 body.prv .fab::after{content:"";width:22px;height:22px;border:3.5px solid #fff;border-radius:50%;box-sizing:border-box}
 @media (max-width:520px){.pcn-chips .prc{flex-direction:column;gap:3px;padding:7px 2px 6px;font-size:11.5px;border-radius:14px;line-height:1.15}.pcn-chips .prc span{overflow:visible;text-overflow:clip}}
+@media (max-width:520px){.prm-card textarea.pcn-t{font-size:32px!important;line-height:1.18}.prm-card textarea.pcn-d{font-size:17px!important}}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3673,7 +3674,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=340;
+const APPVER=341;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4598,7 +4599,7 @@ function prCardModal(id,areaId){
     '<textarea id="prd" class="pcn-d" rows="2" placeholder="Añade un detalle, un versículo…"></textarea>'+
     '<div class="pcn-chips" id="prchips"></div><div class="pcn-imgs" id="primgs"></div><input type="file" id="prfile" accept="image/*" multiple hidden>'+
     (c?'<div class="pcn-stats" id="prst"></div>':'')+
-    '<div class="pcn-foot">'+(c?'<div class="pcn-fl"><button type="button" class="pcn-ib danger" data-k="del" title="Eliminar" aria-label="Eliminar">'+prSvg('trash',18)+'</button><button type="button" class="pcn-ib" data-k="prev" title="Vista previa" aria-label="Vista previa">'+prSvg('eye',18)+'</button><button type="button" class="pcn-ib'+(c.status==='paused'?' on':'')+'" data-k="pause" title="'+(c.status==='paused'?'Desarchivar':'Archivar')+'" aria-label="Archivar">'+prSvg('archive',18)+'</button></div>':'<span class="pcn-h">Intro: pasa al detalle · Cmd/Ctrl+Intro: crear</span>')+'<button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">'+(c?'Guardar':'Crear')+'</button></div></div>');
+    '<div class="pcn-foot">'+(c?'<div class="pcn-fl"><button type="button" class="pcn-ib danger" data-k="del" title="Eliminar" aria-label="Eliminar">'+prSvg('trash',18)+'</button><button type="button" class="pcn-ib" data-k="prev" title="Vista previa" aria-label="Vista previa">'+prSvg('eye',18)+'</button><button type="button" class="pcn-ib'+(c.status==='paused'?' on':'')+'" data-k="pause" title="'+(c.status==='paused'?'Desarchivar':'Archivar')+'" aria-label="Archivar">'+prSvg('archive',18)+'</button></div>':'<span class="pcn-h">Intro: pasa al detalle · Intro de nuevo: crear</span>')+'<button type="button" class="pce-t pcn-x" data-k="x">Cancelar</button><button type="button" class="btn pr-play" data-k="ok">'+(c?'Guardar':'Crear')+'</button></div></div>');
   m.classList.add('compact');
   const g=q=>m.querySelector(q),grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+'px';};
   g('#prt').value=c?.title||'';g('#prd').value=c?.detail||'';
@@ -4618,9 +4619,11 @@ function prCardModal(id,areaId){
         (c.created?'<p class="pcn-fe">Añadida el '+fmt({day:'numeric',month:'long',year:'numeric'},c.created)+(c.status==='answered'&&c.answeredAt?' · respondida el '+fmt({day:'numeric',month:'long',year:'numeric'},c.answeredAt):'')+'</p>':'');
     }
   };paint();
-  grow(g('#prt'));grow(g('#prd'));setTimeout(()=>g('#prt').focus(),30);
+  grow(g('#prt'));grow(g('#prd'));g('#prt').focus();setTimeout(()=>g('#prt').focus(),30);
   g('#prt').addEventListener('input',e=>grow(e.target));g('#prd').addEventListener('input',e=>grow(e.target));
   g('#prt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey&&!e.isComposing){e.preventDefault();g('#prd').focus();}});
+  /* en una oración nueva, un segundo Intro (en el detalle) la crea; Mayús+Intro hace una línea nueva */
+  if(!c)g('#prd').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey&&!e.isComposing){e.preventDefault();g('[data-k=ok]').click();}});
   const done=()=>{m.close();save();render();};
   const read=()=>({title:g('#prt').value.trim().replace(/\s+/g,' '),detail:g('#prd').value.trim(),area,freq,urgent:urg,imgs});
   const ck=e=>{if(!m.isConnected){document.removeEventListener('keydown',ck,true);return;}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!document.getElementById('prc')&&!document.getElementById('prs')){e.preventDefault();e.stopPropagation();g('[data-k=ok]').click();}};
