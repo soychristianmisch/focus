@@ -3651,8 +3651,9 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
 .recurcard.dc-imp .task:not(.running):not(.paused) .tplay:not(.on),.task.isimp:not(.running):not(.paused) .tplay:not(.on),.hoytab .recurcard.dc-imp .tplay:not(.on),:root[data-theme=dark] .hoytab .recurcard.dc-imp .tplay:not(.on){background:rgba(255,255,255,.24)!important;color:#fff!important;opacity:1!important}
 .recurcard.dc-imp .task:not(.running):not(.paused) .tplay:not(.on):hover,.task.isimp:not(.running):not(.paused) .tplay:not(.on):hover{background:rgba(255,255,255,.4)!important}
 .recurcard.dc-imp .task:not(.running):not(.paused) .tplay:not(.on) svg,.task.isimp:not(.running):not(.paused) .tplay:not(.on) svg,.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#fff!important;fill:currentColor!important}
-.recurcard.dc-imp .task:not(.running):not(.paused) .noteb,.recurcard.dc-imp .task:not(.running):not(.paused) .mvb,.task.isimp:not(.running):not(.paused) .noteb,.task.isimp:not(.running):not(.paused) .mvb{color:rgba(255,255,255,.72)!important;opacity:1}
-.recurcard.dc-imp .task:not(.running):not(.paused) .noteb:hover,.recurcard.dc-imp .task:not(.running):not(.paused) .mvb:hover,.task.isimp:not(.running):not(.paused) .noteb:hover,.task.isimp:not(.running):not(.paused) .mvb:hover{color:#fff!important}
+.recurcard.dc-imp .task:not(.running):not(.paused) .noteb,.recurcard.dc-imp .task:not(.running):not(.paused) .mvb,.task.isimp:not(.running):not(.paused) .noteb,.task.isimp:not(.running):not(.paused) .mvb{color:#fff!important;opacity:.4}
+.recurcard.dc-imp .task:not(.running):not(.paused) .noteb.has,.task.isimp:not(.running):not(.paused) .noteb.has{opacity:1}
+.recurcard.dc-imp .task:not(.running):not(.paused) .noteb:hover,.recurcard.dc-imp .task:not(.running):not(.paused) .mvb:hover,.task.isimp:not(.running):not(.paused) .noteb:hover,.task.isimp:not(.running):not(.paused) .mvb:hover{color:#fff!important;opacity:1}
 .task.isimp:not(.running):not(.paused) .impb,.task.isimp:not(.running):not(.paused) .impb.on{color:#fff!important;opacity:1}
 .recurcard.dc-imp .task:not(.running):not(.paused) .tworked:before,.task.isimp:not(.running):not(.paused) .tworked:before{color:rgba(255,255,255,.8)!important}
 @media(max-width:760px){
@@ -3779,6 +3780,28 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pr-ct em .pr-mvi svg{width:13px;height:13px}
 .pr-ct em .pr-mvi::after{content:'';position:absolute;inset:-9px}
 .pr-ct em .pr-mvi:hover{color:var(--ink)}
+
+/* v393 móvil: sin asas, pulsación larga para mover; sección Tareas Diarias plana; iconos más tenues */
+.hrec{margin:14px 0 0;padding:0 4px 4px;border:0;border-radius:0}
+@media(max-width:760px){
+  .hrec{padding:0 11.5px 4px}
+  .task .grip{width:0!important;min-width:0;overflow:hidden;font-size:0!important;opacity:0!important;pointer-events:none}
+  .task .grip::after{display:none}
+  .task{grid-template-columns:0 16px auto auto minmax(0,1fr) 40px 40px 40px 40px;-webkit-touch-callout:none}
+  .task:not(:focus-within){-webkit-user-select:none;user-select:none}
+  .task>:nth-child(1){width:0}
+  .task.lpick{background:var(--hover);box-shadow:0 6px 18px rgba(0,0,0,.28);border-radius:10px;opacity:.95}
+  .task .impb:not(.on),.task .noteb:not(.has),.task .mvb{opacity:.35}
+  .task .impb.on,.task .noteb.has{opacity:1}
+  .task .impb svg{width:21px;height:21px}
+}
+
+@media(max-width:760px){
+  .hoytab .sec,.hoytab .recurcard .sec{padding-left:3px!important}
+  .hoytab .addtxt{padding-left:0}
+  .hoytab .rsadd{margin-left:0;padding-left:3px}
+  .hoytab .addtxt button{padding-left:3px}
+}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4066,7 +4089,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=392;
+const APPVER=393;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4341,13 +4364,13 @@ function urlsIn(text){
 const linkLabel=u=>{try{const x=new URL(u);return x.hostname.replace(/^www\./,'')+(x.pathname.length>1?x.pathname:'');}catch(e){return u;}};
 function taskRow(t){
   const running=s.running?.id===t.id,mob=isMob();
-  const impBtn='<button type="button" class="impb'+(t.imp?' on':'')+'" data-act="toggleImp" data-id="'+esc(t.id)+'" aria-pressed="'+!!t.imp+'" aria-label="Importante" title="'+(t.imp?'Importante: hoy sí o sí (clic para quitar)':'Marcar como importante: hoy sí o sí')+'">'+IMP_SVG+'</button>';
+  const impBtn='<button type="button" class="impb'+(t.imp?' on':'')+'" data-act="toggleImp" data-id="'+esc(t.id)+'" aria-pressed="'+!!t.imp+'" aria-label="Importante" title="'+(t.imp?'Importante: hoy sí o sí (clic para quitar)':'Marcar como importante: hoy sí o sí')+'">'+ALERT_SVG.replace(' class="rcic"','')+'</button>';
   const noteBtn='<button type="button" class="noteb'+(t.note||t.imgs?.length?' has':'')+'" data-act="taskNote" data-id="'+esc(t.id)+'" aria-label="Notas" title="'+(t.note?'Ver notas de la tarea':'Añadir notas a la tarea')+'">'+NOTE_SVG+'</button>';
   const inb=t.nuevo&&!t.done;
   const inbD=inb&&!t.objective;
   const mvBtn=t.done?'':'<button type="button" class="mvb" data-act="inbPick" data-id="'+esc(t.id)+'" aria-label="Enviar a otro proyecto" title="'+(inb?'Mover a un proyecto u objetivo':'Enviar al Inbox de otro proyecto o subproyecto')+'">'+MOVE_SVG+'</button>';
   return '<div class="task'+(picked===t.id?' picked':'')+(t.done?' done':'')+(t.imp&&!t.done?' isimp':'')+(isPushed(t)?' pushed':'')+(running?' running':'')+(!running&&s.pauseId===t.id&&!t.done?' paused':'')+(!running&&s.pauseId!==t.id&&!t.done&&workedMin(t)>0.05?' touched':'')+'"'+(!running&&!t.done&&workedMin(t)>0.05?' style="--tc:'+(t.imp?'#d44c47':(projectOf(t)?.color||DAILY.color))+'"':'')+' data-task="'+esc(t.id)+'" tabindex="0">'+
-    (t.done?'<span></span>':'<span class="grip"'+(mob?'':' draggable="true"')+' data-act="taskMenu" data-drag="task" data-id="'+esc(t.id)+'" title="Arrastrar">⠿</span>')+
+    (t.done?'<span></span>':'<span class="grip"'+(mob?'':' draggable="true"')+' data-act="taskMenu" data-drag="task" data-id="'+esc(t.id)+'" title="Arrastrar">'+(mob?'':'⠿')+'</span>')+
     '<button class="check'+(t.done?' on':'')+'" data-act="toggleDone" data-id="'+esc(t.id)+'" aria-label="'+(t.done?'Reabrir':'Completar')+'"></button>'+
     '<div class="tmain fx'+(isRecur(t)?' rec':'')+'">'+editable('task.name',t.id,t.name,'title="'+esc(t.name)+'"','tname','Tarea sin nombre')+(isRecur(t)?REPEAT_SVG.replace('class="rcic"','class="rcic tr" title="Se repite cada día"'):'')+
       urlsIn(t.name).map(u=>'<a class="tlink" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Abrir '+esc(linkLabel(u))+'" aria-label="Abrir enlace">'+LINK_SVG+'</a>').join('')+
@@ -4381,9 +4404,10 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   const inDay=(dvIds?s.tasks.filter(t=>dvIds.has(t.id)):queue(selectedDate)).filter(t=>t.objective===oid);
   const dayIds=new Set(inDay.map(t=>t.id));
   const mine=(today||dayOnly)?all.filter(t=>dayIds.has(t.id)):all;
-  const keepRec=t=>daily&&isRecur(t),open=mine.filter(t=>(!t.done||keepRec(t))&&!t.nuevo),done=mine.filter(t=>t.done&&!keepRec(t));
+  const keepRec=t=>daily&&isRecur(t);let open=mine.filter(t=>(!t.done||keepRec(t))&&!t.nuevo),done=mine.filter(t=>t.done&&!keepRec(t));
   const nw=cp?[]:all.filter(t=>t.nuevo&&!t.done);
   const spec=daily&&!cp&&(!(today||dayOnly)||(dvDay||selectedDate)>=day());
+  if(spec)open=open.filter(t=>!(daily&&t.imp&&!isRecur(t)&&!t.objective));
   const impAll=spec?s.tasks.filter(t=>t.imp&&!t.done&&!t.objective):[],impIds=new Set(impAll.map(t=>t.id));
   const newCard='';const _nw=nw.length?'<div class="newcard" data-obj="'+esc(o.id)+'"><div class="newhd"><span>Nuevas</span><i class="num">'+nw.length+'</i></div><div class="tasks" data-mode="new">'+nw.map(taskRow).join('')+'</div></div>':'';
   const sections=o.sections,key=o.id;
@@ -5382,12 +5406,12 @@ function hoyTabHtml(){
   const rsL=[...(s.recurSecs||[])];for(const t of rec)if(t.rsec&&!rsL.includes(t.rsec))rsL.push(t.rsec);
   const plain=rec.filter(t=>!t.rsec||!rsL.includes(t.rsec));
   const grp=(g,L,mode)=>L.length?(g?'<div class="sec rsc ro"><span class="sname">'+esc(g)+'</span></div>':'')+'<div class="tasks" data-mode="'+mode+'">'+L.map(taskRow).join('')+'</div>':'';
-  const recBox='<div class="hrec"><div class="sec recur ro"><span class="sname">Tareas diarias</span>'+REPEAT_SVG+'</div>'+grp('',plain,'today')+rsL.map(g=>grp(g,rec.filter(t=>t.rsec===g),'today')).join('')+'<button class="rsadd" data-act="addRecur" data-id="">＋ Tarea</button></div>';
-  const dd=s.tasks.filter(t=>!t.objective&&!isRecur(t)&&!t.nuevo&&!t.done);
+  const recBox='<div class="hrec"><div class="sec recur ro"><span class="sname">Tareas Diarias</span>'+REPEAT_SVG+'</div>'+grp('',plain,'today')+rsL.map(g=>grp(g,rec.filter(t=>t.rsec===g),'today')).join('')+'<button class="rsadd" data-act="addRecur" data-id="">＋ Tarea Diaria</button></div>';
+  const dd=s.tasks.filter(t=>!t.objective&&!isRecur(t)&&!t.nuevo&&!t.done&&!t.imp);
   const dsL=[...(s.dailySections||[])].filter(x=>x!==RECUR&&x!==HOY);for(const t of dd)if(t.section&&t.section!==RECUR&&t.section!==HOY&&!dsL.includes(t.section))dsL.push(t.section);
   const dPlain=dd.filter(t=>!t.section||!dsL.includes(t.section));
   const dayBox='<div class="hday"><div class="sec recur ro"><span class="sname">Día a día</span>'+HOYDIA_SVG+'</div>'+grp('',dPlain,'list')+dsL.map(g=>grp(g,dd.filter(t=>t.section===g),'list')).join('')+'<button class="rsadd" data-act="addDaily">＋ Tarea</button></div>';
-  const green='<div class="recurcard dc dc-hoy dc-grn">'+recBox+dayBox+'</div>';
+  const green='<div class="recurcard dc dc-hoy dc-grn">'+dayBox+recBox+'</div>';
   return '<div class="hoytab">'+orange+inboxCard()+green+'</div>';
 }
 function keyBlock(inboxFirst){
@@ -8400,6 +8424,31 @@ document.addEventListener('dragend',endDrag);
   const fake={effectAllowed:'',setData(){},setDragImage(){}};
   const fire=(el,type,t)=>{const ev=new Event(type,{bubbles:true,cancelable:true});ev.clientX=t.clientX;ev.clientY=t.clientY;ev.dataTransfer=fake;el.dispatchEvent(ev);};
   const stop=()=>{clearInterval(timer);timer=0;st=null;};
+  /* pulsación larga sobre una tarea: se coge entera y se mueve; un toque normal sigue editando el título */
+  let lp=null,lpEnd=0;
+  const lpStop=()=>{if(lp){clearTimeout(lp.tm);lp=null;}};
+  document.addEventListener('contextmenu',e=>{if(isMob()&&e.target.closest?.('.task[data-task]:not(:focus-within)'))e.preventDefault();});
+  document.addEventListener('click',e=>{if(Date.now()-lpEnd<500){e.preventDefault();e.stopPropagation();}},true);
+  document.addEventListener('touchstart',e=>{
+    lpStop();
+    if(!isMob()||e.touches.length!==1||e.target.closest?.('.grip'))return;
+    const row=e.target.closest?.('.task[data-task]');
+    if(!row||row.classList.contains('done')||e.target.closest('button,a,input,textarea,select,.check,#tlq,.tl-track'))return;
+    if(row.matches(':focus-within')||document.getElementById('pop')?.classList.contains('open'))return;
+    const g=row.querySelector(':scope>.grip[data-drag]');if(!g)return;
+    const t0=e.touches[0];
+    lp={x:t0.clientX,y:t0.clientY,tm:setTimeout(()=>{
+      const l=lp;lp=null;if(!l)return;
+      const t=l.t||{clientX:l.x,clientY:l.y};
+      try{document.activeElement?.blur?.();getSelection()?.removeAllRanges();}catch(_){}
+      window._lpDrag=true;row.classList.add('lpick');
+      st={g,x:l.x,y:l.y,active:true,last:null,t};lastY=t.clientY;
+      fire(g,'dragstart',t);if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}
+      timer=setInterval(()=>{if(lastY<120)scrollBy(0,-14);else if(lastY>innerHeight-140)scrollBy(0,14);},16);
+    },420)};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{if(lp){const t=e.touches[0];lp.t=t;if(Math.hypot(t.clientX-lp.x,t.clientY-lp.y)>8)lpStop();}},{passive:true});
+  document.addEventListener('touchend',()=>{lpStop();},{passive:true});
   document.addEventListener('touchstart',e=>{
     if(!isMob()||e.touches.length!==1)return;const g=e.target.closest?.('.grip[data-drag]');if(!g)return;
     const t=e.touches[0];st={g,x:t.clientX,y:t.clientY,active:false,last:null,t};
@@ -8416,6 +8465,7 @@ document.addEventListener('dragend',endDrag);
     e.preventDefault();const t=e.changedTouches?.[0]||s0.t;
     if(e.type==='touchend'&&s0.last)fire(s0.last,'drop',t);
     fire(s0.g,'dragend',t);
+    if(window._lpDrag){window._lpDrag=false;lpEnd=Date.now();document.querySelectorAll('.lpick').forEach(x=>x.classList.remove('lpick'));}
   };
   document.addEventListener('touchend',end,{passive:false});document.addEventListener('touchcancel',end,{passive:false});
 })();
@@ -8432,7 +8482,7 @@ document.addEventListener('dragend',endDrag);
     const t=e.touches[0];sw={row,id:row.dataset.task,x:t.clientX,y:t.clientY,lock:0,dx:0,w:row.getBoundingClientRect().width};
   },{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+    if(!sw)return;if(window._lpDrag){sw=null;return;}const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
     if(!sw.lock){
       if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return;}
       if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.6)return;
