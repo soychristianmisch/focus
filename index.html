@@ -3812,7 +3812,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=363;
+const APPVER=364;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5762,7 +5762,7 @@ function timeline(projects,embedded=false,opts={}){
       const p=project(pid),rsub=sub(pid);if(!p||!rsub.length)return '';
       const hasSub=kidsOf(pid).some(k=>pset.has(k.id)),rootHide=depth===0&&!p.parent&&!(tlLevel==='sub'&&!hasSub),ownHid=s.hideP.includes(pid),skip=pid===rootId||rootHide||ownHid;
       /* subproyecto apagado con algo elegido dentro: no se dibuja su contenedor, lo elegido sale suelto */
-      const def=tlLevel!=='sub',shown=ownHid?true:(skip?def:(def!==tlPFold.has(pid))),open=skip||shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
+      const def=true,shown=ownHid?true:(skip?def:(def!==tlPFold.has(pid))),open=skip||shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
       if(open){const d2=skip?depth:depth+1;
         const its=[];
         for(const k of kidsOf(pid))if(pset.has(k.id))its.push([key(sub(k.id)),()=>node(k.id,d2)]);
