@@ -3817,7 +3817,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=366;
+const APPVER=367;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3926,8 +3926,8 @@ const BL=()=>s.tlFree?[FB]:byProj()?s.pbands:s.bands;
 const syncHours=()=>{for(let w=0;w<7;w++)s.hours[w]=Math.round(BL().reduce((a,x)=>a+(x.hours[w]||0),0)*100)/100;};
 const capacityOn=d=>((s.hoursOn?.[d]??s.hours[dow(d)])??0)*60;
 const usedOn=d=>s.entries.reduce((a,e)=>a+dayMs(e,d)/60000,0);
-/* tiempo trabajado en objetivos (Día a día no gasta capacidad de las franjas) */
-const usedBands=d=>s.entries.reduce((a,e)=>{const t=task(e.task);return t&&t.objective?a+dayMs(e,d)/60000:a;},0);
+/* tiempo trabajado en el día */
+const usedBands=d=>usedOn(d); /* todo lo trabajado hoy (también Día a día e Inbox) gasta el día: lo planificado empieza después */
 const barTask=()=>{const t=task(s.running?.id);if(t&&!t.done)return t;const q=task(s.pauseId);return q&&!q.done?q:null;};
 const current=()=>task(s.running?.id)??task(selected)??queue(selectedDate).find(t=>!t.done&&!isPushed(t));
 
@@ -5549,7 +5549,7 @@ const RESET_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const LEVELS=[['sub','Subproyectos'],['obj','Objetivos'],['sec','Secciones']];
 const RANGES=[['week','7 días',7],['2w','2 semanas',14],['month','Un mes',30],['all','Todo',0]];
 if(!lsGet('focus.v224')){lsSet('focus.tllevel','sub');lsSet('focus.plshowobj','0');lsSet('focus.v224','1');}
-let tlLevel=lsGet('focus.tllevel')||'sub',tlRange=lsGet('focus.tlrange')||'all',tlStart=day();
+let tlLevel=lsGet('focus.tllevel2')||'obj',tlRange=lsGet('focus.tlrange')||'all',tlStart=day();
 if(tlLevel==='proj')tlLevel='sub';if(!LEVELS.some(l=>l[0]===tlLevel))tlLevel='obj';if(!RANGES.some(r=>r[0]===tlRange))tlRange='all';
 const tlPFold=new Set();
 const LVL_ICO={proj:glyph('flag'),sub:_s('<path d="M6 4v9a3 3 0 0 0 3 3h10M15 12l4 4-4 4"/>'),obj:_s(STI['Más adelante']),sec:_s('<path d="M4 7h16M4 12h16M4 17h10"/>')};
@@ -5807,7 +5807,7 @@ function timeline(projects,embedded=false,opts={}){
         dr.map(r=>group(r,0)).join('')+'</section>';}}
   const real=rows.filter(r=>r.o);
   const lblD=d=>fmt({day:'numeric',month:'short'},dateAt(d)).replace('.',''),mkNav=()=>'';
-  const bar2='<div class="tlbar">'+(embedded?'':'<h2>Planificación</h2>')+(opts.scoped?'':'<div class="seg tlfree"><button data-act="tlFree" data-id="0" aria-pressed="'+!s.tlFree+'" title="Franjas por grupo, con sus horas">Agrupado</button><button data-act="tlFree" data-id="1" aria-pressed="'+!!s.tlFree+'" title="Todos los objetivos juntos, en el orden que tú elijas">Libre</button></div>')+'<span class="grow"></span><div class="seg lvl">'+LEVELS.map(([k,l])=>'<button data-act="tlLevel" data-id="'+k+'" aria-pressed="'+(k===tlLevel||(s.tlFree&&tlLevel==='sub'&&k==='obj'))+'" title="Ver hasta '+l.toLowerCase()+'">'+LVL_ICO[k]+l+'</button>').join('')+'</div>'+'<div class="seg"><button data-act="tlView" data-id="pend" aria-pressed="'+!done+'">'+ICO.pend+'Pendiente</button><button data-act="tlView" data-id="done" aria-pressed="'+done+'">'+ICO.done+'Completado</button></div>'+
+  const bar2='<div class="tlbar">'+(embedded?'':'<h2>Planificación</h2>')+(opts.scoped?'':'<div class="seg tlfree"><button data-act="tlFree" data-id="0" aria-pressed="'+!s.tlFree+'" title="Franjas por grupo, con sus horas">Agrupado</button><button data-act="tlFree" data-id="1" aria-pressed="'+!!s.tlFree+'" title="Todos los objetivos juntos, en el orden que tú elijas">Libre</button></div>')+'<span class="grow"></span><div class="seg lvl">'+LEVELS.map(([k,l])=>'<button data-act="tlLevel" data-id="'+k+'" aria-pressed="'+(k===tlLevel)+'" title="Ver hasta '+l.toLowerCase()+'">'+LVL_ICO[k]+l+'</button>').join('')+'</div>'+'<div class="seg"><button data-act="tlView" data-id="pend" aria-pressed="'+!done+'">'+ICO.pend+'Pendiente</button><button data-act="tlView" data-id="done" aria-pressed="'+done+'">'+ICO.done+'Completado</button></div>'+
     (opts.scoped?'':'<div class="seg">'+Object.keys(ZOOM).map(z=>'<button data-act="tlZoom" data-id="'+z+'" aria-pressed="'+(z===tlZoom)+'">'+z+'</button>').join('')+'</div>')+mkNav()+'<button class="btn solid" data-act="tlToday">Hoy</button></div>';
   const note=done?'Aquí ves lo que ya has trabajado: cada día con horas aparece marcado y los días sin trabajo quedan en blanco.':s.tlFree?'Modo libre: una sola franja con la capacidad diaria total. Los objetivos se colocan de arriba abajo, en el orden que elijas. Arrastra un objetivo por su título o por su barra: arriba o abajo cambia su prioridad; a otro día fija cuándo empieza. La flecha junto al subproyecto lo abre.':'Cada banda tiene sus horas al día (editables). Las secciones se colocan una detrás de otra y lo que no cabe pasa al día siguiente, a partir del '+fmt({weekday:'long',day:'numeric',month:'long'},dateAt(s.planStart&&s.planStart>day()?s.planStart:day()))+'. Arrastra un objetivo por su título: arriba o abajo cambia su turno; a otro día fija cuándo empieza. Desde Proyectos puedes soltarlo directamente sobre el día.';
   return (embedded?'':'<div class="an tlpage">')+bar2+'<div class="tl'+(done?' isdone':'')+'" id="'+(opts.id||'tl')+'" data-first="'+first+'" data-px="'+px+'"><div class="tl-in" style="--left:'+LEFT+'px;--w:'+W+'px">'+shades.join('')+(nWin?'<i class="tl-dim" style="left:'+(LEFT+xOf(shift(today,nWin)))+'px"></i>':'')+tcol+head+(body+(rows.length?'':'<div class="empty" style="padding:24px">'+(done?'Aún no hay horas trabajadas.':'No queda trabajo pendiente.')+'</div>'))+'</div></div>'+
@@ -7067,7 +7067,7 @@ function onClick(e){
     case 'tlNav':{const n=RANGES.find(r=>r[0]===tlRange)[2];tlStart=shift(tlStart,+id*(n||1));render();break;}
     case 'tlLevelMenu':openPop(b,LEVELS.map(([k,l])=>pi(l+(k===tlLevel?' ✓':''),'tlLevel','data-id="'+k+'"')).join(''),{});break;
     case 'tlFree':{setFree(id==='1');closePop();render();break;}
-    case 'tlLevel':tlLevel=id;lsSet('focus.tllevel',id);tlPFold.clear();tlOpen.clear();closePop();render();break;
+    case 'tlLevel':tlLevel=id;lsSet('focus.tllevel2',id);tlPFold.clear();tlOpen.clear();closePop();render();break;
     case 'tlPFold':{if(e.target.closest('input,button:not(.tb-title)'))break;tlPFold.has(id)?tlPFold.delete(id):tlPFold.add(id);render();break;}
     case 'objEye':{const o=objective(id);if(o){
       if(objHidden(o)){o.sched=true;if(projHidden(o.project))o.tlOn=true;else delete o.tlOn;}
