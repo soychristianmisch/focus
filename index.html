@@ -3497,11 +3497,32 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid color-mix(in srgb,var(--tn) 55%,transparent);border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
+/* v362 oración: arrastrar columnas y área nueva al final */
+.pr-board.kb>.pr-col[data-area]:not(.pr-inbox)>header{cursor:grab;touch-action:none;user-select:none}
+.pr-board.kb>.pr-col>header b[data-act]{cursor:grab}
+body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!important}
+.pr-col.pr-ph{opacity:.35;outline:2px dashed var(--ac);outline-offset:-3px}
+.pr-col.pr-ghost{position:fixed;z-index:5000;pointer-events:none;margin:0;transform:rotate(2.5deg);box-shadow:0 22px 48px rgba(0,0,0,.4);opacity:.96;flex:none}
+.pr-newarea{border:1px dashed var(--line2);border-radius:18px;background:transparent;padding:6px 8px 12px;text-align:left;cursor:default}
+.pr-board.kb>.pr-newarea{flex:0 0 310px;width:310px;box-sizing:border-box;min-height:120px}
+.pr-newarea>header{display:flex;align-items:center;gap:8px;padding:10px 8px 8px}
+.pr-newarea>header i{width:10px;height:10px;border-radius:50%;border:1.5px dashed var(--faint);flex:none}
+.pr-newarea input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15.5px;font-weight:650;outline:none;padding:2px 0}
+.pr-newarea input::placeholder{color:var(--faint);font-weight:500}
+.pr-nac{width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--mute);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.pr-nac:hover{color:var(--ink);border-color:var(--ink)}
+.pr-newarea p{margin:4px 10px 0;font-size:12.5px;color:var(--faint)}
 /* nueva tarea: guardar grande y a la derecha */
 .rcsep{height:0;border-top:1px solid color-mix(in srgb,var(--ink) 24%,transparent);margin:8px 6px 4px}
-.qc-end{justify-content:flex-end;margin-top:12px}
-.qc-end .qcsave{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center}
-@media (max-width:760px){.qc-end .qcsave{min-height:52px;padding:0 40px;font-size:17px}}
+.qc-main{align-items:flex-start;gap:14px;margin-top:8px}
+.qc-left{flex:1;min-width:0}
+.qc-btns{display:flex;align-items:center;gap:8px;min-height:48px;flex-wrap:nowrap}
+.qc-btns .qct{max-width:none;flex:0 1 auto}
+.qc-left .qc-h{margin:0 2px;line-height:1.35}
+.qc-main .qcsave{flex:none}
+.qc-main .qcsave{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center}
+@media (max-width:760px){.qc-main .qcsave{min-height:48px;padding:0 24px;font-size:16px}.qc-main{gap:8px}.qc-left .qc-h{display:none}.qc-btns{min-width:0}.qc-btns .qct{min-width:0;flex:1 1 auto}.qc-btns .qci span{display:none}}
+@media(max-width:560px){.qc-main.qc-row{flex-wrap:nowrap}.qc-btns .qct{max-width:none;order:0;flex:1 1 auto}}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3784,7 +3805,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=361;
+const APPVER=362;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4532,7 +4553,7 @@ function viewPrayer(){
     (f==='resp'?prProgressHtml():'')+
     (dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
     '<button type="button" class="pr-fab" data-act="prPlay" title="Orar" aria-label="Orar">'+ICON.play+'</button>')+
-    '<div class="pr-board">'+inbox+cols+(main?'<button type="button" class="pr-newcol" data-only="todas" data-act="prAreaNew">+ Área</button>':'')+'</div></div>';
+    '<div class="pr-board">'+inbox+cols+(main?'<section class="pr-newcol pr-newarea"><header><i></i><input id="prna" type="text" maxlength="40" placeholder="Nombre del área nueva" aria-label="Nombre del área nueva" autocomplete="off"><button type="button" class="pr-nac" data-act="prAreaAdd" aria-label="Crear área" title="Crear área">+</button></header><p>Escribe el nombre y pulsa Enter.</p></section>':'')+'</div></div>';
 }
 let prMo=0,prRange=30;
 function prTipHtml(key){
@@ -4628,7 +4649,7 @@ function prApplyFilter(anim,ff){
     else if(wasHid){clearTimeout(col._ti);inner(false);prHide(col,false,anim);} /* la sección entera entra o sale como un bloque */
     else inner(anim);
   });
-  b.querySelectorAll('.pr-newcol').forEach(e=>prHide(e,e.dataset.only!==f,anim));
+  b.querySelectorAll('.pr-newcol').forEach(e=>prHide(e,e.dataset.only?e.dataset.only!==f:false,anim));
 }
 function prMasonry(){
   const b=document.querySelector('.pr-board');if(!b)return;
@@ -4680,6 +4701,7 @@ if(!window._prDnd){window._prDnd=1;
   document.addEventListener('dragend',e=>{dragId=null;document.querySelectorAll('.pr-card.drag,.pr-col.over').forEach(x=>x.classList.remove('drag','over'));document.getElementById('prpd')?.remove();});
   document.addEventListener('dragover',e=>{const col=e.target.closest?.('.pr-col');if(!col||!dragId)return;e.preventDefault();document.querySelectorAll('.pr-col.over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over');});
   document.addEventListener('drop',e=>{const col=e.target.closest?.('.pr-col');document.getElementById('prpd')?.remove();if(!col||!dragId)return;e.preventDefault();const c=prayer().cards.find(x=>x.id===dragId);dragId=null;if(!c)return;const a=col.dataset.area||'';if(a==='__pause'){c.status='paused';}else{c.status='active';delete c.answeredAt;c.area=a;}save();render();});
+  document.addEventListener('keydown',e=>{if(e.target.id==='prna'){if(e.key==='Enter'){e.preventDefault();prAreaQuick();}else if(e.key==='Escape'){e.target.value='';e.target.blur();}return;}});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='prq'){const v=e.target.value.trim();if(!v)return;prayer().cards.push({id:uid(),title:v,area:'',freq:'daily',prio:2,status:'active',created:Date.now()});save();render();setTimeout(()=>document.getElementById('prq')?.focus(),30);}});
 }
 /* ventanas sencillas */
@@ -4784,6 +4806,52 @@ function prAreaDelete(id){
   const m=prModal('<h3>Eliminar «'+esc(a.name)+'»</h3><p class="prm-st">Tiene '+n+(n===1?' motivo de oración':' motivos de oración')+' (activos, archivados y respondidos). ¿Qué hacemos con '+(n===1?'él':'ellos')+'?</p>'+
     '<div class="prm-opts"><button type="button" class="btn pr-play" data-k="inbox">Pasarlos a la Bandeja y eliminar el área</button><button type="button" class="btn danger" data-k="all">Eliminar el área con todos sus motivos</button><button type="button" class="btn" data-k="x">Cancelar</button></div>');
   m.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;m.close();if(k!=='x')run(k);});
+}
+function prAreaQuick(){
+  const i=document.getElementById('prna'),nm=i?.value.trim();if(!i)return;if(!nm){i.focus();return;}
+  const p=prayer();p.areas.push({id:uid(),name:nm,color:PR_COLORS[p.areas.length%PR_COLORS.length]});
+  save();render();setTimeout(()=>{const b=document.querySelector('.pr-board'),n=document.getElementById('prna');if(b)b.scrollLeft=b.scrollWidth;n?.focus();},40);
+}
+/* arrastrar columnas por la cabecera, como en Trello, con desplazamiento automático en los bordes */
+if(!window._prColDnd){window._prColDnd=1;
+  document.addEventListener('pointerdown',e=>{
+    if(e.button!==0||(e.pointerType==='touch'))return;
+    const hd=e.target.closest?.('.pr-board.kb>.pr-col[data-area]:not(.pr-inbox)>header');if(!hd||e.target.closest('button,input'))return;
+    const col=hd.parentElement,board=col.parentElement,sx=e.clientX,sy=e.clientY;let on=false,ghost=null,ox=0,oy=0,px=sx,raf=0;
+    const others=()=>[...board.querySelectorAll(':scope>.pr-col[data-area]:not(.pr-inbox)')].filter(c=>c!==col&&c.dataset.h!=='1');
+    const place=()=>{
+      const list=others();let before=null;
+      for(const c of list){const r=c.getBoundingClientRect();if(px<r.left+r.width/2){before=c;break;}}
+      const nc=board.querySelector(':scope>.pr-newcol');
+      const target=before||nc||null;
+      if(target!==col.nextElementSibling)board.insertBefore(col,target);
+    };
+    const tick=()=>{
+      if(!on)return;
+      const br=board.getBoundingClientRect(),L=Math.max(br.left,0)+90,R=Math.min(br.right,innerWidth)-90;
+      let v=0;if(px>R)v=Math.min(26,(px-R)/4+4);else if(px<L)v=-Math.min(26,(L-px)/4+4);
+      if(v){board.scrollLeft+=v;place();}
+      raf=requestAnimationFrame(tick);
+    };
+    const move=ev=>{
+      px=ev.clientX;
+      if(!on){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;
+        on=true;const r=col.getBoundingClientRect();ox=sx-r.left;oy=sy-r.top;
+        ghost=col.cloneNode(true);ghost.classList.add('pr-ghost');ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';document.body.appendChild(ghost);
+        col.classList.add('pr-ph');document.body.classList.add('pr-dragging');raf=requestAnimationFrame(tick);}
+      ghost.style.left=(ev.clientX-ox)+'px';ghost.style.top=(ev.clientY-oy)+'px';place();
+    };
+    const up=()=>{
+      document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+      if(!on)return;
+      cancelAnimationFrame(raf);ghost?.remove();col.classList.remove('pr-ph');document.body.classList.remove('pr-dragging');
+      const p=prayer(),ids=[...board.querySelectorAll(':scope>.pr-col[data-area]:not(.pr-inbox)')].map(c=>c.dataset.area),pos=id=>{const i=ids.indexOf(id);return i<0?1e6:i;};
+      p.areas.sort((a,b)=>pos(a.id)-pos(b.id));
+      window._prSuppress=Date.now();save();render();
+    };
+    document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  });
+  document.addEventListener('click',e=>{if(window._prSuppress&&Date.now()-window._prSuppress<300){e.stopPropagation();e.preventDefault();window._prSuppress=0;}},true);
 }
 function prAreaModal(id){
   const p=prayer(),a=id?p.areas.find(x=>x.id===id):null,n=a?p.cards.filter(c=>c.area===a.id).length:0;let col=a?.color||PR_COLORS[p.areas.length%PR_COLORS.length];
@@ -6224,6 +6292,7 @@ function normDaily(){
   return ch;
 }
 function render(){
+  if(document.body.classList.contains('pr-dragging'))return; /* no redibujar a mitad de un arrastre de columna */
   _plan=null;
   if(normDaily()){try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}}
   const keep=captureEdit();rendering=true;
@@ -6654,6 +6723,7 @@ function onClick(e){
     case 'prArea':prAreaModal(id);break;
     case 'prAreaMenu':prMenu(b,[{v:'edit',label:'Editar nombre y color',icon:prSvg('edit',16)},{v:'del',label:'Eliminar área…',icon:prSvg('trash',16)}],v=>{if(v==='edit')prAreaModal(id);else prAreaDelete(id);});break;
     case 'prAreaNew':prAreaModal(null);break;
+    case 'prAreaAdd':prAreaQuick();break;
     case 'prSess':prSessModal(id);break;
     case 'prPer':{const P=prayer();prPlan();P.per=Math.min(30,Math.max(1,(P.per||8)+(+id)));save();render();break;}
     case 'prPlay':prPlay();break;
@@ -7315,9 +7385,10 @@ function openQuick(){
   qcTarget='';qcProj='';qcImp=false;qcDaily=false;
   const m=document.createElement('div');m.id='qc';m.className='qc';m.dataset.act='qcBg';
   m.innerHTML='<div class="qc-box" role="dialog" aria-modal="true" aria-label="Nuevo"><textarea id="qcin" rows="4" placeholder="Escribe o dicta lo que quieras apuntar…" aria-label="Nueva idea"></textarea>'+
-    '<div class="qc-row"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><button type="button" class="qct" id="qct" data-act="qcTgt" title="Elegir destino (o escribe / en el texto)">'+qcLabel()+'</button><button type="button" class="qci" id="qci" data-act="qcImp" aria-pressed="false" title="Marcar como importante (⌘I)"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Importante</span></button></div><div class="qc-row qc-end"><button class="btn solid qcsave" type="button" data-act="qcSave">Guardar</button></div>'+
-    '<div class="qcl-list" id="qcl" hidden></div>'+
-    '<p class="qc-h">⌘⇧N abre · ⌘⌥⇧N abre y dicta · / elige proyecto · ⌘I importante · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>';
+    '<div class="qc-row qc-main"><div class="qc-left"><div class="qc-btns"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><button type="button" class="qct" id="qct" data-act="qcTgt" title="Elegir destino (o escribe / en el texto)">'+qcLabel()+'</button><button type="button" class="qci" id="qci" data-act="qcImp" aria-pressed="false" title="Marcar como importante (⌘I)">'+IMP_SVG+'<span>Importante</span></button></div>'+
+    '<p class="qc-h">⌘⇧N abre · ⌘⌥⇧N abre y dicta · / elige proyecto · ⌘I importante · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>'+
+    '<button class="btn solid qcsave" type="button" data-act="qcSave">Guardar</button></div>'+
+    '<div class="qc-list-anchor"></div><div class="qcl-list" id="qcl" hidden></div></div>';
   document.body.appendChild(m);
   const ta=document.getElementById('qcin');ta.focus();
 }
