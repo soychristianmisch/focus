@@ -2320,6 +2320,8 @@ svg.hmap .mdiv{fill:none;stroke:var(--ink);stroke-opacity:.45;stroke-width:1.6;s
 .tb-bub.clk:hover .tb-seg{background:color-mix(in srgb,var(--pc) 64%,var(--card))}
 
 /* v180 jerarquía */
+.tb-dbl{width:15px;height:15px;color:var(--faint);flex:none;margin-right:-2px}
+.tb-title .rt b .tn{overflow:hidden;text-overflow:ellipsis}
 .tb-ar{width:15px;height:15px;color:var(--faint);flex:none;margin-right:-4px}
 .tb-bub.pb{border-style:dashed;background:color-mix(in srgb,var(--pc) 6%,transparent)}
 .tb-g.pg .tb-title{cursor:pointer}
@@ -3837,7 +3839,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=374;
+const APPVER=375;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5602,6 +5604,7 @@ let tlLevel=lsGet('focus.tllevel2')||'obj',tlRange=lsGet('focus.tlrange')||'all'
 if(tlLevel==='proj')tlLevel='sub';if(!LEVELS.some(l=>l[0]===tlLevel))tlLevel='obj';if(!RANGES.some(r=>r[0]===tlRange))tlRange='all';
 const tlPFold=new Set();
 const LVL_ICO={proj:glyph('flag'),sub:_s('<path d="M6 4v9a3 3 0 0 0 3 3h10M15 12l4 4-4 4"/>'),obj:_s(STI['Más adelante']),sec:_s('<path d="M4 7h16M4 12h16M4 17h10"/>')};
+const DBL=()=>LVL_ICO.obj.replace('class="bi"','class="tb-dbl"');
 const ARR='<svg class="tb-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v9a3 3 0 0 0 3 3h10M15 12l4 4-4 4"/></svg>';
 function dayTasks(oid,sec,d,plan,today){
   const ts=s.tasks.filter(t=>t.objective===oid&&!t.done&&(t.section||'')===sec),man=ts.filter(t=>!isAuto(t)),pinN=t=>Math.max(1,t.days.filter(x=>x>=today).length),pinOn=dd=>man.filter(t=>t.days.includes(dd)&&dd>=today).reduce((a,t)=>a+minutesLeft(t)/pinN(t),0);
@@ -5788,8 +5791,8 @@ function timeline(projects,embedded=false,opts={}){
     const since=o?.startOn&&!done?'<button type="button" class="tb-since" data-act="clearStart" data-id="'+oid+'" title="Quitar la fecha de inicio">desde '+fdt(o.startOn)+' ✕</button>':'';
     const path=p?projPath(p):'Día a día';
     const resetB=isInternal(o)?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+o.project+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'';
-    const title='<div class="tb-title"'+(o?' draggable="true" data-drag="tlobj" data-id="'+oid+'" data-act="tlToggle" title="'+(open?'Plegar':'Desplegar')+' secciones · arrastra a otro día para fijar el inicio"':'')+' style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'">'+(depth?ARR:'')+
-      '<div class="rt"><b>'+esc(o?o.name:'Día a día')+(o?chv(open):'')+(o?'<button type="button" class="tb-open" data-act="pjOpen" data-kind="obj" data-id="'+oid+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>':'')+resetB+'</b><div class="rm">'+(o?'<span class="atag sm">'+esc(rootProject(p)?.area||p.area)+'</span>':'')+(o&&s.tlFree?'<span class="atag sm ptg" title="'+esc(path)+'">'+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir el subproyecto «'+esc(p.name)+'»" aria-label="Abrir el subproyecto">'+OPEN_SVG+'</button></span>':'')+'<small>'+(o&&!s.tlFree?esc(path)+' · ':'')+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+(o?.deadline?' · límite '+fdt(o.deadline):'')+'</small>'+warn+since+'</div></div></div>';
+    const title='<div class="tb-title"'+(o?' draggable="true" data-drag="tlobj" data-id="'+oid+'" data-act="tlToggle" title="'+(open?'Plegar':'Desplegar')+' secciones · arrastra a otro día para fijar el inicio"':'')+' style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'">'+
+      '<div class="rt"><b>'+(depth?DBL():'')+'<span class="tn">'+esc(o?o.name:'Día a día')+'</span>'+(o?'<button type="button" class="tb-open" data-act="pjOpen" data-kind="obj" data-id="'+oid+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>':'')+(o?chv(open):'')+resetB+'</b><div class="rm">'+(o?'<span class="atag sm">'+esc(rootProject(p)?.area||p.area)+'</span>':'')+(o&&s.tlFree?'<span class="atag sm ptg" title="'+esc(path)+'">'+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir el subproyecto «'+esc(p.name)+'»" aria-label="Abrir el subproyecto">'+OPEN_SVG+'</button></span>':'')+'<small>'+(o&&!s.tlFree?esc(path)+' · ':'')+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+(o?.deadline?' · límite '+fdt(o.deadline):'')+'</small>'+warn+since+'</div></div></div>';
     return '<div class="tl-group tb-g" data-obj="'+oid+'" style="--pc:'+ac+'">'+title+'<div class="tb-bub'+(o?' clk':'')+'"'+(o?' data-act="tlToggle" data-id="'+oid+'" draggable="true" data-drag="tlmove" data-mk="obj" data-st="'+b.start+'" data-mem="'+oid+'@'+b.start+'" title="'+(open?'Clic: pliega y abre la ventana':'Clic para ver las secciones')+' · arrastra la barra para moverla en el tiempo"':'')+' style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px">'+(o?'<span class="tb-grip" aria-hidden="true"></span>':'')+'<div class="tb-r t">'+blk+'</div>'+srows+'</div></div>';
   };
   const pgroup=(p,rsub,depth,open,thin=false,tag='')=>{
@@ -5800,11 +5803,11 @@ function timeline(projects,embedded=false,opts={}){
     const blk=[...byDay].map(([d,c])=>{const cp=dayCap(band,d),x=xOf(d)+Math.min(c.a,cp)/cp*px,w=Math.max(3,Math.min((c.z-c.a)/cp*px,xOf(d)+px-x)),tx=hf(c.m);
       return '<i class="tb-blk'+(d<today?' past':'')+'" style="left:'+rel(x)+'px;width:'+w+'px" title="'+d+' · '+dur(c.m)+'">'+(tx?'<b'+(w>=34?'':' class="ov"')+'>'+tx+'</b>':'')+'</i>';}).join('');
     if(thin){const kidsT=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
-      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?ARR:'')+esc(p.name)+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
+      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?DBL():'')+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
     const metric=rsub.reduce((a,r)=>a+(done?[...r.cells.values()].reduce((x,c)=>x+c.m,0):sumMin(s.tasks.filter(t=>t.objective===r.oid&&!t.done),minutesLeft)),0),nO=rsub.filter(r=>r.o).length;
     const kids=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
-    return '<div class="tl-group tb-g pg" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-title" data-act="tlPFold" data-id="'+p.id+'" style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'" title="'+(open?'Plegar':'Desplegar')+'">'+(depth?ARR:'')+
-      '<div class="rt"><b>'+esc(p.name)+(kids?chv(open):'')+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a colocarlos en su sitio dentro de este subproyecto" aria-label="Volver a colocar">'+RESET_SVG+'</button>':'')+'</b><div class="rm"><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+'</small></div></div></div>'+
+    return '<div class="tl-group tb-g pg" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-title" data-act="tlPFold" data-id="'+p.id+'" style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'" title="'+(open?'Plegar':'Desplegar')+'">'+
+      '<div class="rt"><b>'+(depth?DBL():'')+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(kids?chv(open):'')+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a colocarlos en su sitio dentro de este subproyecto" aria-label="Volver a colocar">'+RESET_SVG+'</button>':'')+'</b><div class="rm"><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+'</small></div></div></div>'+
       '<div class="tb-bub pb" style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px"><div class="tb-r t">'+blk+'</div></div></div>';
   };
   const renderBand=(rs,bd)=>{
