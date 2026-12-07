@@ -7603,7 +7603,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dvDay&&!document.ge
   const ed=e.target.closest?.('[data-edit]');
   if(ed){
     if(e.isComposing)return;
-    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ed._enter=true;ed.blur();}
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ed._enter=true;
+      let nx='';
+      if(ed.dataset.edit==='task.min'&&parseMin(ed.textContent.replace(/\s+/g,' ').trim())!=null){
+        const L=[...document.querySelectorAll('.task:not(.done) .tmin[data-edit="task.min"]')].filter(x=>x.offsetParent!==null),i=L.indexOf(ed);
+        if(i>=0&&L[i+1])nx=L[i+1].dataset.id;
+      }
+      ed.blur();
+      if(nx)setTimeout(()=>{const n=[...document.querySelectorAll('.tmin[data-edit="task.min"]')].find(x=>x.dataset.id===nx&&x.offsetParent!==null);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'});}},40);
+    }
     else if(e.key==='Escape'){e.preventDefault();ed.textContent=ed._orig;ed._cancel=true;ed.blur();}
     else if(e.key==='Tab'&&(ed.dataset.edit==='task.name'||ed.dataset.edit==='task.min')){
       const row=ed.closest('.task'),to=row?.querySelector(ed.dataset.edit==='task.name'&&!e.shiftKey?'.tmin':ed.dataset.edit==='task.min'&&e.shiftKey?'.tname':null);
