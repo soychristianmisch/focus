@@ -3498,6 +3498,7 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
 /* nueva tarea: guardar grande y a la derecha */
+.recsep{height:0;border-top:1px solid color-mix(in srgb,var(--ink) 24%,transparent);margin:8px 6px 4px}
 .qc-end{justify-content:flex-end;margin-top:12px}
 .qc-end .qcsave{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center}
 @media (max-width:760px){.qc-end .qcsave{min-height:52px;padding:0 40px;font-size:17px}}
@@ -3783,7 +3784,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=359;
+const APPVER=360;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -6576,6 +6577,7 @@ function menuFor(kind,id,anchor){
       const proj=(q,lvl)=>{let r=row(lvl,dot(q),'proj',q.id);
         for(const c of s.projects)if(c.parent===q.id&&c.id!==q.id)r+=proj(c,lvl+1);return r;};
       h=pl('Enviar a…')+row(0,'<i class="adot" style="background:'+DAILY.color+'"></i><b>Día a día</b> <span class="psub">sección normal</span>','daily','');
+      {const rc=recentProjects();if(rc.length)h+=pl('Recientes')+rc.map(q=>{const par=q.parent&&q.parent!==q.id?project(q.parent):null;return row(0,dot(q)+(par?' <span class="psub">'+esc(par.name)+'</span>':''),'proj',q.id);}).join('')+RECENT_SEP;}
       for(const a of s.areas){const rs=rootProjects().filter(q=>q.area===a);if(!rs.length)continue;h+=pl(esc(a))+rs.map(q=>proj(q,0)).join('');}
     }
     return openPop(anchor,'<div class="inbl">'+h+'</div>');
@@ -6993,6 +6995,7 @@ function onClick(e){
     case 'inbGo':{closePop();const tk=task(id),kd=b.dataset.kind,val=b.dataset.val;if(!tk)break;
       const o=kd==='obj'?objective(val):null,q=kd==='proj'?project(val):null;if((kd==='obj'&&!o)||(kd==='proj'&&!q))break;
       tk.section='';
+      if(q)noteRecent(q.id);else if(o)noteRecent(o.project);
       if(q){tk.objective='';tk.proj=q.id;tk.nuevo=true;if(s.running?.id!==tk.id){tk.days=[];delete tk.pin;}}
       else{tk.objective=o?o.id:'';delete tk.proj;delete tk.nuevo;}
       s.tasks=s.tasks.filter(x=>x!==tk);s.tasks.push(tk);save();
@@ -7264,6 +7267,10 @@ function ensureFab(){
   document.body.appendChild(b);
 }
 let qcTarget='',qcProj='',qcImp=false,qcPO=true,qcDaily=false;
+/* recientes: los últimos 5 proyectos o subproyectos a los que se ha enviado una tarea, el más reciente primero */
+function noteRecent(pid){if(!pid)return;s.recentProj=[pid,...(s.recentProj||[]).filter(x=>x!==pid)].slice(0,5);}
+const recentProjects=()=>(s.recentProj||[]).map(project).filter(Boolean);
+const RECENT_SEP='<div class="recsep" role="separator"></div>';
 function qcLabel(){
   const o=qcTarget?objective(qcTarget):null,q=!o&&qcProj?project(qcProj):null,p=o?project(o.project):q&&q.parent?project(q.parent):null;
   const col=o?(project(o.project)?.color||'#b4b4ae'):q?(q.color||'#b4b4ae'):qcDaily?DAILY.color:'#b4b4ae';
@@ -7284,6 +7291,8 @@ function qcListHtml(flt='',po=qcPO){
   };
   let h=!nq||hit('Inbox')?row(0,'<i class="adot" style="background:#b4b4ae"></i><span>Inbox</span><em>Por defecto</em>','data-dest="inbox"',!qcTarget&&!qcProj&&!qcDaily):'';
   if(!nq||hit('Día a día'))h+=row(0,'<i class="adot" style="background:'+DAILY.color+'"></i><span>Día a día</span>','data-dest="daily"',qcDaily);
+  {const rc=recentProjects().filter(q=>hit(q.name));
+    if(rc.length)h+='<div class="qca">Recientes</div>'+rc.map(q=>{const par=q.parent&&q.parent!==q.id?project(q.parent):null;return row(0,'<i class="adot" style="background:'+q.color+'"></i><span>'+esc(q.name)+'</span>'+(par?'<small>'+esc(par.name)+'</small>':''),'data-proj="'+esc(q.id)+'"',!qcTarget&&qcProj===q.id);}).join('')+RECENT_SEP;}
   for(const a of s.areas){
     const body=rootProjects().filter(p=>p.area===a).map(p=>proj(p,0)).join('');if(!body)continue;
     h+='<div class="qca">'+esc(a)+'</div>'+body;
@@ -7316,7 +7325,7 @@ function closeQuick(){try{qrec?.stop();}catch(e){}qrec=null;document.getElementB
 function saveQuick(){
   const ta=document.getElementById('qcin'),v=ta?.value.trim();if(!v){ta?.focus();return;}
   const o=qcTarget?objective(qcTarget):null,q=!o&&qcProj?project(qcProj):null,t={...mkTask(v,10,o?o.id:'',''),nuevo:true};
-  if(q)t.proj=q.id;
+  if(q){t.proj=q.id;noteRecent(q.id);}
   if(qcDaily&&!o&&!q)delete t.nuevo;
   if(qcImp){t.imp=1;if(!o&&!q){delete t.nuevo;t.days=[day()];}}
   s.tasks.push(t);save();closeQuick();render();
