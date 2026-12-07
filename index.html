@@ -226,7 +226,7 @@ main{min-height:calc(100dvh - 48px - var(--rb,0px))}
 .legend{font-size:12px;color:var(--faint);margin-top:8px}
 
 /* menu flotante */
-#pop{position:fixed;z-index:80;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:5px;min-width:190px;max-width:340px;max-height:70vh;overflow:auto;display:none}
+#pop{position:fixed;z-index:80;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:5px;min-width:190px;max-width:min(380px,96vw);max-height:70vh;overflow:auto;display:none}
 #pop.open{display:block}
 .pi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:5px 8px;border-radius:5px;font-size:13.5px}
 .pi:hover{background:var(--hover)}.pi.sel{font-weight:600}
@@ -3502,8 +3502,15 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .plph>.eye,.plo>.eye{width:24px;height:24px;margin:0;flex:none}
 .plph>.eye+.eye,.plo>.eye+.eye{margin-left:-4px}
 .plph>.eye.fcb,.plo>.eye.fcb{margin-left:0}
-.fbg{margin:4px 0 8px}.fbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}.fbh small{opacity:.6}
-.fbr{display:flex;gap:6px;align-items:center;margin:3px 0}.fbr input{width:78px;padding:3px 6px}.fbr input[inputmode]{width:52px;text-align:right}.fbr small{opacity:.6}.fbb{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.fbnote{text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal}
+.fbgrid{display:grid;grid-template-columns:50px repeat(7,1fr) 18px;gap:3px;padding:2px 8px;align-items:center}
+.fbgrid b{font-size:11px;font-weight:650;color:var(--mute);text-align:center}
+.fbgrid input,.wkt input.ro{width:100%;min-width:0;box-sizing:border-box;text-align:center;border:1px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 0;font-size:12.5px;font-family:inherit}
+.wkt input.ro{opacity:.7;cursor:default}
+.wkt.fbw{grid-template-columns:50px repeat(7,1fr) 18px;padding:2px 8px}
+.fbgrid .bgx{padding:0;width:18px}
+.fbb{padding:4px 8px}
+@media(max-width:600px){.fbgrid input,.wkt input{font-size:11.5px}.fbgrid{gap:2px;padding:2px 4px}}
 /* v365 burbujas elegidas */
 .tl-group.pg.part>.tb-pbar{opacity:.5}
 .plp.part>.plph>.eye[data-act=projEye]{opacity:.35!important}
@@ -3802,7 +3809,10 @@ function migrate(d){
     d.bandOn={};for(const [dt,h] of Object.entries(d.hoursOn||{}))for(const b of d.bands)(d.bandOn[b.id]??={})[dt]=Math.round(h*bh[b.id]/T*100)/100;}
   d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};
   if(!d.mig366){d.mig366=1;/* reinicio de la timeline: nada elegido, sin burbujas */for(const p of d.projects)delete p.tlSel;d.hideP=[];for(const o of d.objectives){o.sched=false;delete o.tlOn;}}
-  if(!d.focusBlocks){d.focusBlocks={wk:[['06:00',90],['09:45',120],['13:15',60],['14:45',120],['17:45',90],['19:45',30],['20:45',30],['21:15',30]].map(([a,m])=>({s:a,m})),we:[]};}
+  if(!Array.isArray(d.focusBlocks)){/* franjas: {s:'06:00', m:[minutos domingo..sábado]} */
+    const old=d.focusBlocks&&d.focusBlocks.wk?d.focusBlocks:null,mk=(a,m)=>({s:a,m:[0,m,m,m,m,m,0]});
+    d.focusBlocks=(old?old.wk.map(b=>mk(b.s,b.m)):[['06:00',90],['09:45',120],['13:15',60],['14:45',120],['17:45',90],['19:45',30],['20:45',30],['21:15',30]].map(([a,m])=>mk(a,m)));
+  }
   if(!d.mig281){d.mig281=1;const kids=id=>d.projects.filter(x=>x.parent===id);const paint=p=>{p.color='#448361';kids(p.id).forEach(paint);};d.projects.filter(p=>/fuego/i.test(p.name)&&/coraz/i.test(p.name)).forEach(paint);}d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   if(!d.mig287){d.mig287=1;if(!d.tasks.some(t=>/cuentas/i.test(t.name||'')&&!t.objective)){const q=mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR);q.id='recur-cuentas-sheets';d.tasks.push(q);}}
@@ -3825,7 +3835,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=372;
+const APPVER=373;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5217,7 +5227,7 @@ function clockMarkup(t){
   return '<div class="clocklabel'+(r.over?' over':'')+'" data-clabel="'+esc(t.id)+'">'+r.label+'</div><div class="clock'+(r.over?' over':'')+'" data-clock="'+esc(t.id)+'">'+r.text+'</div>';
 }
 /* franjas de focus: momentos del día en los que puedes trabajar (lunes a viernes / fin de semana) */
-function focusBlocks(d){const w=new Date(d+'T12:00').getDay(),L=(s.focusBlocks||{})[(w===0||w===6)?'we':'wk'];return L&&L.length?L:null;}
+function focusBlocks(d){const w=new Date(d+'T12:00').getDay(),L=(Array.isArray(s.focusBlocks)?s.focusBlocks:[]).filter(b=>(b.m?.[w]||0)>0).map(b=>({s:b.s,m:b.m[w]}));return L.length?L:null;}
 function focusLeft(d,now=Date.now()){const L=focusBlocks(d);if(!L)return Math.max(0,(dateAt(d,s.dayEnd||'20:00')-now)/60000);let t=0;for(const b of L){const a=dateAt(d,b.s),e=a+b.m*60000;t+=Math.max(0,e-Math.max(a,now))/60000;}return t;}
 function focusEndStr(d){const L=focusBlocks(d);if(!L)return s.dayEnd||'20:00';let m=0;for(const b of L){const [h,mi]=b.s.split(':').map(Number);m=Math.max(m,h*60+mi+b.m);}m=Math.min(m,1439);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 function dayStats(d){
@@ -6446,7 +6456,7 @@ function openPop(anchor,html,ctx={}){
 }
 function settingsHtml(){
   const L=['D','L','M','X','J','V','S'],O=[1,2,3,4,5,6,0],h=v=>capTxt((v||0)*60);
-  const week='<div class="wkt">'+O.map(i=>'<b>'+L[i]+'</b>').join('')+O.map(i=>'<input data-pop-input="hour'+i+'" value="'+(s.hours[i]??0)+'" inputmode="decimal" aria-label="Horas '+L[i]+'">').join('')+'</div>';
+  const week='<div class="wkt fbw"><span></span>'+O.map(i=>'<b>'+L[i]+'</b>').join('')+'<span></span><span></span>'+O.map(i=>fbSum(i)>0?'<input class="ro" readonly value="'+(Math.round(fbSum(i)/60*100)/100)+'" title="Suma de las franjas de focus" aria-label="Horas '+L[i]+'">':'<input data-pop-input="hour'+i+'" value="'+(s.hours[i]??0)+'" inputmode="decimal" aria-label="Horas '+L[i]+'">').join('')+'<span></span></div>';
   const wkRow=bd=>'<div class="wkt">'+O.map(i=>'<b>'+L[i]+'</b>').join('')+O.map(i=>'<input data-pop-input="bh|'+bd.id+'|'+i+'" value="'+(bd.hours[i]||0)+'" inputmode="decimal" aria-label="'+esc(bn(bd))+' '+L[i]+'">').join('')+'</div>';
   const bands=byProj()?
     BL().map(bd=>'<div class="bgrp" style="--bc:'+bandColor(bd.id)+'"><div class="bgh"><i></i><span class="bgn ro">'+esc(bn(bd))+'</span>'+(bd.rest?'<small>resto de proyectos</small>':'<button class="bgx" data-act="bandDel" data-id="'+bd.id+'" title="Quitar proyecto">✕</button>')+'</div>'+wkRow(bd)+'</div>').join(''):
@@ -6464,12 +6474,24 @@ function settingsHtml(){
 function closePop(){popIsSettings=false;pop.classList.remove('open');pop.innerHTML='';popCtx=null;}
 const pi=(label,act,attrs='',cls='')=>'<button class="pi '+cls+'" data-act="'+act+'" '+attrs+'>'+label+'</button>';
 const pl=t=>'<div class="pl">'+t+'</div>';
+const FBD=[1,2,3,4,5,6,0],FBL={0:'D',1:'L',2:'M',3:'X',4:'J',5:'V',6:'S'};
+const fbSum=w=>(Array.isArray(s.focusBlocks)?s.focusBlocks:[]).reduce((a,b)=>a+(b.m?.[w]||0),0);
+/* la capacidad de un día con franjas es su suma */
+function fbApply(){
+  const bl=BL(),rest=bl.find(x=>x.rest)||bl.at(-1);
+  for(let w=0;w<7;w++){const t=fbSum(w);if(t<=0)continue;const nh=Math.round(t/60*100)/100,bs=bl.reduce((a,x)=>a+(x.hours[w]||0),0);
+    if(Math.abs(nh-bs)>.001){/* las franjas mandan: el reparto entre grupos se reescala y el resto absorbe el redondeo */
+      if(bs>0)for(const x of bl)x.hours[w]=Math.round((x.hours[w]||0)*nh/bs*100)/100;else rest.hours[w]=nh;
+      const d=nh-bl.reduce((a,x)=>a+(x.hours[w]||0),0);rest.hours[w]=Math.max(0,Math.round(((rest.hours[w]||0)+d)*100)/100);}
+    s.hours[w]=nh;}
+  syncHours();
+}
 const fbHtml=()=>{
-  const g=(k,title)=>{const L=(s.focusBlocks||{})[k]||[],tot=L.reduce((a,b)=>a+b.m,0);
-    return '<div class="fbg"><div class="fbh"><b>'+title+'</b><small>'+(L.length?capTxt(tot):'sin franjas: usa «Termina»')+'</small></div>'+
-      L.map((b,i)=>'<div class="fbr"><input type="time" data-pop-input="fbs|'+k+'|'+i+'" value="'+esc(b.s)+'" aria-label="Inicio"><input data-pop-input="fbm|'+k+'|'+i+'" value="'+Math.round(b.m/60*100)/100+'" inputmode="decimal" aria-label="Horas"><small>h</small><button class="bgx" data-act="fbDel" data-id="'+k+'|'+i+'" title="Quitar franja">✕</button></div>').join('')+
-      '<div class="fbb"><button class="bgc" data-act="fbAdd" data-id="'+k+'">+ Franja</button>'+(k==='we'?'<button class="bgc" data-act="fbCopy">Copiar de lunes a viernes</button>':'')+'</div></div>';};
-  return pl('Franjas de focus')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Los momentos del día en los que puedes trabajar. El tiempo que queda hoy se calcula con ellas.</div>'+g('wk','Lunes a viernes')+g('we','Fin de semana');
+  const B=Array.isArray(s.focusBlocks)?s.focusBlocks:[];
+  return pl('Franjas de focus')+'<div class="pl fbnote">Cada franja empieza a una hora; pon las horas de cada día (en blanco = nada). La suma de cada día es su capacidad y el tiempo que queda hoy se calcula con ellas.</div>'+
+    '<div class="fbgrid"><span></span>'+FBD.map(w=>'<b>'+FBL[w]+'</b>').join('')+'<span></span>'+
+    B.map((b,i)=>'<input class="fbt" data-pop-input="fbs|'+i+'" value="'+esc(b.s)+'" inputmode="numeric" aria-label="Inicio de la franja">'+FBD.map(w=>'<input data-pop-input="fbc|'+i+'|'+w+'" value="'+((b.m[w]||0)?Math.round(b.m[w]/60*100)/100:'')+'" inputmode="decimal" aria-label="Horas '+FBL[w]+'">').join('')+'<button class="bgx" data-act="fbDel" data-id="'+i+'" title="Quitar franja">✕</button>').join('')+
+    '</div><div class="fbb"><button class="bgc" data-act="fbAdd">+ Franja</button></div>';
 };
 const pinput=(label,key,type,value)=>'<div class="pinput"><label>'+label+'</label><input type="'+type+'" data-pop-input="'+key+'" value="'+esc(value)+'"></div>';
 
@@ -7200,9 +7222,8 @@ function onClick(e){
     }
     case 'tlBy':{s.tlBy=id;if(id==='projects')ensurePbands();tlPFold.clear();save();pop.innerHTML=settingsHtml();break;}
     case 'bandAdd':{s.bands.splice(Math.max(0,s.bands.length-1),0,{id:uid(),name:'Grupo '+s.bands.length,areas:[],hours:[0,1,1,1,1,1,0]});syncHours();save();pop.innerHTML=settingsHtml();break;}
-    case 'fbAdd':{const L=((s.focusBlocks??={wk:[],we:[]})[id]??=[]);L.push({s:'09:00',m:60});L.sort((a,b)=>a.s.localeCompare(b.s));save();pop.innerHTML=settingsHtml();break;}
-    case 'fbDel':{const [k,i]=id.split('|');(s.focusBlocks[k]||[]).splice(+i,1);save();pop.innerHTML=settingsHtml();break;}
-    case 'fbCopy':{s.focusBlocks.we=s.focusBlocks.wk.map(b=>({...b}));save();pop.innerHTML=settingsHtml();break;}
+    case 'fbAdd':{(Array.isArray(s.focusBlocks)?s.focusBlocks:(s.focusBlocks=[])).push({s:'09:00',m:[0,0,0,0,0,0,0]});s.focusBlocks.sort((a,b)=>a.s.localeCompare(b.s));save();pop.innerHTML=settingsHtml();break;}
+    case 'fbDel':{s.focusBlocks.splice(+id,1);fbApply();save();pop.innerHTML=settingsHtml();break;}
     case 'bandDel':{const bd=bandById(id);if(bd.rest)break;if(byProj())s.pbands=s.pbands.filter(x=>x!==bd);else s.bands=s.bands.filter(x=>x!==bd);delete s.bandOn[bd.id];syncHours();save();pop.innerHTML=settingsHtml();break;}
     case 'bandArea':{const bd=bandById(id),a=b.dataset.area;if(bd.rest)break;
       if(bd.areas.includes(a))bd.areas=bd.areas.filter(x=>x!==a);else{s.bands.forEach(x=>x.areas=x.areas.filter(y=>y!==a));bd.areas.push(a);}
@@ -7631,7 +7652,8 @@ document.addEventListener('change',e=>{
     if(!ctx.plan&&b>Date.now()){notify('El registro debe terminar en el pasado.');return;}
     item.start=a;item.end=b;save();
   }
-  else if(key.startsWith('fbs|')||key.startsWith('fbm|')){const [t,k,i]=key.split('|'),b=(s.focusBlocks[k]||[])[+i];if(b){if(t==='fbs'){if(v)b.s=v;}else{const n=capParse(v);if(Number.isFinite(n)&&n>0&&n<=24)b.m=Math.round(n*60);}s.focusBlocks[k].sort((x,y)=>x.s.localeCompare(y.s));save();pop.innerHTML=settingsHtml();}}
+  else if(key.startsWith('fbs|')){const b=s.focusBlocks[+key.slice(4)];if(b){const m=String(v).trim().match(/^(\d{1,2})(?::?(\d{2}))?$/);if(m&&+m[1]<24&&(+(m[2]||0))<60){b.s=String(+m[1]).padStart(2,'0')+':'+(m[2]||'00');s.focusBlocks.sort((x,y)=>x.s.localeCompare(y.s));save();}pop.innerHTML=settingsHtml();}}
+  else if(key.startsWith('fbc|')){const [,i,w]=key.split('|'),b=s.focusBlocks[+i],n=String(v).trim()===''?0:capParse(v);if(b&&Number.isFinite(n)&&n>=0&&n<=24){b.m[+w]=Math.round(n*60);fbApply();save();}pop.innerHTML=settingsHtml();}
   else if(key==='dayend'){if(v)s.dayEnd=v;save();}
   else if(key==='ssstart'||key==='ssend'){
     const o=objective(popCtx?.id);if(!o)return;
