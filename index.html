@@ -3456,6 +3456,14 @@ section.bubble.nh .task .tmin{margin-right:14px}}
 
 section.bubble.nh .bpbar{gap:12px}
 section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var(--ink);text-align:right;min-width:34px}
+
+/* v351 vista Focus sin calendario, marcas parciales y ojo sin tachar */
+.fcwrap{min-height:100%;display:flex;flex-direction:column}
+.fcwrap>*{flex:none}
+.eye.fcb.part{opacity:.5!important;color:var(--red)}
+.plph>.eye[data-act=projEye],.plo>.eye[data-act=objEye]{color:var(--faint)}
+.plp:not(.hid)>.plph>.eye[data-act=projEye],.plo:not(.hid)>.eye[data-act=objEye]{opacity:.85;color:var(--ink)}
+.plp.part>.plph>.eye[data-act=projEye]{opacity:.85;color:var(--ink)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3738,7 +3746,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=350;
+const APPVER=351;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5658,7 +5666,7 @@ function planItem(o,plan){
     '<div class="rt"><b>'+esc(o.name)+'</b><div class="rm"><span class="atag sm">'+esc(area)+'</span><small>'+esc(p?projPath(p):'')+'</small></div>'+
     (when?'<div class="rbw"><small class="num pwhen">'+when+'</small></div>':'')+'</div></div>';
 }
-let fcvOn=lsGet('focus.fcv')==='1';
+let fcvOn=lsGet('focus.fcv')==='1',fcvHide=fcvOn;
 const FC_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/></svg>';
 const fcAnc=p=>{let x=p,n=0;while(x&&n++<12){if(x.fc)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const fcHas=p=>descIds(p.id).some(id=>{const q=project(id);return q&&(q.fc||s.objectives.some(o=>o.project===id&&o.fc&&o.status!=='Completado'));});
@@ -5669,15 +5677,15 @@ function planRail(){
   const areas=[...s.areas];for(const p of s.projects)if(!areas.includes(p.area))areas.push(p.area);
   const live=o=>o.status!=='Completado';
   const cnt=id=>kidsOf(id).reduce((q,k)=>q+cnt(k.id),0)+s.objectives.filter(o=>o.project===id&&live(o)).length;
-  const FCB=(kind,x)=>'<button type="button" class="eye fcb'+(x.fc?' on':'')+'" data-act="fcMark" data-kind="'+kind+'" data-id="'+x.id+'" title="'+(x.fc?'Quitar de Focus':'Marcar para la vista Focus')+'" aria-label="Marcar para la vista Focus" aria-pressed="'+!!x.fc+'">'+FC_SVG+'</button>';
+  const FCB=(kind,x)=>'<button type="button" class="eye fcb'+(x.fc?' on':(kind==='proj'&&fcHas(x)?' part':''))+'" data-act="fcMark" data-kind="'+kind+'" data-id="'+x.id+'" title="'+(x.fc?'Quitar de Focus':'Marcar para la vista Focus')+'" aria-label="Marcar para la vista Focus" aria-pressed="'+!!x.fc+'">'+FC_SVG+'</button>';
   const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
   const SUBI=ARR.replace('class="tb-ar"','class="tb-ar sbi"'),OBJI=LVL_ICO.obj.replace('class="bi"','class="tb-ar"');
   const objRow=(o,depth)=>{const off=objHidden(o);
-    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'" data-fck="o:'+o.project+'"><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(off?BARS_OFF:BARS_ON)+'</button></div>';};
+    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'" data-fck="o:'+o.project+'"><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
   const item=(p,depth)=>{
     const under=fcvOn&&fcAnc(p),kids=fcvOn?fcSort(kidsOf(p.id).filter(k=>under||fcHas(k)),'p:'+p.id):kidsOf(p.id),allO=fcvOn?fcSort(s.objectives.filter(o=>o.project===p.id&&live(o)&&(under||o.fc)),'o:'+p.id):s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return projHidden(p.id)?'off':'on';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
     return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'" data-fck="'+((p.parent&&p.parent!==p.id)?'p:'+p.parent:'a:'+p.area)+'" style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?pad:(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
-      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(vis==='on'?BARS_ON:vis==='part'?BARS_PART:BARS_OFF)+'</button></div>'+
+      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+(vis==='part'?BARS_PART:BARS_ON)+'</button></div>'+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
@@ -5687,7 +5695,7 @@ function planRail(){
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
       (roots.length?roots.map(p=>item(p,0)).join(''):'<p class="pempty">Sin proyectos</p>')+'</div>';
   }).join('');
-  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+'<div class="pjsearch"><div class="pjrow"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><button type="button" class="fcvbtn'+(fcvOn?' on':'')+'" data-act="fcvToggle" aria-pressed="'+fcvOn+'" title="'+(fcvOn?'Volver a ver todo':'Ver solo lo marcado para Focus')+'" aria-label="Vista Focus">'+FC_SVG+'</button></div><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+(fcvOn&&!tree?'<p class="fcempty">Nada marcado todavía. Pasa el ratón sobre un proyecto, subproyecto u objetivo y pulsa el icono de los dos círculos.</p>':'')+(fcvOn?'':'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button>')+'</aside>';
+  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+(fcvOn?'<div class="fcwrap">':'')+'<div class="pjsearch"><div class="pjrow"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><button type="button" class="fcvbtn'+(fcvOn?' on':'')+'" data-act="fcvToggle" aria-pressed="'+fcvOn+'" title="'+(fcvOn?'Volver a ver todo':'Ver solo lo marcado para Focus')+'" aria-label="Vista Focus">'+FC_SVG+'</button></div><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+(fcvOn&&!tree?'<p class="fcempty">Nada marcado todavía. Pasa el ratón sobre un proyecto, subproyecto u objetivo y pulsa el icono de los dos círculos.</p>':'')+(fcvOn?'</div>':'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button>')+'</aside>';
 }
 function viewPlan(){return '<div class="plan2"><div class="plmain">'+timeline(s.projects,true)+'</div></div>';}
 
@@ -6176,6 +6184,7 @@ function render0(){
     else{const now=Date.now(),mins=selectedDate===day(now)?(+hour(now).slice(0,2)*60+ +hour(now).slice(3)):11*60;cal.scrollTop=Math.max(0,mins/60*80-cal.clientHeight/2);}
   }
   $$('[data-scroll]').forEach((c,i)=>{if(colScroll[i])c.scrollTop=colScroll[i];});
+  if(fcvOn&&fcvHide){const w=$('.gside .fcwrap'),a=w&&w.closest('.gside');if(a){a.scrollTop+=w.getBoundingClientRect().top-a.getBoundingClientRect().top-12;fcvHide=false;}}
   const tl=$('#tl');
   if(tl){
     if(tlScroll==='anim'){tlAnim(tl,tlMode==='done',tlpos?tlpos[0]:undefined);tlScroll=null;}
@@ -6909,7 +6918,7 @@ function onClick(e){
     case 'inbPick':menuFor('inbdest',id,b);break;
     case 'pjOpen':openPjm(b.dataset.kind,id);break;
     case 'pjmKid':{if(!pjm)break;(pjm.kids??=new Set());pjm.kids.has(id)?pjm.kids.delete(id):pjm.kids.add(id);pjmRender();break;}
-    case 'fcvToggle':{fcvOn=!fcvOn;lsSet('focus.fcv',fcvOn?'1':'0');render();break;}
+    case 'fcvToggle':{fcvOn=!fcvOn;fcvHide=fcvOn;lsSet('focus.fcv',fcvOn?'1':'0');render();break;}
     case 'fcMark':{const x=b.dataset.kind==='obj'?objective(id):project(id);if(x){if(x.fc)delete x.fc;else x.fc=true;save();}break;}
     case 'plAdd':{if(b.dataset.kind==='obj'){const o=objective(id);if(o)plNewObj(o.project,o.id);}else menuFor('pladd',id,b);break;}
     case 'plNewProj':closePop();plNewProj(id);break;
