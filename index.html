@@ -3498,7 +3498,7 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
 /* nueva tarea: guardar grande y a la derecha */
-.recsep{height:0;border-top:1px solid color-mix(in srgb,var(--ink) 24%,transparent);margin:8px 6px 4px}
+.rcsep{height:0;border-top:1px solid color-mix(in srgb,var(--ink) 24%,transparent);margin:8px 6px 4px}
 .qc-end{justify-content:flex-end;margin-top:12px}
 .qc-end .qcsave{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center}
 @media (max-width:760px){.qc-end .qcsave{min-height:52px;padding:0 40px;font-size:17px}}
@@ -3784,7 +3784,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=360;
+const APPVER=361;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -7270,7 +7270,7 @@ let qcTarget='',qcProj='',qcImp=false,qcPO=true,qcDaily=false;
 /* recientes: los últimos 5 proyectos o subproyectos a los que se ha enviado una tarea, el más reciente primero */
 function noteRecent(pid){if(!pid)return;s.recentProj=[pid,...(s.recentProj||[]).filter(x=>x!==pid)].slice(0,5);}
 const recentProjects=()=>(s.recentProj||[]).map(project).filter(Boolean);
-const RECENT_SEP='<div class="recsep" role="separator"></div>';
+const RECENT_SEP='<div class="rcsep" role="separator"></div>';
 function qcLabel(){
   const o=qcTarget?objective(qcTarget):null,q=!o&&qcProj?project(qcProj):null,p=o?project(o.project):q&&q.parent?project(q.parent):null;
   const col=o?(project(o.project)?.color||'#b4b4ae'):q?(q.color||'#b4b4ae'):qcDaily?DAILY.color:'#b4b4ae';
