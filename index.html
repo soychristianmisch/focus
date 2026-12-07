@@ -3497,6 +3497,13 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid color-mix(in srgb,var(--tn) 55%,transparent);border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
+/* v363 timeline: horas trabajadas por día */
+.tl-row.hw{height:32px;border-top:1px solid var(--line)}
+.tl-load span.tw{top:0;bottom:0;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.tl-load span.tw b{font-size:12px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.tl-load span.tw i{display:block;height:4px;border-radius:2px;background:var(--accent);align-self:flex-start;margin-left:6px;max-width:calc(100% - 12px)}
+.tl-load span.twm{bottom:0;background:var(--accent);opacity:.7;border-radius:2px 2px 0 0;cursor:pointer}
+.pdc-x.pdw{cursor:text;padding:1px 6px;border-radius:6px}.pdc-x.pdw:hover{background:var(--rbg,rgba(128,128,128,.12))}.pdc-x.pdw:focus{outline:1px solid var(--accent);background:var(--accent-soft)}
 /* v362 oración: arrastrar columnas y área nueva al final */
 .pr-board.kb>.pr-col[data-area]:not(.pr-inbox)>header{cursor:grab;touch-action:none;user-select:none}
 .pr-board.kb>.pr-col>header b[data-act]{cursor:grab}
@@ -3805,7 +3812,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=362;
+const APPVER=363;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5566,20 +5573,23 @@ function pastDayHtml(d){
   const per=new Map();
   for(const e of ENT){const t=TK.get(e.task);if(!t)continue;const m=dayMs(e,d)/60000;if(m<=0)continue;const r=per.get(t.id)||{t,m:0};r.m+=m;per.set(t.id,r);}
   for(const t of TK.values())if(isDoneD(t)&&!per.has(t.id))per.set(t.id,{t,m:0});
-  const by=new Map();for(const r of per.values()){const k=r.t.objective||'';if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
+  const TIX=new Map();[...TK.keys()].forEach((id,i)=>TIX.set(id,i));
+  const by=new Map();for(const r of per.values()){const k=r.t.objective||(r.t.nuevo&&!r.t.proj?'#inb':'');if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
   const keys=[];for(const bd of bandList())for(const o of planOrder())if(bandOf(o)===bd.id&&by.has(o.id))keys.push(o.id);
-  for(const k of by.keys())if(k&&!keys.includes(k))keys.push(k);
+  for(const k of by.keys())if(k&&k!=='#inb'&&!keys.includes(k))keys.push(k);
+  if(by.has('#inb'))keys.unshift('#inb');if(by.has(''))keys.push('');
   let tot=0,nT=0;
+  const secIx=(o,sec)=>{const L=['',...(o?o.sections:(s.dailySections||[]))],i=L.indexOf(sec||'');return i<0?999:i;};
   const cards=keys.map(k=>{
-    const o=k?OB.get(k):null,pr=o?PR.get(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>b.m-a.m),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
-    return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:'Día a día')+'</b>'+(pr?'<small>'+esc(pth(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
-      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c">'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span><span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span>'+(isDoneD(r.t)&&s.tasks.includes(r.t)?'<button type="button" class="pdc-d" data-act="doneDate" data-id="'+esc(r.t.id)+'" title="Cambiar el día en que se completó" aria-label="Cambiar el día en que se completó"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>':'')+'</div>').join('')+'</section>';}).join('');
+    const o=k?OB.get(k):null,pr=o?PR.get(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>(secIx(o,a.t.section)-secIx(o,b.t.section))||((TIX.get(a.t.id)??0)-(TIX.get(b.t.id)??0))),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
+    return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:k==='#inb'?'Inbox':'Día a día')+'</b>'+(pr?'<small>'+esc(pth(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
+      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c">'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span>'+(s.tasks.includes(r.t)?editable('task.dayworked',r.t.id,r.m>0?dur(Math.floor(r.m+1e-6)):'—','inputmode="numeric" data-day="'+d+'" data-raw="'+Math.floor(r.m+1e-6)+'" title="Tiempo de este día: suma o resta con +15, -10"','pdc-x pdw'):'<span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span>')+''+(isDoneD(r.t)&&s.tasks.includes(r.t)?'<button type="button" class="pdc-d" data-act="doneDate" data-id="'+esc(r.t.id)+'" title="Cambiar el día en que se completó" aria-label="Cambiar el día en que se completó"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>':'')+'</div>').join('')+'</section>';}).join('');
   const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
   return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
-    '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+' trabajados':'')+'</span></div></div>'+(cards?'<div class="bubbles pdcs">'+cards+'</div>':'<p class="empty">No hay trabajo registrado este día.</p>')+'</div>';
+    '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+' trabajados':'')+'</span></div></div>'+(cards?'<div class="bubbles pdcs">'+cards+'</div>':'<p class="empty">'+(d>day()?'Aún no hay nada completado en este día.':'No hay trabajo registrado este día.')+'</p>')+'</div>';
 }
 function dayModalHtml(d){
-  if(!topPanels&&d<day())return pastDayHtml(d);
+  if(!topPanels)return pastDayHtml(d);
   const today=day(),done=tlMode==='done',plan=computePlan(),wk=workedMap(),cellsOf=oid=>done?(wk.get(oid)??new Map()):(plan.get(oid)?.days??new Map());
   const order=[];
   for(const bd of bandList())for(const o of planOrder())if(bandOf(o)===bd.id)order.push(o);
@@ -5670,7 +5680,8 @@ function timeline(projects,embedded=false,opts={}){
   const n=diffDays(first,last)+1,W=n*px;
   const dates=Array.from({length:n},(_,i)=>shift(first,i));
   const xOf=d=>diffDays(first,d)*px;
-  const m1=[],m2=[],m3=[],mc=[],shades=[];
+  const m1=[],m2=[],m3=[],mc=[],shades=[],mw=[];
+  const wtot=new Map();for(const mp of wk.values())for(const [d,c] of mp)wtot.set(d,(wtot.get(d)??0)+c.m);
   dates.forEach((d,i)=>{
     const x=i*px,dd=+d.slice(8),wd=dow(d);
     if(dd===1||i===0)m1.push('<span class="m" style="left:'+x+'px">'+cap(fmt({month:'long',year:'numeric'},dateAt(d)))+'</span>');
@@ -5680,6 +5691,10 @@ function timeline(projects,embedded=false,opts={}){
     if(wd===0||wd===6)shades.push('<i class="shade" style="left:'+(LEFT+x)+'px;width:'+px+'px"></i>');
     const capm=capacityOn(d),tot=totals.get(d)??0,over=!done&&tot>capm+.5;
     if(px>=36&&!done)mc.push('<span class="cp" style="left:'+x+'px;width:'+px+'px"><span class="capin ro'+(s.hoursOn?.[d]!=null?' custom':'')+'">'+capTxt(capm)+'</span></span>');
+    {const wt=!done&&d<=today?(wtot.get(d)??0):0;
+      if(wt>.5){const wr=capm?Math.min(1,wt/capm):1;
+        mw.push(px>=48?'<span class="tw" data-act="dayOpen" data-id="'+d+'" style="left:'+x+'px;width:'+px+'px" title="Trabajado: '+dur(wt)+'"><b>'+hf(wt)+'</b><i style="width:'+wr*100+'%"></i></span>'
+          :'<span class="twm" data-act="dayOpen" data-id="'+d+'" style="left:'+x+'px;width:'+Math.max(2,px-1)+'px;height:'+Math.max(3,wr*100)+'%" title="'+d+' · '+dur(wt)+'"></span>');}}
     if(tot>.5){
       const ratio=capm?Math.min(1,tot/capm):1;
       m3.push(showN?'<span class="tc'+(over?' over':'')+'" style="left:'+x+'px;width:'+px+'px"><b>'+hf(tot)+'</b><i style="width:'+ratio*100+'%"></i></span>'
@@ -5690,7 +5705,8 @@ function timeline(projects,embedded=false,opts={}){
   const head='<div class="tl-head"><div class="tl-row hm"><div class="tl-scale" style="--w:'+W+'px">'+m1.join('')+'</div></div>'+
     '<div class="tl-row hd"><div class="tl-scale" style="--w:'+W+'px">'+m2.join('')+'</div></div>'+
     (px>=36&&!done?'<div class="tl-row hc"><div class="tl-scale" style="--w:'+W+'px">'+mc.join('')+'</div></div>':'')+
-    '<div class="tl-row ht"><div class="tl-scale tl-load" style="--w:'+W+'px">'+m3.join('')+'</div></div></div>';
+    '<div class="tl-row ht"><div class="tl-scale tl-load" style="--w:'+W+'px">'+m3.join('')+'</div></div>'+
+    (mw.length?'<div class="tl-row hw"><div class="tl-scale tl-load" style="--w:'+W+'px">'+mw.join('')+'</div></div>':'')+'</div>';
   const dayCap=(b,d)=>bandCap(b,d)||600;
   const chv=open=>'<svg class="plchev'+(open?'':' shut')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   const group=(r,depth=0)=>{
@@ -6418,6 +6434,14 @@ function setWorked(id,m){
     for(const e of s.entries.filter(x=>x.task===id&&x.end!=null).sort((x,y)=>y.start-x.start)){if(rem<=0)break;const d=e.end-e.start;if(d<=rem){s.entries=s.entries.filter(x=>x!==e);rem-=d;}else{e.end-=rem;rem=0;}}}
   (s.adjLog??=[]).push({task:id,at:Date.now(),from:Math.round(cur/60000),to:m});
 }
+function setWorkedDay(id,d,m){
+  const cur=s.entries.filter(e=>e.task===id).reduce((a,e)=>a+dayMs(e,d),0),diff=m*60000-cur;
+  if(Math.abs(diff)<1000)return;
+  if(diff>0){const end=d===day()?Date.now():dateAt(d,'12:00');s.entries.push({id:uid(),task:id,start:end-diff,end,adj:true});}
+  else{let rem=-diff;
+    for(const e of s.entries.filter(x=>x.task===id&&x.end!=null&&dayMs(x,d)>0).sort((x,y)=>y.start-x.start)){if(rem<=0)break;const q=dayMs(e,d);if(q<=rem){s.entries=s.entries.filter(x=>x!==e);rem-=q;}else{e.end-=rem;rem=0;}}}
+  (s.adjLog??=[]).push({task:id,at:Date.now(),from:Math.round(cur/60000),to:m,day:d});
+}
 /* ---------- ajustar tiempo trabajado ---------- */
 let timeRect=null;
 const CLKI='<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.4M9.5 3h5"/></svg>';
@@ -6460,6 +6484,7 @@ function commitEdit(el,info){
   let bad=false;
   switch(kind){
     case 'task.name':{const t=task(id);if(!t)return;if(!v)bad=true;else t.name=v;break;}
+    case 'task.dayworked':{const t=task(id),dd=el.dataset.day;if(!t||!dd)return;const cur=s.entries.filter(e=>e.task===id).reduce((a,e)=>a+dayMs(e,dd),0)/60000,base=Math.floor(cur+1e-6),m=evalMin(v,base);if(m==null||m>1440){notify('Escribe el tiempo en minutos. Puedes sumar o restar: 50-15 o +15.');bad=true;}else setWorkedDay(id,dd,Math.max(0,m)+(cur-base));break;}
     case 'task.worked':{const t=task(id);if(!t)return;const cur=workedMin(t),base=Math.floor(cur+1e-6),m=evalMin(v,base);if(m==null||m>10080){notify('Escribe el tiempo en minutos. Puedes sumar o restar: 50-15 o +15.');bad=true;}else setWorked(id,Math.max(0,m)+(cur-base));break;}
     case 'task.min':{const t=task(id),m=parseMin(v);if(!t)return;if(m==null||m<1||m>10080){notify('Escribe una duración válida, por ejemplo 45, 1h30 o 90m.');bad=true;}else t.minutes=m;break;}
     case 'sec.name':{
@@ -7161,7 +7186,7 @@ document.addEventListener('click',onClick);
 
 /* ---------- campos editables, teclado ---------- */
 function selectAll(el){const r=document.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r);}
-document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-edit]');if(!el)return;if(el.dataset.raw!=null)el.textContent=el.dataset.raw;el._orig=el.textContent;if(el.dataset.edit==='task.min')selectAll(el);else if(el.dataset.edit==='task.worked')placeEnd(el);});
+document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-edit]');if(!el)return;if(el.dataset.raw!=null)el.textContent=el.dataset.raw;el._orig=el.textContent;if(el.dataset.edit==='task.min')selectAll(el);else if(el.dataset.edit==='task.worked'||el.dataset.edit==='task.dayworked')placeEnd(el);});
 /* campos numéricos de horas: un clic selecciona todo */
 const numFld=el=>el?.matches?.('input[data-bcap],input[data-band],input[inputmode=decimal],input[inputmode=numeric]');
 document.addEventListener('focusin',e=>{if(numFld(e.target)){const i=e.target;setTimeout(()=>{try{i.select();}catch{}},0);i._selNext=1;}});
