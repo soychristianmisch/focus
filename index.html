@@ -3453,6 +3453,9 @@ section.bubble.nh .task .tmin{margin-right:14px}}
 .plp.hid>.plph>.eye:not(.fcb),.plo.hid>.eye:not(.fcb),.plp.part>.plph>.eye[data-act=projEye]{opacity:0}
 .plp.hid>.plph:hover>.eye:not(.fcb),.plo.hid:hover>.eye:not(.fcb),.plp.part>.plph:hover>.eye[data-act=projEye]{opacity:.55}
 .fcempty{margin:18px 12px;font-size:12.5px;line-height:1.5;color:var(--faint)}
+
+section.bubble.nh .bpbar{gap:12px}
+section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var(--ink);text-align:right;min-width:34px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3735,7 +3738,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=349;
+const APPVER=350;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4102,8 +4105,6 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
     const head=sec?'<div class="sec ro cdn"><span class="sname">'+esc(sec)+'</span>'+''+'</div>':'';
     return '<div class="secblock cdn">'+head+'<div class="tasks" data-mode="done">'+insDone(oid,sec,'',dl[0].id,true)+dl.map(t=>taskRow(t)+insDone(oid,sec,t.id,'',false)).join('')+'</div></div>';
   }).join(''):'');
-  if((dvIds||today)&&!daily&&!cp)body+='<button class="viewall pgo" data-act="objFull" data-id="'+o.id+'">Ver objetivo completo <span>›</span></button>';
-  if((dvIds||today)&&daily&&!cp)body+='<button class="viewall pgo" data-act="dailyFull">Ver día a día completo <span>›</span></button>';
   if((today||dayOnly)&&!cp)body+='<button class="viewall" data-act="'+(today?'hoyOpen':'fViewAll')+'" data-id="'+o.id+'">Ver todas las tareas <span>⌄</span></button>';
   if(closeBtn)body+='<button class="viewall" data-act="objToggle" data-id="'+o.id+'">Clic para cerrar el objetivo <span>⌃</span></button>';
   if(embed)body+='<button class="viewall" data-act="hoyClose" data-id="'+o.id+'">Volver a la vista de hoy <span>⌃</span></button>';
@@ -4116,10 +4117,10 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   const chips=(todayLeft>=1?'<span class="chipi now'+(overT?' over':'')+'" title="'+(overT?'Alguna tarea ya superó su tiempo previsto':'Tiempo previsto para hoy')+'">Previsto hoy '+hrs(todayLeft)+'</span>':'')+(leftAll>=1?'<span class="chipi rest" title="Tiempo estimado que falta">Faltan '+hrs(leftAll)+'</span>':'');
   const prog='<div class="bprog">'+barLabels(o,pr.bar)+'<b class="num">'+pr.pct+' %</b></div>';
   const lines=(today||embed||!daily)?'<span class="lines" draggable="true" data-drag="tobj" data-id="'+esc(o.id)+'" title="Mover objetivo"></span>':'';
-  const menu=((!today&&!daily)||embed||(cp&&!daily))?'<button class="iconbtn objmore" data-act="menu" data-kind="objmore" data-id="'+o.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button>':'<span></span>';
+  const menu=(!daily||embed)?'<button class="iconbtn objmore" data-act="menu" data-kind="objmore" data-id="'+o.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button>':'<span></span>';
   const gl=daily?'<span class="gl static">'+glyph('sun')+'</span>':stIcon(o,'button','data-act="menu" data-kind="status" data-id="'+o.id+'"');
   const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
-  const nh=!daily&&!cp&&!today;
+  const nh=!daily&&!cp;
   const nBtns=daily?'':((o.notion?'<a class="nbox" data-notion-edit="'+o.id+'" href="'+esc(o.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="notionEdit" data-id="'+o.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+'<button type="button" class="nbox obx" data-act="objFull" data-id="'+o.id+'" title="Abrir el objetivo en ventana" aria-label="Abrir el objetivo en ventana">'+OPEN_SVG+'</button>');
   const tags='<div class="btags">'+(proj&&!daily?'<button class="atag pick" data-act="menu" data-kind="objproj" data-id="'+o.id+'" title="Cambiar de proyecto">'+esc(proj.name)+chev+'</button><button class="pnote ext" data-act="goProj" data-id="'+proj.id+'" title="Ir al proyecto '+esc(proj.name)+'" aria-label="Ir al proyecto '+esc(proj.name)+'">'+glyph('flag')+'</button>':'')+(cp?propsCp:propsH)+'</div>';
   return '<section class="bubble'+(today?' tb':'')+(cp?' bcp':'')+(embed?' emb':'')+(nh?' nh':'')+'" data-obj="'+esc(o.id)+'" style="--pc:'+ac+';--ac:'+ac+'"><div class="bhead"'+(cp?' data-act="'+cpAct+'" data-id="'+esc(o.id)+'" title="'+(cpAct==='objOpen'?'Clic para desplegar el objetivo':'Abrir este objetivo entero')+'"':(closeBtn?' data-act="objHeadClose" data-id="'+esc(o.id)+'" title="Clic en la cabecera para cerrar el objetivo"':''))+'>'+lines+'<div class="bh-l"><div class="bh-title">'+gl+(daily?'<span class="oname">Día a día</span>':'<div class="ttl">'+editable('obj.name',o.id,o.name,'title="'+esc(o.name)+'"','oname','Objetivo sin nombre')+'</div>')+(daily||nh?'':nBtns)+'</div>'+(nh?'':tags)+'</div>'+
@@ -4786,8 +4787,8 @@ function tlRankMap(){
 }
 function dayOrder(){
   const order=[];
-  for(const t of queue(selectedDate)){if(t.done)continue;const k=t.objective||'';if(!order.includes(k))order.push(k);}
-  for(const k0 of hoyOpen){const k=k0===DAILY.id?'':k0;if(!order.includes(k)&&(k===''||objective(k)))order.push(k);}
+  for(const t of queue(selectedDate)){if(t.done)continue;const k=t.objective||'';if(k&&!order.includes(k))order.push(k);}
+  for(const k0 of hoyOpen){const k=k0===DAILY.id?'':k0;if(k&&!order.includes(k)&&objective(k))order.push(k);}
   const rk=tlRankMap(),ix=k=>k===''?1e9:(rk.get(k)??1e8);
   return order.sort((x,y)=>ix(x)-ix(y));
 }
@@ -5122,8 +5123,8 @@ function execPanel(onlyStats=false){
 }
 function planCol(){
   const list=queue(selectedDate),order=[];
-  for(const t of list){const k=t.objective||'';if(!order.includes(k))order.push(k);}
-  for(const k0 of hoyOpen){const k=k0===DAILY.id?'':k0;if(!order.includes(k)&&(k===''||objective(k)))order.push(k);}
+  for(const t of list){const k=t.objective||'';if(k&&!order.includes(k))order.push(k);}
+  for(const k0 of hoyOpen){const k=k0===DAILY.id?'':k0;if(k&&!order.includes(k)&&objective(k))order.push(k);}
   const open=list.filter(t=>!t.done),dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(selectedDate)));
   return '<div class="hoyleft" data-scroll><div class="colhead"><div><h2>Objetivos del día</h2><span class="sub">'+esc(dl)+' · '+open.length+' tareas</span></div>'+
     '<button class="iconbtn" data-act="prev" aria-label="Día anterior">‹</button><button class="btn" data-act="dayCal" aria-label="Elegir día">Hoy</button><button class="iconbtn" data-act="next" aria-label="Día siguiente">›</button></div>'+
@@ -5431,7 +5432,7 @@ function pastDayHtml(d){
   for(const t of TK.values())if(isDoneD(t)&&!per.has(t.id))per.set(t.id,{t,m:0});
   const by=new Map();for(const r of per.values()){const k=r.t.objective||'';if(!by.has(k))by.set(k,[]);by.get(k).push(r);}
   const keys=[];for(const bd of bandList())for(const o of planOrder())if(bandOf(o)===bd.id&&by.has(o.id))keys.push(o.id);
-  for(const k of by.keys())if(k&&!keys.includes(k))keys.push(k);if(by.has(''))keys.push('');
+  for(const k of by.keys())if(k&&!keys.includes(k))keys.push(k);
   let tot=0,nT=0;
   const cards=keys.map(k=>{
     const o=k?OB.get(k):null,pr=o?PR.get(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>b.m-a.m),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
@@ -5450,7 +5451,7 @@ function dayModalHtml(d){
   const hasSpec=impInDaily&&s.tasks.some(t=>!t.done&&(t.imp||(t.nuevo&&!t.objective&&!t.proj)));
   const hasDue=!done&&d===today&&s.tasks.some(t=>!t.done&&!t.objective&&!t.proj&&!t.nuevo&&!t.imp&&t.days.length&&t.days.some(x=>x<=today));
   const pushedIn=oid=>!done&&d===today&&s.tasks.some(t=>isPushed(t)&&(t.objective||'')===oid);
-  const objs=[...order,null].filter(o=>((hasSpec||hasDue)&&!o)||cellsOf(o?o.id:'').get(d)?.m>.5||pushedIn(o?o.id:''));
+  const objs=[...order].filter(o=>cellsOf(o.id).get(d)?.m>.5||pushedIn(o.id));
   let nT=0,tot=0;
   const cards=objs.map(o=>{
     const oid=o?o.id:'',c=cellsOf(oid).get(d)||{m:0,sec:new Map()},set=new Set();tot+=c.m;
@@ -5461,7 +5462,7 @@ function dayModalHtml(d){
   const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
   return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
     '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+(done?' trabajados':' planificados'):'')+'</span></div></div>'+
-    (topPanels&&!done&&d===today?(inboxCard()?'<div class="dimp">'+inboxCard()+'</div>':'')+impPanel():'')+(cards?'<div class="bubbles">'+cards+'</div>':'<p class="empty">'+(done?'No hay trabajo registrado este día.':'No hay nada planificado este día.')+'</p>')+'</div>';
+    (cards?'<div class="bubbles">'+cards+'</div>':'<p class="empty">'+(done?'No hay trabajo registrado este día.':'No hay nada planificado este día.')+'</p>')+'</div>';
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dvDay&&!document.getElementById('pjm')&&Date.now()-pjmClosedAt>150&&!document.getElementById('tnote')&&!e.target.closest?.('[contenteditable],input,textarea')){dvDay='';syncDayModal();}});
 function dayCenterHtml(d,nav){
@@ -5523,7 +5524,6 @@ function timeline(projects,embedded=false,opts={}){
     rows.push({o,p,oid,band,cells,segs,b:{start:ds[0],end:ds.at(-1)}});
   };
   for(const o of planOrder()){const p=projects.find(x=>x.id===o.project);if(p&&(!opts.only||o.id===opts.only))mkRow(o,p,bandOf(o));}
-  if(!opts.scoped)mkRow(null,null,'__daily');
   const totals=new Map();
   for(const oid of s.objectives.map(o=>o.id))for(const [d,c] of cellsOf(oid))totals.set(d,(totals.get(d)??0)+c.m);
   const all=rows.flatMap(r=>[r.b.start,r.b.end]);
@@ -5681,7 +5681,7 @@ function planRail(){
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
-  const tree=(fcvOn?'':dailyArea)+areas.map(ar=>{
+  const tree=areas.map(ar=>{
     let roots=s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id));
     if(fcvOn){roots=fcSort(roots.filter(fcHas),'a:'+ar);if(!roots.length)return '';}
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
@@ -5946,7 +5946,7 @@ function barNew(o,pct,bar){
   const oid=o.id===DAILY.id?'':o.id,list=s.tasks.filter(t=>t.objective===oid&&!t.nuevo);
   bar=bar.replace(/ title="[^"]*"/,'');
   const tot=Math.round(list.reduce((q,t)=>q+barW(t),0)),comp=Math.min(tot,Math.round(list.filter(t=>t.done).reduce((q,t)=>q+barW(t),0))),falta=Math.max(0,tot-comp);
-  return '<div class="bpn"><div class="bpbar">'+bar+'</div><div class="bpleg"><b class="num">'+pct+' %</b>'+(tot?'<span class="lgb">Falta '+hrs(falta)+'</span><span class="lgd c"><i></i>Completado '+hrs(comp)+'</span><span class="lgd t"><i></i>Total '+hrs(tot)+'</span>':'')+'</div></div>';
+  return '<div class="bpn"><div class="bpbar">'+bar+'<b class="num">'+pct+' %</b></div><div class="bpleg">'+(tot?'<span class="lgb">Falta '+hrs(falta)+'</span><span class="lgd c"><i></i>Completado '+hrs(comp)+'</span><span class="lgd t"><i></i>Total '+hrs(tot)+'</span>':'')+'</div></div>';
 }
 function tipProgress(o){
   const oid=o.id===DAILY.id?'':o.id,list=s.tasks.filter(t=>t.objective===oid&&!t.nuevo),w=t=>Math.max(0,+t.minutes||0),tot=list.reduce((q,t)=>q+w(t),0);
