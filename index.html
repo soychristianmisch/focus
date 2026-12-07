@@ -82,7 +82,8 @@ main{min-height:calc(100dvh - 48px - var(--rb,0px))}
 
 /* tareas */
 .tasks{display:block}
-.task{display:grid;grid-template-columns:24px 16px minmax(0,1fr) 64px 50px 68px 26px;align-items:center;column-gap:2px;min-height:34px;padding:2px 6px 2px 0;border-radius:6px;position:relative}
+.nodate{display:none}
+.task{display:grid;grid-template-columns:24px 16px minmax(0,1fr) 64px 50px 26px;align-items:center;column-gap:2px;min-height:34px;padding:2px 6px 2px 0;border-radius:6px;position:relative}
 .task:hover{background:var(--hover)}
 .task.picked{background:var(--accent-soft)}
 .task:focus{outline:none}
@@ -1903,6 +1904,7 @@ button.gl.sti{cursor:pointer;border:0;font:inherit}
   .task>:nth-child(7){grid-column:6;grid-row:2;justify-self:center}
   .task>:nth-child(8){grid-column:7;grid-row:2;justify-self:center}
   .task>:nth-child(9){grid-column:8;grid-row:2;justify-self:center}
+  .task>.nodate{display:block;min-width:0}
   .task .tmain{display:block;min-width:0}
   .task .tname,.bubble .tname,.bubble .task,.feed .tname{font-size:14px;line-height:20px}
   .task .tname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal!important;text-overflow:ellipsis;word-break:break-word;padding:0;margin:0}
@@ -1911,6 +1913,8 @@ button.gl.sti{cursor:pointer;border:0;font:inherit}
   .task .today,.task .when,.task .wchip{margin-left:0;font-size:12px}
   .task .impb,.task .noteb,.task .tplay{width:34px;height:34px;padding:0;opacity:1;display:grid;place-items:center;border-radius:50%}
   .task .impb svg,.task .noteb svg{width:20px;height:20px}
+  .task .mvb{width:34px;height:34px;opacity:1}
+  .task .mvb svg{width:20px;height:20px}
   .task .tplay svg{width:14px;height:14px}
   .recurcard{padding:6px 4px 8px}
   .bubble .sec,.bubble .sec.recur{padding-left:0!important;padding-right:2px;margin:0}
@@ -2513,7 +2517,7 @@ body.hasrb .fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 
 /* v203 Acción, Inbox y colocar tareas */
 .inbub{margin:0 0 22px}
-.task.inb{grid-template-columns:24px 16px auto minmax(0,1fr) 64px 50px 68px 26px}
+.task.inb{grid-template-columns:24px 16px auto minmax(0,1fr) 64px 50px 26px}
 .task.inb .idest{grid-column:3;grid-row:1;display:inline-flex;align-items:center;gap:4px;margin:0 10px 0 4px;padding:3px 8px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--mute);font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
 .task.inb .idest:hover{color:var(--ink);border-color:var(--ink)}
 .task.inb .idest svg{width:11px;height:11px}
@@ -3435,6 +3439,7 @@ section.bubble.nh .task .tworked{margin-right:11px}
 section.bubble.nh .task .tmin{margin-right:14px}}
 @media(max-width:700px){section.bubble.nh .bh-sub{flex-wrap:wrap}section.bubble.nh .bh-sub .btags{flex:1 1 100%}section.bubble.nh .bpn{flex:1 1 100%}}
 
+@media(min-width:761px){.task .tmain.fx{padding-right:10px}}
 /* v348 barra izquierda: ancho, vista Focus, acciones solo al pasar el ratón */
 .pjrow{display:flex;gap:8px;align-items:stretch;margin-left:8px}
 .plrail .pjsearch .pjrow input{margin:0;width:auto;flex:1 1 0;min-width:0}
@@ -3730,7 +3735,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=348;
+const APPVER=349;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4003,7 +4008,7 @@ function taskRow(t){
       (mob?'':impBtn+noteBtn+mvBtn)+'</div>'+
     editable('task.worked',t.id,String(shownMin(t)),'inputmode="numeric" title="Tiempo cronometrado (min). Haz clic y suma o resta: +15, -10"','tworked'+(workedMin(t)<1?' zero':''))+
     editable('task.min',t.id,String(Math.round(t.minutes)),'inputmode="numeric" title="Estimación (minutos)"','tmin')+
-    (t.done?doneChip(t):whenChip(t))+(mob?impBtn+noteBtn+mvBtn:'')+
+    '<span class="nodate" aria-hidden="true"></span>'+(mob?impBtn+noteBtn+mvBtn:'')+
     (t.done?'<span></span>':'<button class="tplay'+(running?' on':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(running?'Pausar':'Iniciar')+'" title="'+(running?'Pausar':'Empezar')+'">'+(running?ICON.pause:ICON.play)+'</button>')+
   '</div>';
 }
@@ -4065,7 +4070,6 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
     else if(sec&&today)head='<div class="sec ro"><span class="sname">'+esc(sec)+'</span><span class="smeta num">'+secTimeDay(all.filter(x=>x.section===sec&&!x.nuevo),list,dvIds?dvDay:selectedDate)+'</span></div>';
     else if(sec)head='<div class="sec" data-sec="'+esc(sec)+'" data-obj="'+o.id+'" data-secdrop="1"><span class="lines" draggable="true" data-drag="section" data-id="'+esc(sec)+'" data-obj="'+o.id+'" title="Mover sección"></span>'+
       editable('sec.name',o.id,sec,'data-sec="'+esc(sec)+'" data-obj="'+o.id+'"','sname')+'<span class="smeta num">'+secTime(all.filter(x=>x.section===sec))+'</span>'+
-      '<button class="secall" data-act="secAll" data-obj="'+o.id+'" data-sec="'+esc(sec)+'" title="Clic: todas las tareas de la sección a hoy · otro clic: elegir fecha para todas">Hoy</button>'+
       '<button class="sx" data-act="delSection" data-id="'+o.id+'" data-sec="'+esc(sec)+'" title="Borrar sección y sus tareas" aria-label="Borrar sección">✕</button></div>';
     const tm=today||embed||dayOnly;
     const rows=list.length?insLead(oid,sec,list[0].id,tm,isFirst,o.id)+list.map((t,i)=>taskRow(t)+(i<list.length-1?insMid(oid,sec,t.id,list[i+1].id,tm,o.id):'')).join(''):'';
