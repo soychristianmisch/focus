@@ -3497,6 +3497,11 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid color-mix(in srgb,var(--tn) 55%,transparent);border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
+/* v367 iconos de la barra siempre en la misma columna */
+.plph,.plo{gap:6px;padding-right:6px}
+.plph>.eye,.plo>.eye{width:24px;height:24px;margin:0;flex:none}
+.plph>.eye+.eye,.plo>.eye+.eye{margin-left:-4px}
+.plph>.eye.fcb,.plo>.eye.fcb{margin-left:0}
 /* v365 burbujas elegidas */
 .tl-group.pg.part>.tb-pbar{opacity:.5}
 .plp.part>.plph>.eye[data-act=projEye]{opacity:.35!important}
@@ -3817,7 +3822,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=367;
+const APPVER=368;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
