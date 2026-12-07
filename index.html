@@ -3721,6 +3721,32 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
   .pr-cards{gap:5px}
   .pr-card{padding:7px 8px 7px 10px}
 }
+
+/* v389 proyectos y objetivos: título con play detrás, ruta en píldoras, menú con iconos, objetivo sin círculo de estado */
+.pj-tt{flex:1 1 auto;min-width:0;display:block}
+.pj-head .pj-tt .ptitle{display:inline}
+.pj-tt .genbox{display:inline-grid;vertical-align:middle;width:32px;height:32px;margin-left:10px;border-radius:9px}
+.pj-tt .genbox svg{width:14px;height:14px}
+.pj-line .pj-props{margin-left:auto}
+.pj-pills{gap:6px;margin:6px 0 4px}
+.pj-pills i{opacity:.5}
+.pj-crumb .pj-pill{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink);padding:4px 9px 4px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--pc) 45%,var(--line));background:color-mix(in srgb,var(--pc) 10%,var(--card))}
+.pj-crumb .pj-pill:hover{background:color-mix(in srgb,var(--pc) 20%,var(--card))}
+.pj-crumb .pj-pill .pdot{width:9px;height:9px;border-radius:50%;background:var(--pc);flex:none;font-style:normal}
+.pj-crumb .pj-pill .chv{width:11px;height:11px;opacity:.6}
+.pi .mi{width:16px;height:16px;vertical-align:-3px;margin-right:9px;flex:none}
+.pi .mni{display:inline-grid;place-items:center;width:16px;height:16px;border:1.6px solid currentColor;border-radius:4px;font-size:10px;font-weight:700;line-height:1;margin-right:9px;vertical-align:-3px}
+.bh-title .oname{font-size:18px}
+section.bubble.nh .bh-title .ttl{flex:0 1 auto}
+.bh-title .genbox{flex:none}
+@media(max-width:760px){
+  .pj-line{align-items:flex-start!important;flex-wrap:nowrap!important}
+  .pj-props{flex:none;align-self:flex-start;margin-top:2px}
+  .pj-props .nbox{display:none}
+  .pj-tt{flex:1 1 0}
+  .bhead .nbox:not(.genbox){display:none}
+  .bhead .ttl{flex:0 1 auto}
+}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4008,7 +4034,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=388;
+const APPVER=389;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4403,12 +4429,12 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   const prog='<div class="bprog">'+barLabels(o,pr.bar)+'<b class="num">'+pr.pct+' %</b></div>';
   const lines=(today||embed||!daily)?'<span class="lines" draggable="true" data-drag="tobj" data-id="'+esc(o.id)+'" title="Mover objetivo"></span>':'';
   const menu=(!daily||embed)?'<button class="iconbtn objmore" data-act="menu" data-kind="objmore" data-id="'+o.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button>':'<span></span>';
-  const gl=daily?'<span class="gl static">'+glyph('sun')+'</span>':stIcon(o,'button','data-act="menu" data-kind="status" data-id="'+o.id+'"');
+  const gl=daily?'<span class="gl static">'+glyph('sun')+'</span>':'';
   const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
   const nh=!daily&&!cp;
-  const nBtns=daily?'':((o.notion?'<a class="nbox" data-notion-edit="'+o.id+'" href="'+esc(o.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="notionEdit" data-id="'+o.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+'<button type="button" class="nbox obx" data-act="objFull" data-id="'+o.id+'" title="Abrir el objetivo en ventana" aria-label="Abrir el objetivo en ventana">'+OPEN_SVG+'</button>'+GBOX('obj',o.id));
+  const nBtns=daily?'':((o.notion?'<a class="nbox" data-notion-edit="'+o.id+'" href="'+esc(o.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="notionEdit" data-id="'+o.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+'<button type="button" class="nbox obx" data-act="objFull" data-id="'+o.id+'" title="Abrir el objetivo en ventana" aria-label="Abrir el objetivo en ventana">'+OPEN_SVG+'</button>');
   const tags='<div class="btags">'+(proj&&!daily?'<button class="atag pick" data-act="menu" data-kind="objproj" data-id="'+o.id+'" title="Cambiar de proyecto">'+esc(proj.name)+chev+'</button><button class="pnote ext" data-act="goProj" data-id="'+proj.id+'" title="Ir al proyecto '+esc(proj.name)+'" aria-label="Ir al proyecto '+esc(proj.name)+'">'+glyph('flag')+'</button>':'')+(cp?propsCp:propsH)+'</div>';
-  return '<section class="bubble'+(today?' tb':'')+(cp?' bcp':'')+(embed?' emb':'')+(nh?' nh':'')+'" data-obj="'+esc(o.id)+'" style="--pc:'+ac+';--ac:'+ac+'"><div class="bhead"'+(cp?' data-act="'+cpAct+'" data-id="'+esc(o.id)+'" title="'+(cpAct==='objOpen'?'Clic para desplegar el objetivo':'Abrir este objetivo entero')+'"':(closeBtn?' data-act="objHeadClose" data-id="'+esc(o.id)+'" title="Clic en la cabecera para cerrar el objetivo"':''))+'>'+lines+'<div class="bh-l"><div class="bh-title">'+gl+(daily?'<span class="oname">Día a día</span>':'<div class="ttl">'+editable('obj.name',o.id,o.name,'title="'+esc(o.name)+'"','oname','Objetivo sin nombre')+'</div>')+(daily||nh?'':nBtns)+'</div>'+(nh?'':tags)+'</div>'+
+  return '<section class="bubble'+(today?' tb':'')+(cp?' bcp':'')+(embed?' emb':'')+(nh?' nh':'')+'" data-obj="'+esc(o.id)+'" style="--pc:'+ac+';--ac:'+ac+'"><div class="bhead"'+(cp?' data-act="'+cpAct+'" data-id="'+esc(o.id)+'" title="'+(cpAct==='objOpen'?'Clic para desplegar el objetivo':'Abrir este objetivo entero')+'"':(closeBtn?' data-act="objHeadClose" data-id="'+esc(o.id)+'" title="Clic en la cabecera para cerrar el objetivo"':''))+'>'+lines+'<div class="bh-l"><div class="bh-title">'+gl+(daily?'<span class="oname">Día a día</span>':'<div class="ttl">'+editable('obj.name',o.id,o.name,'title="'+esc(o.name)+'"','oname','Objetivo sin nombre')+'</div>')+(daily?'':GBOX('obj',o.id))+(daily||nh?'':nBtns)+'</div>'+(nh?'':tags)+'</div>'+
     (nh?'<div class="bh-acts">'+nBtns+menu+'</div><div class="bh-sub">'+tags+barNew(o,pr.pct,pr.bar)+'</div>':'<div class="bh-r">'+prog+'<div class="chips2">'+chips+'</div></div>'+menu)+'</div><div class="bbody">'+body+'</div></section>';
 }
 
@@ -4529,12 +4555,7 @@ function projPage(p){
   const ent=s.entries.filter(e=>e.end&&st.oids.includes(task(e.task)?.objective)).sort((x,y)=>y.start-x.start).slice(0,8);
   const hasN=!!p.notion;
   return '<div class="pjpage" style="--pc:'+p.color+';--ac:'+p.color+'">'+
-   '<header class="pj-head"><div class="pj-line">'+editable('proj.name',p.id,p.name,'','ptitle','Proyecto sin nombre')+
-   '<div class="pj-props"><button class="p" data-act="menu" data-kind="area" data-id="'+p.id+'"><i class="adot" style="background:'+areaTone(p.area)+'"></i>'+esc(p.area)+'</button>'+
-   (hasN?'<a class="nbox" data-pnotion-edit="'+p.id+'" href="'+esc(p.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="pNotionEdit" data-id="'+p.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+
-   GBOX('proj',p.id)+'<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
-   (par?'<nav class="pj-crumb" aria-label="Ruta">'+(()=>{const chain=[];let x=p,n=0;while(x&&n++<10){chain.unshift(x);x=x.parent&&x.parent!==x.id?project(x.parent):null;}return chain.map((c,i)=>i<chain.length-1?'<button type="button" data-act="selectProject" data-id="'+esc(c.id)+'">'+esc(c.name)+'</button><i>›</i>':'<span>'+esc(c.name)+'</span>').join('');})()+'</nav>':'')+
-   editable('proj.desc',p.id,p.description,'','pdesc','Añade una descripción breve')+'</header>'+
+   pjHead(p)+
    '<div class="pj-cols"><div class="pj-left">'+
    '<section id="pj-obj" class="pj-sec"><h2>Objetivos</h2>'+(myObjs.map(o=>{const op=pjOpenObj.has(o.id);return '<div class="pj-obj'+(op?'':' folded')+'" data-fold="'+o.id+'">'+bubble(o,false,false,!op,false,'objOpen',op)+'</div>';}).join('')||(allMy.length?'':'<button class="firstobj" data-act="addObj" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>Crea tu primer objetivo</b><small>en '+esc(p.name)+'</small></span></button>'))+
    ((myObjs.length||allMy.length)?'<button class="firstobj subp" data-act="addObj" data-id="'+p.id+'"><span class="fo-plus">＋</span><span><b>Crea otro objetivo</b><small>en '+esc(p.name)+'</small></span></button>':'')+'</section>'+
@@ -6124,19 +6145,28 @@ function projInboxHtml(pid){
   const L=s.tasks.filter(t=>t.nuevo&&!t.done&&t.proj===pid);if(!L.length)return '';
   return '<div class="dimp">'+dcCard('dc-inb','Inbox',TRAY_SVG,'<div class="tasks" data-mode="list" data-inbox="1">'+L.map(taskRow).join('')+'</div>',' data-inbox="1"')+'</div>';
 }
+const PJ_CHV='<svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
+const MI=p=>'<svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const MI_OPEN=OPEN_SVG.replace('<svg','<svg class="mi"'),MI_N='<span class="mni">N</span>',MI_CHK=MI('<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.3l2.6 2.6 4.6-5.2"/>'),MI_DEL=MI('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/>');
+/* cabecera de proyecto/subproyecto: título con el play justo detrás, ⋯ a la derecha en la primera línea, y ruta de niveles superiores en píldoras */
+function pjHead(p){
+  const hasN=!!p.notion,ch=[];
+  {let x=p.parent&&p.parent!==p.id?project(p.parent):null,n=0;while(x&&n++<10){ch.unshift(x);x=x.parent&&x.parent!==x.id?project(x.parent):null;}}
+  const crumb=ch.length?'<nav class="pj-crumb pj-pills" aria-label="Ruta">'+ch.map((c,i)=>(i?'<i>›</i>':'')+'<button type="button" class="pj-pill" style="--pc:'+esc(c.color)+'" data-act="menu" data-kind="pjcr" data-id="'+esc(c.id)+'" title="Cambiar de proyecto"><em class="pdot"></em>'+esc(c.name)+PJ_CHV+'</button>').join('')+'</nav>':'';
+  return '<header class="pj-head"><div class="pj-line"><div class="pj-tt">'+editable('proj.name',p.id,p.name,'','ptitle','Proyecto sin nombre')+GBOX('proj',p.id)+'</div>'+
+   '<div class="pj-props">'+
+   (hasN?'<a class="nbox" data-pnotion-edit="'+p.id+'" href="'+esc(p.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="pNotionEdit" data-id="'+p.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+
+   (p.parent?'<button type="button" class="nbox cbox'+(peeked.has(p.id)?' on':'')+'" data-act="completeProj" data-id="'+p.id+'" title="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-label="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-pressed="'+peeked.has(p.id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></button>':'')+
+   '<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+crumb+
+   (p.description?editable('proj.desc',p.id,p.description,'','pdesc','Descripción breve'):'')+'</header>';
+}
 function pjmProj(p){
   const st=projStats(p),par=p.parent?project(p.parent):null;
   const tls=descIds(p.id).map(id=>project(id)).filter(Boolean);
   const card=(l,v,sub)=>'<div class="pst"><small>'+l+'</small><b>'+v+'</b>'+(sub?'<em>'+sub+'</em>':'')+'</div>';
   const hasN=!!p.notion;
   const chain=(()=>{const c=[];let x=p,n=0;while(x&&n++<10){c.unshift(x);x=x.parent&&x.parent!==x.id?project(x.parent):null;}return c;})();
-  const head='<header class="pj-head"><div class="pj-line">'+editable('proj.name',p.id,p.name,'','ptitle','Proyecto sin nombre')+
-   '<div class="pj-props"><button class="p" data-act="menu" data-kind="area" data-id="'+p.id+'"><i class="adot" style="background:'+areaTone(p.area)+'"></i>'+esc(p.area)+'</button>'+
-   (hasN?'<a class="nbox" data-pnotion-edit="'+p.id+'" href="'+esc(p.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="pNotionEdit" data-id="'+p.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+
-   (p.parent?'<button type="button" class="nbox cbox'+(peeked.has(p.id)?' on':'')+'" data-act="completeProj" data-id="'+p.id+'" title="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-label="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-pressed="'+peeked.has(p.id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></button>':'')+
-   GBOX('proj',p.id)+'<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
-   (par?'<nav class="pj-crumb" aria-label="Ruta">'+chain.map((c,i)=>i<chain.length-1?'<button type="button" data-act="pjOpen" data-kind="proj" data-id="'+esc(c.id)+'">'+esc(c.name)+'</button><i>›</i>':'<span>'+esc(c.name)+'</span>').join('')+'</nav>':'')+
-   editable('proj.desc',p.id,p.description,'','pdesc','Añade una descripción breve')+'</header>';
+  const head=pjHead(p);
   const dn=st.objs.filter(o=>o.status==='Completado').sort((a,b)=>objSpan(b).doneAt-objSpan(a).doneAt);
   let done='';
   if(dn.length){
@@ -6950,13 +6980,14 @@ function menuFor(kind,id,anchor){
     return openPop(anchor,'<div class="inbl">'+h+'</div>');
   }
   if(kind==='objmove'){const mv=(par,d)=>kidsOf(par).map(q=>pi('<i class="adot" style="background:'+q.color+'"></i><span style="padding-left:'+d*14+'px">'+(d?'↳ ':'')+esc(q.name)+'</span>','objMoveTo','data-id="'+id+'" data-val="'+q.id+'"',o.project===q.id?'sel':'')+mv(q.id,d+1)).join('');const ars=[...s.areas];for(const q of s.projects)if(!ars.includes(q.area))ars.push(q.area);return openPop(anchor,pl('Mover «'+esc((o?.name||'').slice(0,28))+'» a…')+ars.map(ar=>{const rs=s.projects.filter(q=>q.area===ar&&!(q.parent&&project(q.parent)&&q.parent!==q.id));return rs.length?pl(esc(ar))+rs.map(q=>pi('<i class="adot" style="background:'+q.color+'"></i>'+esc(q.name),'objMoveTo','data-id="'+id+'" data-val="'+q.id+'"',o.project===q.id?'sel':'')+mv(q.id,1)).join(''):'';}).join(''));}
-  if(kind==='objmore')return openPop(anchor,pi('Mover a otro proyecto…','objMoveOpen','data-id="'+id+'"')+pi(o?.notion?'Cambiar enlace de Notion':'Vincular a Notion','objNotionEdit','data-id="'+id+'"')+(o?.notion?pi('Abrir en Notion','openONotion','data-id="'+id+'"'):'')+pi('Eliminar objetivo','objDelAsk','data-id="'+id+'"','danger'));
+  if(kind==='objmore')return openPop(anchor,pi(MI('<path d="M4 12h13M13 7l5 5-5 5"/>')+'Mover a otro proyecto…','objMoveOpen','data-id="'+id+'"')+pi(MI_OPEN+'Abrir en ventana','objFull','data-id="'+id+'"')+pi(MI_N+(o?.notion?'Cambiar enlace de Notion':'Vincular a Notion'),'objNotionEdit','data-id="'+id+'"')+(o?.notion?pi(MI_OPEN+'Ir a Notion','openONotion','data-id="'+id+'"'):'')+pi(MI_DEL+'Eliminar objetivo','objDelAsk','data-id="'+id+'"','danger'));
   if(kind==='objnotion'){setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(o?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(o?.notion?pi('Quitar enlace','saveONotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','saveONotion','data-id="'+id+'"')+'</div></div>');}
   if(kind==='pnotion'){const pp=project(id);setTimeout(()=>{const i=$('#onin');i?.focus();i?.select();},30);return openPop(anchor,'<div class="nform"><label for="onin">Enlace de Notion</label><input id="onin" value="'+esc(pp?.notion||'')+'" placeholder="https://www.notion.so/…" spellcheck="false"><div class="crow">'+(pp?.notion?pi('Quitar enlace','savePNotion','data-id="'+id+'" data-clear="1"','danger'):'')+pi('Aceptar','savePNotion','data-id="'+id+'"')+'</div></div>');}
-  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,colorBlock(id,pp)+pi(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion','pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi('Abrir en Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
+  if(kind==='pjcr'){if(!p)return;const sib=s.projects.filter(q=>(q.parent||'')===(p.parent||'')&&q.id!==q.parent&&(p.parent||q.area===p.area));const act=pjm?'pjOpen':'selectProject';return openPop(anchor,sib.map(q=>pi('<i class="adot" style="background:'+q.color+'"></i>'+esc(q.name),act,'data-kind="proj" data-id="'+q.id+'"',q.id===id?'sel':'')).join(''));}
+  if(kind==='pjmore'){const pp=project(id);return openPop(anchor,(pp?.parent?'':colorBlock(id,pp))+pi(MI_N+(pp?.notion?'Cambiar enlace de Notion':'Vincular a Notion'),'pNotionEdit','data-id="'+id+'"')+(pp?.notion?pi(MI_OPEN+'Ir a Notion','openNotion','data-id="'+id+'"'):'')+(pp?.parent?pi(MI_CHK+'Completar proyecto','archiveProj','data-id="'+id+'"'):'')+pi(MI_DEL+'Eliminar proyecto','delProj','data-id="'+id+'"','danger'));}
   if(kind==='areaedit'){setTimeout(()=>{const i=document.querySelector('#pop input[data-areaname]');if(i&&i.dataset.fresh){i.focus();i.select();}},30);return openPop(anchor,'<div class="pinput"><label>Nombre</label><input data-areaname="'+esc(id)+'" '+(freshArea===id?'data-fresh="1" ':'')+'value="'+esc(id)+'" spellcheck="false"></div>'+pl('Color')+'<div class="swatches">'+PALETTE_ALL.map(c=>'<button style="--pc:'+c+'" data-act="setAreaColor" data-id="'+esc(id)+'" data-val="'+c+'" aria-pressed="'+(areaTone(id)===c)+'" aria-label="Color"></button>').join('')+'</div>'+pi('Eliminar área','delArea','data-id="'+esc(id)+'"','danger'));}
   if(kind==='parent'){const bad=descIds(id);return openPop(anchor,pi('Nivel superior (sin proyecto superior)','setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val=""',p.parent?'':'sel')+pl('Dentro de')+s.projects.filter(q=>!bad.includes(q.id)).map(q=>pi('<i class="adot" style="background:'+q.color+'"></i>'+esc(q.name),'setProp','data-kind="proj" data-id="'+id+'" data-key="parent" data-val="'+q.id+'"',p.parent===q.id?'sel':'')).join(''));}
-  if(kind==='projmore')return openPop(anchor,colorBlock(id,p)+(p.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
+  if(kind==='projmore')return openPop(anchor,(p.parent?'':colorBlock(id,p))+(p.parent?pi('Completar subproyecto','archiveProj','data-id="'+id+'"'):'')+pi('Eliminar proyecto','delProj','data-id="'+id+'"','danger'));
 }
 function placePlan(date,clientY,cal,t,existing){
   const r=cal.getBoundingClientRect();
