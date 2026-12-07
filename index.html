@@ -3822,7 +3822,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=370;
+const APPVER=371;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5370,6 +5370,12 @@ function freeRank(){
   for(const o of s.objectives)if(!base.has(o.id))base.set(o.id,n++);
   const fo=(s.freeOrder||[]).filter((id,i,a)=>base.has(id)&&a.indexOf(id)===i),inF=new Set(fo),rest=[...base.entries()].filter(e=>!inF.has(e[0])).sort((a,b)=>a[1]-b[1]).map(e=>e[0]),rk=new Map();
   [...fo,...rest].forEach((id,i)=>rk.set(id,i));return rk;
+}
+/* Libre: lo que eliges se coloca después de lo último (el orden es el de elegir) */
+function freeAppend(ids){
+  if(!s.tlFree||!ids.length)return;
+  const list=[...freeRank().entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]),set=new Set(ids),mine=list.filter(i=>set.has(i));
+  s.freeOrder=[...list.filter(i=>!set.has(i)),...mine];
 }
 function mvFree(o,ref,after){
   const list=[...freeRank().entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
@@ -7094,14 +7100,14 @@ function onClick(e){
     case 'tlLevel':tlLevel=id;lsSet('focus.tllevel2',id);tlPFold.clear();tlOpen.clear();closePop();render();break;
     case 'tlPFold':{if(e.target.closest('input,button:not(.tb-title)'))break;tlPFold.has(id)?tlPFold.delete(id):tlPFold.add(id);render();break;}
     case 'objEye':{const o=objective(id);if(o){
-      if(objHidden(o)){o.sched=true;if(projHidden(o.project))o.tlOn=true;else delete o.tlOn;}
+      if(objHidden(o)){o.sched=true;if(projHidden(o.project))o.tlOn=true;else delete o.tlOn;freeAppend([o.id]);}
       else if(projHidden(o.project))delete o.tlOn;
       else{o.sched=false;delete o.tlOn;}
       save();}break;}
     case 'projEye':{
       const p0=project(id),ids=descIds(id),L=s.objectives.filter(o=>ids.includes(o.project)&&o.status!=='Completado'),vis=L.filter(o=>!objHidden(o)).length;
       const covered=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(x.tlSel)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
-      const cov=covered(id),on=cov&&(L.length?vis===L.length:!projHidden(id));
+      const newly=L.filter(o=>objHidden(o)).map(o=>o.id),cov=covered(id),on=cov&&(L.length?vis===L.length:!projHidden(id));
       if(on){/* quitar el subproyecto entero */
         for(const x of ids){if(!s.hideP.includes(x))s.hideP.push(x);const q=project(x);if(q)delete q.tlSel;}
         for(const o of L)delete o.tlOn;
@@ -7109,7 +7115,7 @@ function onClick(e){
         s.hideP=s.hideP.filter(x=>!ids.includes(x));
         const viaAnc=projHidden(id);
         for(const o of L){o.sched=true;if(viaAnc)o.tlOn=true;else delete o.tlOn;}
-        if(!cov)p0.tlSel=true;
+        if(!cov)p0.tlSel=true;freeAppend(newly);
       }
       save();break;}
     case 'plLevel':fcvHide=true;plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
