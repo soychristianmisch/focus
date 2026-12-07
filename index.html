@@ -3647,6 +3647,40 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
   .hoytab{padding:4px 6px calc(150px + env(safe-area-inset-bottom,0px))}
   #main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 }
+/* v385 Importantes: play naranja translúcido, iconos naranja suave */
+.recurcard.dc-imp .task:not(.running):not(.paused) .tplay:not(.on),.task.isimp:not(.running):not(.paused) .tplay:not(.on),.hoytab .recurcard.dc-imp .tplay:not(.on),:root[data-theme=dark] .hoytab .recurcard.dc-imp .tplay:not(.on){background:rgba(190,92,0,.30)!important;color:#F57C00!important;opacity:1!important}
+.recurcard.dc-imp .task:not(.running):not(.paused) .tplay:not(.on):hover,.task.isimp:not(.running):not(.paused) .tplay:not(.on):hover{background:rgba(190,92,0,.5)!important}
+.recurcard.dc-imp .task:not(.running):not(.paused) .tplay:not(.on) svg,.task.isimp:not(.running):not(.paused) .tplay:not(.on) svg,.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#F57C00!important;fill:currentColor!important}
+.recurcard.dc-imp .task:not(.running):not(.paused) .noteb,.recurcard.dc-imp .task:not(.running):not(.paused) .mvb,.task.isimp:not(.running):not(.paused) .noteb,.task.isimp:not(.running):not(.paused) .mvb{color:rgba(245,124,0,.6)!important;opacity:1}
+.recurcard.dc-imp .task:not(.running):not(.paused) .noteb:hover,.recurcard.dc-imp .task:not(.running):not(.paused) .mvb:hover,.task.isimp:not(.running):not(.paused) .noteb:hover,.task.isimp:not(.running):not(.paused) .mvb:hover{color:#F57C00!important}
+.task.isimp:not(.running):not(.paused) .impb,.task.isimp:not(.running):not(.paused) .impb.on{color:#F57C00!important;opacity:1}
+.recurcard.dc-imp .task:not(.running):not(.paused) .tworked:before,.task.isimp:not(.running):not(.paused) .tworked:before{color:rgba(245,124,0,.7)!important}
+@media(max-width:760px){
+  /* play: círculo del mismo tamaño que los demás iconos, con zona táctil grande */
+  .task .tplay{width:28px!important;height:28px!important;position:relative}
+  .task .tplay::after{content:'';position:absolute;inset:-6px}
+  .task .tplay svg{width:12px!important;height:12px!important}
+  /* primera línea alineada con la casilla; resto más pegado a la tarea */
+  .task>:nth-child(2){margin-top:6px}
+  .task>:nth-child(1){margin-top:7px}
+  .task>:nth-child(n+4),.task>:nth-child(6){margin-top:-8px}
+  .task{row-gap:0}
+  /* botón + y controles de oración, más bajos y más pequeños */
+  .fab{width:46px;height:46px;border-radius:15px;right:16px;bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  body.hasrb .fab{bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .fab svg{width:21px;height:21px}
+  body.prv .fab::after{width:18px;height:18px;border-width:3px}
+  .pr,body.hasrb .pr{--fb:122px}
+  .pr-fab{width:46px;height:46px;border-radius:15px}
+  .pr-fab svg{width:20px;height:20px}
+  .pr-per{width:46px;bottom:calc(var(--fb) + 54px + env(safe-area-inset-bottom,0px))}
+  .pr-per button{width:46px;height:18px;font-size:10px}
+  .pr-per b{font-size:15px}
+  .pr-dots{width:46px;gap:5px;bottom:calc(var(--fb) + 118px + env(safe-area-inset-bottom,0px))}
+  .pr-dot{width:20px;height:20px}
+  .pr-dot.ok svg{width:10px;height:10px}
+  .pr-cnt{margin-bottom:2px}.pr-cnt b{font-size:21px}.pr-cnt span{font-size:11px}
+}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3934,7 +3968,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=384;
+const APPVER=385;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
