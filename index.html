@@ -3511,6 +3511,8 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .fbgrid .bgx{padding:0;width:18px}
 .fbb{padding:4px 8px}
 @media(max-width:600px){.fbgrid input,.wkt input{font-size:11.5px}.fbgrid{gap:2px;padding:2px 4px}}
+.pdc-c.open{cursor:pointer;background:transparent}.pdc-c.open:hover{border-color:var(--accent);background:var(--accent-soft)}
+.pdc-go{cursor:pointer}.pdc-go:hover{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
 /* v365 burbujas elegidas */
 .tl-group.pg.part>.tb-pbar{opacity:.5}
 .plp.part>.plph>.eye[data-act=projEye]{opacity:.35!important}
@@ -3835,7 +3837,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=373;
+const APPVER=374;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5636,7 +5638,7 @@ function pastDayHtml(d){
   const cards=keys.map(k=>{
     const o=k?OB.get(k):null,pr=o?PR.get(o.project):null,col=pr?.color||'#b4b4ae',L=by.get(k).sort((a,b)=>(secIx(o,a.t.section)-secIx(o,b.t.section))||((TIX.get(a.t.id)??0)-(TIX.get(b.t.id)??0))),sum=L.reduce((a,r)=>a+r.m,0);tot+=sum;nT+=L.length;
     return '<section class="pdc" style="--ac:'+esc(col)+'"><div class="pdc-h"><i class="pdc-dot"></i><div class="pdc-t"><b>'+esc(o?o.name:k==='#inb'?'Inbox':'Día a día')+'</b>'+(pr?'<small>'+esc(pth(pr))+'</small>':'')+'</div><span class="pdc-m">'+(sum?dur(sum):'—')+'</span></div>'+
-      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c">'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n">'+esc(r.t.name)+'</span>'+(s.tasks.includes(r.t)?editable('task.dayworked',r.t.id,r.m>0?dur(Math.floor(r.m+1e-6)):'—','inputmode="numeric" data-day="'+d+'" data-raw="'+Math.floor(r.m+1e-6)+'" title="Tiempo de este día: suma o resta con +15, -10"','pdc-x pdw'):'<span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span>')+''+(isDoneD(r.t)&&s.tasks.includes(r.t)?'<button type="button" class="pdc-d" data-act="doneDate" data-id="'+esc(r.t.id)+'" title="Cambiar el día en que se completó" aria-label="Cambiar el día en que se completó"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>':'')+'</div>').join('')+'</section>';}).join('');
+      L.map(r=>'<div class="pdc-r'+(isDoneD(r.t)?' ok':'')+'"><span class="pdc-c'+(!isDoneD(r.t)&&!r.t.done&&s.tasks.includes(r.t)?' open':'')+'"'+(!isDoneD(r.t)&&!r.t.done&&s.tasks.includes(r.t)?' data-act="pdcFin" data-id="'+esc(r.t.id)+'" data-day="'+d+'" title="Completar esta tarea en este día" role="button"':'')+'>'+(isDoneD(r.t)?ICON.check:'')+'</span><span class="pdc-n pdc-go" data-act="goTask" data-id="'+esc(r.t.id)+'"'+(r.t.done?' data-done="1"':'')+' title="Ver en su contexto" role="button">'+esc(r.t.name)+'</span>'+(s.tasks.includes(r.t)?editable('task.dayworked',r.t.id,r.m>0?dur(Math.floor(r.m+1e-6)):'—','inputmode="numeric" data-day="'+d+'" data-raw="'+Math.floor(r.m+1e-6)+'" title="Tiempo de este día: suma o resta con +15, -10"','pdc-x pdw'):'<span class="pdc-x">'+(r.m>0?dur(r.m):'')+'</span>')+''+(isDoneD(r.t)&&s.tasks.includes(r.t)?'<button type="button" class="pdc-d" data-act="doneDate" data-id="'+esc(r.t.id)+'" title="Cambiar el día en que se completó" aria-label="Cambiar el día en que se completó"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>':'')+'</div>').join('')+'</section>';}).join('');
   const dl=cap(fmt({weekday:'long',day:'numeric',month:'long'},dateAt(d)));
   return '<div class="dvm-top"><button class="btn line ic" data-act="dayNav" data-id="-1" aria-label="Día anterior">‹</button><button class="btn line ic" data-act="dayNav" data-id="1" aria-label="Día siguiente">›</button><button class="btn line ic" data-act="dayCloseBg" aria-label="Cerrar">✕</button></div>'+
     '<div class="dayview"><div class="colhead"><div><h2>'+esc(dl)+'</h2><span class="sub">'+nT+(nT===1?' tarea':' tareas')+(tot?' · '+dur(tot)+' trabajados':'')+'</span></div></div>'+(cards?'<div class="bubbles pdcs">'+cards+'</div>':'<p class="empty">'+(d>day()?'Aún no hay nada completado en este día.':'No hay trabajo registrado este día.')+'</p>')+'</div>';
@@ -6878,6 +6880,10 @@ function onClick(e){
       wSolo=k;wLast=k;render();const c=$('.wcenter');if(c)c.scrollTop=0;break;
     }
     case 'doneDate':{if(t&&t.done){const ym=day(t.done).slice(0,7);openPop(b,calHtmlDone(t,ym),{id:t.id,ym,doneDate:true});}break;}
+    case 'pdcFin':{const t=task(id),dd=b.dataset.day;if(!t||t.done)break;
+      finish(id,true);
+      if(t.done&&dd&&dd<day()){const last=s.entries.filter(e=>e.task===id&&e.end&&day(e.start)===dd).reduce((a,e)=>Math.max(a,e.end),0);t.done=last||dateAt(dd,'20:00');save();}
+      syncDayModal();break;}
     case 'goTask':{
       const t=task(id);if(!t)break;
       if(b.ownerDocument!==document){try{window.focus();}catch{}}
