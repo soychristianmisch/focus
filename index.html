@@ -3564,14 +3564,22 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
 .qc-main .qcsave{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center}
 @media (max-width:760px){.qc-main .qcsave{min-height:48px;padding:0 24px;font-size:16px}.qc-main{gap:8px}.qc-left .qc-h{display:none}.qc-btns{min-width:0}.qc-btns .qct{min-width:0;flex:1 1 auto}.qc-btns .qci span{display:none}}
 @media(max-width:560px){.qc-main.qc-row{flex-wrap:nowrap}.qc-btns .qct{max-width:none;order:0;flex:1 1 auto}}
-/* v379 Importantes en amarillo vibrante, todo en negro (como el Inbox) */
-.recurcard.dc-imp,:root[data-theme=dark] .recurcard.dc-imp,.hoytab .recurcard.dc-imp,:root[data-theme=dark] .hoytab .recurcard.dc-imp{--tn:#161616!important;--ink:#161616!important;--mute:#3d3700!important;--faint:#6b6310!important;--line:rgba(0,0,0,.14)!important;--line2:rgba(0,0,0,.24)!important;--card:#FFD93D!important;--bg:#FFD93D!important;--bg3:rgba(0,0,0,.08)!important;--hover:rgba(0,0,0,.08)!important;background:#FFD93D!important;color:#161616!important;border:1.5px solid #E5B800!important}
-.recurcard.dc-imp .sec.recur .sname,.recurcard.dc-imp .sec.recur .rcic{color:#161616!important}
-.recurcard.dc-imp .task:not(.running) .tplay:not(.on),.hoytab .recurcard.dc-imp .tplay:not(.on),:root[data-theme=dark] .hoytab .recurcard.dc-imp .tplay:not(.on){background:#161616!important;color:#FFD93D!important;opacity:1!important}
-.recurcard.dc-imp .task:not(.running) .tplay:not(.on):hover,.hoytab .recurcard.dc-imp .tplay:not(.on):hover{background:#000!important;color:#FFD93D!important}
-.recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#FFD93D!important;fill:currentColor!important}
+/* v380 Importantes en amarillo Post-it, sol naranja; la tarea importante se queda en su sitio con el mismo amarillo */
+.recurcard.dc-imp,:root[data-theme=dark] .recurcard.dc-imp,.hoytab .recurcard.dc-imp,:root[data-theme=dark] .hoytab .recurcard.dc-imp{--tn:#161616!important;--ink:#161616!important;--mute:#4a4510!important;--faint:#7a7330!important;--line:rgba(0,0,0,.14)!important;--line2:rgba(0,0,0,.24)!important;--card:#FFF176!important;--bg:#FFF176!important;--bg3:rgba(0,0,0,.08)!important;--hover:rgba(0,0,0,.08)!important;background:#FFF176!important;color:#161616!important;border:1.5px solid #E6CC3A!important}
+.recurcard.dc-imp .sec.recur .sname{color:#161616!important}
+.recurcard.dc-imp .sec.recur .rcic,.hoytab .recurcard.dc-imp .sec.recur .rcic{color:#F57C00!important}
+.recurcard.dc-imp .task:not(.running) .tplay:not(.on),.hoytab .recurcard.dc-imp .tplay:not(.on),:root[data-theme=dark] .hoytab .recurcard.dc-imp .tplay:not(.on){background:#161616!important;color:#FFF176!important;opacity:1!important}
+.recurcard.dc-imp .task:not(.running) .tplay:not(.on):hover,.hoytab .recurcard.dc-imp .tplay:not(.on):hover{background:#000!important;color:#FFF176!important}
+.recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#FFF176!important;fill:currentColor!important}
 .recurcard.dc-imp .check{border-color:#161616}
 .recurcard.dc-imp .addtxt button{color:#161616}
+/* la tarea marcada como importante, en su proyecto o en Día a día */
+.task.isimp:not(.running):not(.paused){--ink:#161616;--mute:#4a4510;--faint:#7a7330;background:#FFF176;color:#161616;border-radius:9px;box-shadow:inset 0 0 0 1px #E6CC3A}
+.recurcard.dc-imp .task.isimp:not(.running):not(.paused){background:none;box-shadow:none;border-radius:0}
+.task.isimp:not(.running):not(.paused) .check{border-color:#161616!important}
+.task.isimp:not(.running):not(.paused) .tplay:not(.on){background:#161616!important;color:#FFF176!important;opacity:1!important}
+.task.isimp:not(.running):not(.paused) .tplay:not(.on) svg{color:#FFF176!important;fill:currentColor!important}
+.task.isimp:not(.running):not(.paused) .impb,.task.isimp:not(.running):not(.paused) .noteb,.task.isimp:not(.running):not(.paused) .mvb{color:#161616}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3859,7 +3867,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=379;
+const APPVER=380;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4181,7 +4189,7 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   else if(spec&&impInDaily)body+=inboxCard()+impPanel();
   const grn={rec:'',hoy:''};
   body+=(daily?[RECUR,'',...dsec]:['',...sections]).map(sec=>{
-    let list=open.filter(t=>t.section===sec&&!(spec&&impIds.has(t.id)));
+    let list=open.filter(t=>t.section===sec);
     if(daily&&sec===''){const dk=t=>t.days.length?[...t.days].sort()[0]:'9999';list=list.map((t,i)=>[t,i]).sort((a,b)=>dk(a[0]).localeCompare(dk(b[0]))||a[1]-b[1]).map(x=>x[0]);}
     if(daily&&sec===HOY&&!list.length&&(today||dayOnly))return '';
     if((today||dayOnly)&&!list.length&&!(sec===RECUR&&daily))return '';
@@ -5164,7 +5172,7 @@ function hoyTabHtml(){
   const plain=rec.filter(t=>!t.rsec||!rsL.includes(t.rsec));
   const grp=(g,L,mode)=>L.length?(g?'<div class="sec rsc ro"><span class="sname">'+esc(g)+'</span></div>':'')+'<div class="tasks" data-mode="'+mode+'">'+L.map(taskRow).join('')+'</div>':'';
   const recBox='<div class="hrec"><div class="sec recur ro"><span class="sname">Tareas diarias</span>'+REPEAT_SVG+'</div>'+grp('',plain,'today')+rsL.map(g=>grp(g,rec.filter(t=>t.rsec===g),'today')).join('')+'<button class="rsadd" data-act="addRecur" data-id="">＋ Tarea</button></div>';
-  const dd=s.tasks.filter(t=>!t.objective&&!isRecur(t)&&!t.imp&&!t.nuevo&&!t.done);
+  const dd=s.tasks.filter(t=>!t.objective&&!isRecur(t)&&!t.nuevo&&!t.done);
   const dsL=[...(s.dailySections||[])].filter(x=>x!==RECUR&&x!==HOY);for(const t of dd)if(t.section&&t.section!==RECUR&&t.section!==HOY&&!dsL.includes(t.section))dsL.push(t.section);
   const dPlain=dd.filter(t=>!t.section||!dsL.includes(t.section));
   const dayBox='<div class="hday"><div class="sec recur ro"><span class="sname">Día a día</span>'+HOYDIA_SVG+'</div>'+grp('',dPlain,'list')+dsL.map(g=>grp(g,dd.filter(t=>t.section===g),'list')).join('')+'<button class="rsadd" data-act="addDaily">＋ Tarea</button></div>';
