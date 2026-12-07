@@ -3593,6 +3593,10 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
 .task.isimp:not(.running):not(.paused) .tplay:not(.on){background:#161616!important;color:#FFF176!important;opacity:1!important}
 .task.isimp:not(.running):not(.paused) .tplay:not(.on) svg{color:#FFF176!important;fill:currentColor!important}
 .task.isimp:not(.running):not(.paused) .impb,.task.isimp:not(.running):not(.paused) .noteb,.task.isimp:not(.running):not(.paused) .mvb{color:#161616}
+/* v382 Importantes: soles y play en naranja */
+.recurcard.dc-imp .impb,.recurcard.dc-imp .impb.on,.recurcard.dc-imp .task .impb.on{color:#F57C00!important;opacity:1}
+.recurcard.dc-imp .task:not(.running) .tplay:not(.on),.hoytab .recurcard.dc-imp .tplay:not(.on){color:#F57C00!important}
+.recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#F57C00!important;fill:currentColor!important}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3880,7 +3884,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=381;
+const APPVER=382;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
