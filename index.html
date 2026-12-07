@@ -3499,6 +3499,11 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid color-mix(in srgb,var(--tn) 55%,transparent);border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
+/* v376 pestaña Hoy: separación casilla-título y alineación entre tarjetas */
+.hoytab .task .tmain{margin-left:6px}
+.hday{padding:0 11.5px 4px}
+.hoytab .rsadd{padding:5px 0;margin-left:26px}
+@media(max-width:760px){.hoytab .rsadd{margin-left:15px;padding:8px 0}.hoytab .addtxt{padding-left:13px}}
 /* v367 iconos de la barra siempre en la misma columna */
 .plph,.plo{gap:6px;padding-right:6px}
 .plph>.eye,.plo>.eye{width:24px;height:24px;margin:0;flex:none}
@@ -3839,7 +3844,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=375;
+const APPVER=376;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
