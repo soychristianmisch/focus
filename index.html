@@ -3467,6 +3467,15 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 
 .eye.fcb:not(.on),.plp.hid>.plph>.eye.fcb:not(.on),.plo.hid>.eye.fcb:not(.on){opacity:0}
 .plph:hover>.eye.fcb:not(.on),.plo:hover>.eye.fcb:not(.on),.plp.hid>.plph:hover>.eye.fcb:not(.on),.plo.hid:hover>.eye.fcb:not(.on){opacity:.55}
+
+/* v354 vista Focus: elementos independientes con migas */
+.fccrumb{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px 47px;margin-top:-1px}
+.fco .fccrumb{padding-left:52px}
+.fcpill{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;max-width:100%;font-size:11px;line-height:16px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,var(--card));color:var(--ink)}
+.fcpill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcpill svg{width:10px;height:10px;flex:none;opacity:.55}
+.fcpill:hover svg{opacity:1}
+.fco{position:relative}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3749,7 +3758,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=353;
+const APPVER=354;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5683,16 +5692,21 @@ function planRail(){
   const FCB=(kind,x)=>'<button type="button" class="eye fcb'+(x.fc?' on':'')+'" data-act="fcMark" data-kind="'+kind+'" data-id="'+x.id+'" title="'+(x.fc?'Quitar de Focus':'Marcar para la vista Focus')+'" aria-label="Marcar para la vista Focus" aria-pressed="'+!!x.fc+'">'+FC_SVG+'</button>';
   const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
   const SUBI=ARR.replace('class="tb-ar"','class="tb-ar sbi"'),OBJI=LVL_ICO.obj.replace('class="bi"','class="tb-ar"');
-  const objRow=(o,depth)=>{const off=objHidden(o);
-    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'" data-fck="o:'+o.project+'"><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
-  const item=(p,depth)=>{
+  const crumbOf=x=>{const chain=[];let q=x.sections!==undefined?project(x.project):((x.parent&&x.parent!==x.id)?project(x.parent):null),n=0;while(q&&n++<12){chain.unshift(q);q=(q.parent&&q.parent!==q.id)?project(q.parent):null;}
+    return chain.length?'<div class="fccrumb">'+chain.map(q=>'<button type="button" class="fcpill" style="--c:'+esc(q.color||'#448361')+'" data-act="pjOpen" data-kind="proj" data-id="'+q.id+'" title="Abrir '+esc(q.name)+'"><span>'+esc(q.name)+'</span>'+OPEN_SVG+'</button>').join('')+'</div>':'';};
+  const objRow=(o,depth,top)=>{const off=objHidden(o);
+    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"'+(top?' data-fck="f"':'')+'><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
+  const item=(p,depth,top)=>{
     const under=fcvOn&&fcAnc(p),kids=fcvOn?fcSort(kidsOf(p.id).filter(k=>under||fcHas(k)),'p:'+p.id):kidsOf(p.id),allO=fcvOn?fcSort(s.objectives.filter(o=>o.project===p.id&&live(o)&&(under||o.fc)),'o:'+p.id):s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return projHidden(p.id)?'off':'on';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
-    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'" data-fck="'+((p.parent&&p.parent!==p.id)?'p:'+p.parent:'a:'+p.area)+'" style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?pad:(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
-      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>'+
+    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'"'+(top?' data-fck="f"':'')+' style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?(has?pad+16:pad+34):(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
+      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>'+(top?crumbOf(p):'')+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
-  const tree=areas.map(ar=>{
+  const fcList=()=>{const ps=s.projects.filter(p=>p.fc&&!(p.parent&&p.parent!==p.id&&fcAnc(project(p.parent)))),os=s.objectives.filter(o=>o.fc&&live(o)&&!fcAnc(project(o.project)));
+    const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
+    return all.sort((a,b)=>ix(a)-ix(b));};
+  const tree=fcvOn?fcList().map(x=>x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true)).join(''):areas.map(ar=>{
     let roots=s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id));
     if(fcvOn){roots=fcSort(roots.filter(fcHas),'a:'+ar);if(!roots.length)return '';}
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
@@ -7521,10 +7535,8 @@ function dropInfo(e){
   if((k==='ritem'||k==='tobj')&&focusOn()){const z=el.closest('[data-st]');if(z)return {type:'stzone',el:z,cls:'drop-in'};}
   if(fcvOn&&el.closest('.plrail')&&!el.closest('#tl')&&(k==='garea'||k==='pproj'||k==='pitem')){
     if(k==='garea')return null;
-    const row=el.closest('.plph,.plo');if(!row||row.dataset.id===drag.id)return null;
-    const isP=row.classList.contains('plph');if(isP!==(k==='pproj'))return null;
-    const me=isP?project(drag.id):objective(drag.id),ot=isP?project(row.dataset.id):objective(row.dataset.id);
-    if(!me||!ot||fcKey(me)!==fcKey(ot))return null;
+    const row=el.closest('.plph,.plo');if(!row||row.dataset.id===drag.id||row.dataset.fck!=='f')return null;
+    if(drag.src&&drag.src.dataset&&drag.src.dataset.fck!=='f')return null;
     const a=half(row);return {type:'fcmove',el:row,after:a,cls:a?'drop-after':'drop-before'};
   }
   if(k==='garea'){const g=el.closest('.agroup');if(g&&g.dataset.area!==drag.id){const a=half(g);return {type:'garea',el:g,after:a,cls:a?'drop-after':'drop-before'};}return null;}
@@ -7694,8 +7706,7 @@ document.addEventListener('drop',e=>{
   if(!drag)return;const i=lastDrop||dropInfo(e);if(!i){endDrag();return;}
   e.preventDefault();const dr=drag;endDrag();
   if(i.type==='fcmove'){
-    const isP=dr.kind==='pproj',me=isP?project(dr.id):objective(dr.id);if(!me)return;
-    const key=fcKey(me),rows=[...document.querySelectorAll('.plrail [data-fck="'+key+'"]')].filter(r=>r.classList.contains('plph')===isP).map(r=>r.dataset.id).filter(x=>x!==dr.id);
+    const key='list',rows=[...document.querySelectorAll('.plrail [data-fck="f"]')].map(r=>r.dataset.id).filter(x=>x!==dr.id);
     const at=rows.indexOf(i.el.dataset.id);rows.splice(at<0?rows.length:at+(i.after?1:0),0,dr.id);
     s.fcOrder=s.fcOrder||{};s.fcOrder[key]=[...rows,...(s.fcOrder[key]||[]).filter(x=>!rows.includes(x))];save();return;
   }
