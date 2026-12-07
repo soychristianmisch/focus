@@ -3476,6 +3476,31 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .fcpill svg{width:10px;height:10px;flex:none;opacity:.55}
 .fcpill:hover svg{opacity:1}
 .fco{position:relative}
+
+/* v355 Focus con burbujas, pestaña Hoy y soles */
+.fcard{--ink:#f4f6f8;--mute:rgba(244,246,248,.82);--faint:rgba(244,246,248,.55);--line:rgba(255,255,255,.18);--bg3:rgba(255,255,255,.1);--card:transparent;border-radius:16px;margin:0 0 8px;background:color-mix(in srgb,var(--fc) 42%,#0d1622);border:1px solid color-mix(in srgb,var(--fc) 55%,#ffffff 25%);color:var(--ink);overflow:hidden}
+.fcard .plph:hover,.fcard .plo:hover{background:rgba(255,255,255,.1)}
+.fcard .fcpill{background:rgba(255,255,255,.16);color:#fff}
+.fcard .eye.fcb.on{color:#ff8a82}
+.fcard .plp{margin-bottom:0}
+.fcard .fccrumb{padding-bottom:10px}
+.hoytab{padding:4px 2px 24px;max-width:760px}
+.hoytab .recurcard{margin:0 0 14px}
+.hoytab .recurcard.dc-inb{margin-bottom:14px}
+.recurcard.dc-grn{--tn:#fff;--ink:#fff;--mute:rgba(255,255,255,.86);--faint:rgba(255,255,255,.62);--line:rgba(255,255,255,.26);--line2:rgba(255,255,255,.4);--card:transparent;--bg:transparent;--bg3:rgba(255,255,255,.12);--hover:rgba(255,255,255,.12);background:#238253;color:#fff;border:1px solid #1b6a43}
+:root[data-theme=dark] .recurcard.dc-grn{--tn:#fff;background:#1f7a4d;border-color:#2f9e6a}
+.recurcard.dc-grn .sec.recur .sname,.recurcard.dc-grn .sec.recur .rcic{color:#fff}
+.recurcard.dc-grn .impb:not(.on){color:rgba(255,255,255,.62);opacity:1}
+.recurcard.dc-grn .impb.on{color:var(--star)}
+.recurcard.dc-grn .check{border-color:rgba(255,255,255,.6)}
+.recurcard.dc-grn .impadd button,.recurcard.dc-grn .rsadd{color:rgba(255,255,255,.8)}
+.hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid #fff;border-radius:14px}
+.hrec .sec{margin-top:0}
+.sunti{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#238253;color:#fff}
+.sunti svg{width:14px;height:14px}
+.task.isimp .impb.on,.impb.on{color:var(--star)}
+.recurcard.dc-grn .sec.recur .rcic{color:#fff}
+.recurcard.dc-imp .impb.on,.keyblock .impb.on{color:var(--star)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3758,7 +3783,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=354;
+const APPVER=355;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4979,7 +5004,7 @@ function inboxCard(){
   const I=s.tasks.filter(t=>t.nuevo&&!t.done&&!t.imp&&!t.objective&&!t.proj);
   return I.length?dcCard('dc-inb','Inbox',TRAY_SVG,'<div class="tasks" data-mode="list" data-inbox="1">'+I.map(taskRow).join('')+'</div>',' data-inbox="1"'):'';
 }
-function impPanel(){
+function impRows(){
   const L=s.tasks.filter(t=>t.imp&&!t.done);if(!L.length)return '';
   const groups=[];
   for(const t of L){const k=t.objective||'';let g=groups.find(x=>x.k===k);if(!g)groups.push(g={k,items:[]});g.items.push(t);}
@@ -4988,7 +5013,23 @@ function impPanel(){
     const ctx=dly?'':'<div class="dsp-ctx"><span>'+esc(p?p.name:'Sin proyecto')+'</span>'+(o?'<em>'+esc(o.name)+'</em>':'')+'</div>';
     return ctx+g.items.map(t=>taskRow(t).replace(' draggable="true" data-drag="task"','')).join('');
   }).join('');
+  return rows;
+}
+function impPanel(){
+  const rows=impRows();if(!rows)return '';
   return '<div class="dimp">'+dcCard('dc-imp','Importantes',FLAG_SVG,'<div class="tasks" data-mode="imp">'+rows+'</div><div class="addtxt impadd"><button type="button" data-act="addImp">+ tarea</button></div>')+'</div>';
+}
+/* pestaña Hoy: Inbox arriba y un panel verde con las importantes y, dentro, las diarias recurrentes */
+function hoyTabHtml(){
+  const rows=impRows();
+  const rec=s.tasks.filter(t=>isRecur(t));
+  const rsL=[...(s.recurSecs||[])];for(const t of rec)if(t.rsec&&!rsL.includes(t.rsec))rsL.push(t.rsec);
+  const plain=rec.filter(t=>!t.rsec||!rsL.includes(t.rsec));
+  const grp=(g,L)=>L.length?(g?'<div class="sec rsc ro"><span class="sname">'+esc(g)+'</span></div>':'')+'<div class="tasks" data-mode="today">'+L.map(taskRow).join('')+'</div>':'';
+  const recBox='<div class="hrec"><div class="sec recur ro"><span class="sname">Tareas diarias</span>'+REPEAT_SVG+'</div>'+grp('',plain)+rsL.map(g=>grp(g,rec.filter(t=>t.rsec===g))).join('')+'<button class="rsadd" data-act="addRecur" data-id="">＋ Tarea</button></div>';
+  const green='<div class="recurcard dc dc-hoy dc-grn dc-hoytab"><div class="sec recur ro"><span class="sname">Importantes</span>'+SUN_SVG+'</div>'+
+    (rows?'<div class="tasks" data-mode="imp">'+rows+'</div>':'')+'<div class="addtxt impadd"><button type="button" data-act="addImp">+ tarea</button></div>'+recBox+'</div>';
+  return '<div class="hoytab">'+inboxCard()+green+'</div>';
 }
 function keyBlock(inboxFirst){
   const L=s.tasks.filter(t=>t.imp&&!t.done);
@@ -5514,7 +5555,7 @@ function viewDay3(){
   if(hoyDate&&hoyDate<day()&&false)hoyDate='';
   selectedDate=hoyDate||day();const d=selectedDate;
   const sd=selectedDate;let r;try{r=execPanel('parts2');}finally{selectedDate=sd;}
-  let ctr;topPanels=true;try{ctr=dayCenterHtml(d,false);}finally{topPanels=false;}
+  let ctr;topPanels=true;try{ctr=d<day()?dayCenterHtml(d,false):hoyTabHtml();}finally{topPanels=false;}
   return '<div class="hoy3"><section class="h3c" data-scroll>'+ctr+'</section><aside class="h3r"><div class="hoyright dvs-top">'+r.main+'</div><div class="dvs-scroll" data-scroll><div class="hoyright">'+r.rest+'</div></div></aside></div>';
 }
 function syncDayModal(){
@@ -5706,7 +5747,8 @@ function planRail(){
   const fcList=()=>{const ps=s.projects.filter(p=>p.fc&&!(p.parent&&p.parent!==p.id&&fcAnc(project(p.parent)))),os=s.objectives.filter(o=>o.fc&&live(o)&&!fcAnc(project(o.project)));
     const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
     return all.sort((a,b)=>ix(a)-ix(b));};
-  const tree=fcvOn?fcList().map(x=>x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true)).join(''):areas.map(ar=>{
+  const fcTone=x=>areaTone((x.sections!==undefined?project(x.project):x)?.area||''),
+    tree=fcvOn?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
     let roots=s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id));
     if(fcvOn){roots=fcSort(roots.filter(fcHas),'a:'+ar);if(!roots.length)return '';}
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
@@ -6125,7 +6167,7 @@ function runbar(t){
 }
 function header(){
   const t=task(s.running?.id),r=t?timerReading(t):null;
-  return '<div class="brand"><i></i>Focus</div><nav class="tabs" aria-label="Vistas">'+['Trabajo','Proyectos','Planificación','Analítica','Oración'].map(v=>'<button data-act="view" data-id="'+v+'"'+(v===view?' aria-current="page"':'')+'>'+'<span class="ti">'+glyph({Trabajo:'play',Proyectos:'flag','Planificación':'timeline','Analítica':'pie','Oración':'heart',Inbox:'mail'}[v])+'</span><span class="tlong">'+(v==='Proyectos'?'Proyectos':v==='Trabajo'?'Hoy':v==='Planificación'?'Planning':v==='Analítica'?'Progreso':v)+(v==='Inbox'&&s.inbox.length?' <span class="faint">'+s.inbox.length+'</span>':'')+'</span><span class="tshort">'+({Trabajo:'Hoy',Proyectos:'Proyectos','Planificación':'Planning','Analítica':'Progreso','Oración':'Oración',Inbox:'Inbox'}[v])+(v==='Inbox'&&s.inbox.length?'<i class="tbadge">'+s.inbox.length+'</i>':'')+'</span></button>').join('')+'</nav>'+
+  return '<div class="brand"><i></i>Focus</div><nav class="tabs" aria-label="Vistas">'+['Trabajo','Proyectos','Planificación','Analítica','Oración'].map(v=>'<button data-act="view" data-id="'+v+'"'+(v===view?' aria-current="page"':'')+'>'+'<span class="ti">'+(v==='Trabajo'?'<span class="sunti">'+IMP_SVG+'</span>':glyph({Proyectos:'flag','Planificación':'timeline','Analítica':'pie','Oración':'heart',Inbox:'mail'}[v]))+'</span><span class="tlong">'+(v==='Proyectos'?'Proyectos':v==='Trabajo'?'Hoy':v==='Planificación'?'Planning':v==='Analítica'?'Progreso':v)+(v==='Inbox'&&s.inbox.length?' <span class="faint">'+s.inbox.length+'</span>':'')+'</span><span class="tshort">'+({Trabajo:'Hoy',Proyectos:'Proyectos','Planificación':'Planning','Analítica':'Progreso','Oración':'Oración',Inbox:'Inbox'}[v])+(v==='Inbox'&&s.inbox.length?'<i class="tbadge">'+s.inbox.length+'</i>':'')+'</span></button>').join('')+'</nav>'+
     '<button class="btn" data-act="float" title="Ventana flotante del temporizador">Ventana flotante ↗</button>'+
     (typeof cloudBadge==='function'?cloudBadge():'')+'<button class="iconbtn" data-act="theme" id="themebtn" aria-label="Cambiar entre modo claro y oscuro" title="Modo claro / oscuro">'+(document.documentElement.dataset.theme==='dark'?ICON.sun:ICON.moon)+'</button>'+
     '<button class="iconbtn" data-act="settings" aria-label="Ajustes" title="Ajustes">'+ICON.gear+'</button>';
