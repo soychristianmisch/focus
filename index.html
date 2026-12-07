@@ -3483,20 +3483,24 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .fcard .plph:hover,.fcard .plo:hover{background:color-mix(in srgb,var(--fc) 10%,transparent)}
 .fcard .plp{margin-bottom:0}
 .fcard .fccrumb{padding-bottom:10px}
-.hoytab{padding:4px 2px 24px;max-width:760px}
+.hoytab{padding:4px 2px 24px}
 .hoytab .recurcard{margin:0 0 14px}
-.recurcard.dc-grn,.recurcard.dc-org{--tn:#fff;--ink:#fff;--mute:rgba(255,255,255,.88);--faint:rgba(255,255,255,.66);--line:rgba(255,255,255,.28);--line2:rgba(255,255,255,.42);--card:transparent;--bg:transparent;--bg3:rgba(255,255,255,.14);--hover:rgba(255,255,255,.14);color:#fff}
-.recurcard.dc-grn{background:#238253;border:1px solid #1b6a43}
-:root[data-theme=dark] .recurcard.dc-grn{background:#1f7a4d;border-color:#2f9e6a}
-.recurcard.dc-org{background:#d9730d;border:1px solid #b85f08}
-:root[data-theme=dark] .recurcard.dc-org{background:#c8680b;border-color:#e08a2e}
-.recurcard.dc-grn .sec.recur .sname,.recurcard.dc-grn .sec.recur .rcic,.recurcard.dc-org .sec.recur .sname,.recurcard.dc-org .sec.recur .rcic{color:#fff}
-.recurcard.dc-grn .impb:not(.on),.recurcard.dc-org .impb:not(.on){color:rgba(255,255,255,.7);opacity:1}
-.recurcard.dc-org .impb.on,.recurcard.dc-org .impb.on:hover{color:#fff}
+.recurcard.dc-grn,.recurcard.dc-dg{--tn:#fff;--ink:#fff;--mute:rgba(255,255,255,.88);--faint:rgba(255,255,255,.66);--line:rgba(255,255,255,.28);--line2:rgba(255,255,255,.42);--card:transparent;--bg:transparent;--bg3:rgba(255,255,255,.14);--hover:rgba(255,255,255,.14);color:#fff}
+.recurcard.dc-grn{background:#34a56f;border:1px solid #2a8a5b}
+:root[data-theme=dark] .recurcard.dc-grn{background:#2f9d69;border-color:#4bbb85}
+.recurcard.dc-dg{background:#0f4a2c;border:1px solid #0a3a22}
+:root[data-theme=dark] .recurcard.dc-dg{background:#0b3a22;border-color:#1d6a43}
+.recurcard.dc-grn .tplay,.recurcard.dc-dg .tplay{background:#fff;color:#0f4a2c;opacity:1}
+.recurcard.dc-grn .tplay:hover,.recurcard.dc-dg .tplay:hover{background:#e6f4ec;color:#0a3a22}
+.recurcard.dc-grn .task .tname:not(:focus),.recurcard.dc-dg .task .tname:not(:focus),.hoytab .task .tname:not(:focus){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hoytab .task .tmain{min-width:0}
+.recurcard.dc-grn .sec.recur .sname,.recurcard.dc-grn .sec.recur .rcic,.recurcard.dc-dg .sec.recur .sname,.recurcard.dc-dg .sec.recur .rcic{color:#fff}
+.recurcard.dc-grn .impb:not(.on),.recurcard.dc-dg .impb:not(.on){color:rgba(255,255,255,.7);opacity:1}
+.recurcard.dc-dg .impb.on,.recurcard.dc-dg .impb.on:hover{color:#fff}
 .recurcard.dc-grn .impb.on{color:var(--star)}
-.recurcard.dc-grn .check,.recurcard.dc-org .check{border-color:rgba(255,255,255,.65)}
-.recurcard.dc-grn .impadd button,.recurcard.dc-grn .rsadd,.recurcard.dc-org .impadd button{color:rgba(255,255,255,.85)}
-.recurcard.dc-org .dsp-ctx,.recurcard.dc-org .dsp-ctx em{color:rgba(255,255,255,.85)}
+.recurcard.dc-grn .check,.recurcard.dc-dg .check{border-color:rgba(255,255,255,.65)}
+.recurcard.dc-grn .impadd button,.recurcard.dc-grn .rsadd,.recurcard.dc-dg .impadd button{color:rgba(255,255,255,.85)}
+.recurcard.dc-dg .dsp-ctx,.recurcard.dc-dg .dsp-ctx em{color:rgba(255,255,255,.85)}
 :root[data-theme=dark] .recurcard.dc-hoy.dc-grn .sec.recur .sname,:root[data-theme=dark] .recurcard.dc-hoy.dc-grn .sec.recur .rcic{color:#fff}
 .hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid #fff;border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
@@ -3787,7 +3791,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=356;
+const APPVER=357;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5027,7 +5031,7 @@ function impPanel(){
 const HOYDIA_SVG='<svg class="rcic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v3M15.5 3.5v3"/></svg>';
 function hoyTabHtml(){
   const rows=impRows();
-  const orange='<div class="recurcard dc dc-org"><div class="sec recur ro"><span class="sname">Importantes</span>'+SUN_SVG+'</div>'+
+  const orange='<div class="recurcard dc dc-dg"><div class="sec recur ro"><span class="sname">Importantes</span>'+SUN_SVG+'</div>'+
     (rows?'<div class="tasks" data-mode="imp">'+rows+'</div>':'')+'<div class="addtxt impadd"><button type="button" data-act="addImp">+ tarea</button></div></div>';
   const rec=s.tasks.filter(t=>isRecur(t));
   const rsL=[...(s.recurSecs||[])];for(const t of rec)if(t.rsec&&!rsL.includes(t.rsec))rsL.push(t.rsec);
@@ -5729,7 +5733,7 @@ function planItem(o,plan){
     '<div class="rt"><b>'+esc(o.name)+'</b><div class="rm"><span class="atag sm">'+esc(area)+'</span><small>'+esc(p?projPath(p):'')+'</small></div>'+
     (when?'<div class="rbw"><small class="num pwhen">'+when+'</small></div>':'')+'</div></div>';
 }
-let fcvOn=lsGet('focus.fcv')==='1',fcvHide=fcvOn;
+let fcvOn=lsGet('focus.fcv')==='1',fcvHide=true;
 const FC_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/></svg>';
 const fcAnc=p=>{let x=p,n=0;while(x&&n++<12){if(x.fc)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const fcHas=p=>descIds(p.id).some(id=>{const q=project(id);return q&&(q.fc||s.objectives.some(o=>o.project===id&&o.fc&&o.status!=='Completado'));});
@@ -5764,7 +5768,7 @@ function planRail(){
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
       (roots.length?roots.map(p=>item(p,0)).join(''):'<p class="pempty">Sin proyectos</p>')+'</div>';
   }).join('');
-  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+(fcvOn?'<div class="fcwrap">':'')+'<div class="pjsearch"><div class="pjrow"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><button type="button" class="fcvbtn'+(fcvOn?' on':'')+'" data-act="fcvToggle" aria-pressed="'+fcvOn+'" title="'+(fcvOn?'Volver a ver todo':'Ver solo lo marcado para Focus')+'" aria-label="Vista Focus">'+FC_SVG+'</button></div><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+(fcvOn&&!tree?'<p class="fcempty">Nada marcado todavía. Pasa el ratón sobre un proyecto, subproyecto u objetivo y pulsa el icono de los dos círculos.</p>':'')+(fcvOn?'</div>':'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button>')+'</aside>';
+  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+'<div class="fcwrap"><div class="pjsearch"><div class="pjrow"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><button type="button" class="fcvbtn'+(fcvOn?' on':'')+'" data-act="fcvToggle" aria-pressed="'+fcvOn+'" title="'+(fcvOn?'Volver a ver todo':'Ver solo lo marcado para Focus')+'" aria-label="Vista Focus">'+FC_SVG+'</button></div><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+(fcvOn&&!tree?'<p class="fcempty">Nada marcado todavía. Pasa el ratón sobre un proyecto, subproyecto u objetivo y pulsa el icono de los dos círculos.</p>':'')+(fcvOn?'':'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button>')+'</div></aside>';
 }
 function viewPlan(){return '<div class="plan2"><div class="plmain">'+timeline(s.projects,true)+'</div></div>';}
 
@@ -6253,7 +6257,7 @@ function render0(){
     else{const now=Date.now(),mins=selectedDate===day(now)?(+hour(now).slice(0,2)*60+ +hour(now).slice(3)):11*60;cal.scrollTop=Math.max(0,mins/60*80-cal.clientHeight/2);}
   }
   $$('[data-scroll]').forEach((c,i)=>{if(colScroll[i])c.scrollTop=colScroll[i];});
-  if(fcvOn&&fcvHide){const w=$('.gside .fcwrap'),a=w&&w.closest('.gside');if(a){a.scrollTop+=w.getBoundingClientRect().top-a.getBoundingClientRect().top-12;fcvHide=false;}}
+  if(fcvHide&&!matchMedia('(max-width:900px)').matches){const w=$('.gside .pjsearch'),a=w&&w.closest('.gside');if(a){a.scrollTop+=w.getBoundingClientRect().top-a.getBoundingClientRect().top-12;fcvHide=false;}}
   const tl=$('#tl');
   if(tl){
     if(tlScroll==='anim'){tlAnim(tl,tlMode==='done',tlpos?tlpos[0]:undefined);tlScroll=null;}
@@ -6669,7 +6673,7 @@ function onClick(e){
     case 'prMo':prMo=Math.min(0,prMo+(+id));render();break;
     case 'prMove':{const P=prayer(),c=P.cards.find(x=>x.id===id);if(!c)break;prMenu(b,P.areas.map(a=>({v:a.id,label:a.name,color:a.color})),v=>{c.area=v;save();render();});break;}
     case 'prResume':{const c=prayer().cards.find(x=>x.id===id);if(c){c.status='active';delete c.answeredAt;save();}break;}
-    case 'view':view=id;if(id==='Planificación')tlScroll='today';render();window.scrollTo(0,0);break;
+    case 'view':view=id;fcvHide=true;if(id==='Planificación')tlScroll='today';render();window.scrollTo(0,0);break;
     case 'selectArea':openArea=id;openProj='';openObj='';render();window.scrollTo(0,0);break;
     case 'selectObj':openObj=id;openProj='';render();break;
     case 'selectProject':{{const nq=normQ(pjQ).trim();if(nq)for(const o of s.objectives)if(o.project===id&&o.status!=='Completado'&&s.tasks.some(t=>t.objective===o.id&&!t.done&&(normQ(t.name).includes(nq)||normQ(t.note).includes(nq))))pjOpenObj.add(o.id);}openProj=id;openObj='';pjObj='';projTab='Nota maestra';render();{const m=$('.pjmain');if(m)m.scrollTop=0;window.scrollTo(0,0);}pjHLScroll();break;}
@@ -6978,7 +6982,7 @@ function onClick(e){
         for(const o of L){o.sched=true;if(viaAnc)o.tlOn=true;else delete o.tlOn;}
       }
       save();break;}
-    case 'plLevel':plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
+    case 'plLevel':fcvHide=true;plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
     case 'pjLevel':pjShowObj=id==='obj';lsSet('focus.pjshowobj',pjShowObj?'1':'0');pjFold.clear();pjFoldSave();render();break;
     case 'tlToday':{const tl=b.closest('#pjm')?$('#tlq'):$('#tl');if(tl)tl.scrollTo({left:tlTarget(tl,tl.classList.contains('isdone')),behavior:'smooth'});break;}
     case 'clearWindow':{const o=objective(id);closePop();if(o){delete o.window;save();}break;}
@@ -6988,7 +6992,7 @@ function onClick(e){
     case 'inbPick':menuFor('inbdest',id,b);break;
     case 'pjOpen':openPjm(b.dataset.kind,id);break;
     case 'pjmKid':{if(!pjm)break;(pjm.kids??=new Set());pjm.kids.has(id)?pjm.kids.delete(id):pjm.kids.add(id);pjmRender();break;}
-    case 'fcvToggle':{fcvOn=!fcvOn;fcvHide=fcvOn;lsSet('focus.fcv',fcvOn?'1':'0');render();break;}
+    case 'fcvToggle':{fcvOn=!fcvOn;fcvHide=true;lsSet('focus.fcv',fcvOn?'1':'0');render();break;}
     case 'fcMark':{const x=b.dataset.kind==='obj'?objective(id):project(id);if(x){if(x.fc)delete x.fc;else x.fc=true;save();}break;}
     case 'plAdd':{if(b.dataset.kind==='obj'){const o=objective(id);if(o)plNewObj(o.project,o.id);}else menuFor('pladd',id,b);break;}
     case 'plNewProj':closePop();plNewProj(id);break;
