@@ -3485,24 +3485,16 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .fcard .fccrumb{padding-bottom:10px}
 .hoytab{padding:4px 2px 24px}
 .hoytab .recurcard{margin:0 0 14px}
-.recurcard.dc-grn,.recurcard.dc-dg{--tn:#fff;--ink:#fff;--mute:rgba(255,255,255,.88);--faint:rgba(255,255,255,.66);--line:rgba(255,255,255,.28);--line2:rgba(255,255,255,.42);--card:transparent;--bg:transparent;--bg3:rgba(255,255,255,.14);--hover:rgba(255,255,255,.14);color:#fff}
-.recurcard.dc-grn{background:#34a56f;border:1px solid #2a8a5b}
-:root[data-theme=dark] .recurcard.dc-grn{background:#2f9d69;border-color:#4bbb85}
-.recurcard.dc-dg{background:#0f4a2c;border:1px solid #0a3a22}
-:root[data-theme=dark] .recurcard.dc-dg{background:#0b3a22;border-color:#1d6a43}
-.recurcard.dc-grn .tplay,.recurcard.dc-dg .tplay{background:#fff;color:#0f4a2c;opacity:1}
-.recurcard.dc-grn .tplay:hover,.recurcard.dc-dg .tplay:hover{background:#e6f4ec;color:#0a3a22}
-.recurcard.dc-grn .task .tname:not(:focus),.recurcard.dc-dg .task .tname:not(:focus),.hoytab .task .tname:not(:focus){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hoytab .recurcard.dc-imp{--tn:#d44c47}
+:root[data-theme=dark] .hoytab .recurcard.dc-imp{--tn:#ff8a82}
+.hoytab .recurcard.dc-imp .tplay:not(.on){background:color-mix(in srgb,#d44c47 14%,transparent);color:#d44c47;opacity:1}
+.hoytab .recurcard.dc-imp .tplay:not(.on):hover{background:color-mix(in srgb,#d44c47 26%,transparent);color:#d44c47}
+:root[data-theme=dark] .hoytab .recurcard.dc-imp .tplay:not(.on){color:#ff8a82}
+.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#d44c47;fill:currentColor}
+:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#ff8a82}
+.recurcard.dc-grn .task .tname:not(:focus),.recurcard.dc-imp .task .tname:not(:focus),.hoytab .task .tname:not(:focus){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hoytab .task .tmain{min-width:0}
-.recurcard.dc-grn .sec.recur .sname,.recurcard.dc-grn .sec.recur .rcic,.recurcard.dc-dg .sec.recur .sname,.recurcard.dc-dg .sec.recur .rcic{color:#fff}
-.recurcard.dc-grn .impb:not(.on),.recurcard.dc-dg .impb:not(.on){color:rgba(255,255,255,.7);opacity:1}
-.recurcard.dc-dg .impb.on,.recurcard.dc-dg .impb.on:hover{color:#fff}
-.recurcard.dc-grn .impb.on{color:var(--star)}
-.recurcard.dc-grn .check,.recurcard.dc-dg .check{border-color:rgba(255,255,255,.65)}
-.recurcard.dc-grn .impadd button,.recurcard.dc-grn .rsadd,.recurcard.dc-dg .impadd button{color:rgba(255,255,255,.85)}
-.recurcard.dc-dg .dsp-ctx,.recurcard.dc-dg .dsp-ctx em{color:rgba(255,255,255,.85)}
-:root[data-theme=dark] .recurcard.dc-hoy.dc-grn .sec.recur .sname,:root[data-theme=dark] .recurcard.dc-hoy.dc-grn .sec.recur .rcic{color:#fff}
-.hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid #fff;border-radius:14px}
+.hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid color-mix(in srgb,var(--tn) 55%,transparent);border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
 /* nueva tarea: guardar grande y a la derecha */
@@ -3791,7 +3783,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=357;
+const APPVER=358;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5031,7 +5023,7 @@ function impPanel(){
 const HOYDIA_SVG='<svg class="rcic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v3M15.5 3.5v3"/></svg>';
 function hoyTabHtml(){
   const rows=impRows();
-  const orange='<div class="recurcard dc dc-dg"><div class="sec recur ro"><span class="sname">Importantes</span>'+SUN_SVG+'</div>'+
+  const orange='<div class="recurcard dc dc-imp"><div class="sec recur ro"><span class="sname">Importantes</span>'+SUN_SVG+'</div>'+
     (rows?'<div class="tasks" data-mode="imp">'+rows+'</div>':'')+'<div class="addtxt impadd"><button type="button" data-act="addImp">+ tarea</button></div></div>';
   const rec=s.tasks.filter(t=>isRecur(t));
   const rsL=[...(s.recurSecs||[])];for(const t of rec)if(t.rsec&&!rsL.includes(t.rsec))rsL.push(t.rsec);
