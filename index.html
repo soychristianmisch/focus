@@ -3822,7 +3822,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=368;
+const APPVER=369;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4258,6 +4258,16 @@ const pjClosed=new Set();
 const pjOpenObj=new Set((()=>{try{return JSON.parse(lsGet('focus.pjobjopen')||'[]');}catch{return [];}})());
 const pjOpenSave=()=>lsSet('focus.pjobjopen',JSON.stringify([...pjOpenObj]));
 const kidsOf=id=>s.projects.filter(p=>p.parent===id&&p.id!==id);
+/* bloque elegido (burbuja) que contiene un objetivo: el más alto de la cadena */
+const tlUnit=o=>{let b=null,x=o&&project(o.project),n=0;while(x&&n++<12){if(x.tlSel)b=x;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return b;};
+/* un objetivo no puede soltarse entre los de una burbuja ajena: solo encima o debajo del bloque entero */
+function tlGuard(so,ro,g,after,y){
+  const ub=tlUnit(ro);if(!ub||(so&&tlUnit(so)?.id===ub.id))return {el:g,ro,after};
+  const mem=[...document.querySelectorAll('.tl-group[data-obj]')].filter(x=>{const q=objective(x.dataset.obj);return q&&(!so||q.id!==so.id)&&tlUnit(q)?.id===ub.id});
+  if(!mem.length)return {el:g,ro,after};
+  const a=mem[0],z=mem.at(-1),top=a.getBoundingClientRect().top,bot=z.getBoundingClientRect().bottom,aft=y>(top+bot)/2;
+  const el=aft?z:a;return {el,ro:objective(el.dataset.obj),after:aft};
+}
 const tlCovered=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(x.tlSel)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const descIds=(id,seen=new Set())=>{if(seen.has(id))return [];seen.add(id);const out=[id];for(const k of kidsOf(id))out.push(...descIds(k.id,seen));return out;};
 function projStats(p){
@@ -7692,7 +7702,7 @@ function dropInfo(e){
       /* si el puntero está sobre un hermano: línea azul arriba o abajo = colocarlo antes o después de él (con el día donde lo sueltes) */
       let tg=null;
       if(drag.mk==='obj'){const so=objective(drag.id),g=el.closest('.tl-group[data-obj]');
-        if(so&&g&&g.dataset.obj!==drag.id){const ro=objective(g.dataset.obj);if(ro&&(s.tlFree||ro.project===so.project))tg={el:g,id:ro.id,after:half(g)};}}
+        if(so&&g&&g.dataset.obj!==drag.id){const ro=objective(g.dataset.obj);if(ro&&(s.tlFree||ro.project===so.project)){const r=tlGuard(so,ro,g,half(g),e.clientY);tg={el:r.el,id:r.ro.id,after:r.after};}}}
       else if(drag.mk==='proj'){const dp=project(drag.id);
         if(dp){const par=x=>(x.parent&&x.parent!==x.id)?x.parent:'';
           let nb=el.closest('.tl-pbox[data-proj]');
@@ -7708,7 +7718,7 @@ function dropInfo(e){
       const px=+tl.dataset.px,rect=tl.getBoundingClientRect(),d=shift(tl.dataset.first,Math.max(0,Math.floor((e.clientX-rect.left+tl.scrollLeft)/px)));
       return {type:'tldate',el:tl,date:d,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};
     }
-    const g=el.closest('.tl-group');if(g&&g.dataset.obj!==drag.id){const a=half(g);return {type:'tlobj',el:g,after:a,cls:a?'drop-after':'drop-before'};}
+    const g=el.closest('.tl-group');if(g&&g.dataset.obj!==drag.id){const r=tlGuard(objective(drag.id),objective(g.dataset.obj),g,half(g),e.clientY),a=r.after;return {type:'tlobj',el:r.el,after:a,cls:a?'drop-after':'drop-before'};}
   }
   if((k==='ritem'||k==='tobj')&&focusOn()){const z=el.closest('[data-st]');if(z)return {type:'stzone',el:z,cls:'drop-in'};}
   if(fcvOn&&el.closest('.plrail')&&!el.closest('#tl')&&(k==='garea'||k==='pproj'||k==='pitem')){
