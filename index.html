@@ -3464,6 +3464,9 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .plp:not(.hid)>.plph>.eye[data-act=projEye],.plo:not(.hid)>.eye[data-act=objEye]{opacity:.85;color:var(--ink)}
 .plp.part>.plph>.eye[data-act=projEye]{opacity:0}
 .plp.part>.plph:hover>.eye[data-act=projEye]{opacity:.55}
+
+.eye.fcb:not(.on),.plp.hid>.plph>.eye.fcb:not(.on),.plo.hid>.eye.fcb:not(.on){opacity:0}
+.plph:hover>.eye.fcb:not(.on),.plo:hover>.eye.fcb:not(.on),.plp.hid>.plph:hover>.eye.fcb:not(.on),.plo.hid:hover>.eye.fcb:not(.on){opacity:.55}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3746,7 +3749,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=352;
+const APPVER=353;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
