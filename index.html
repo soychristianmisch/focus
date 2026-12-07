@@ -3502,6 +3502,8 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .plph>.eye,.plo>.eye{width:24px;height:24px;margin:0;flex:none}
 .plph>.eye+.eye,.plo>.eye+.eye{margin-left:-4px}
 .plph>.eye.fcb,.plo>.eye.fcb{margin-left:0}
+.fbg{margin:4px 0 8px}.fbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}.fbh small{opacity:.6}
+.fbr{display:flex;gap:6px;align-items:center;margin:3px 0}.fbr input{width:78px;padding:3px 6px}.fbr input[inputmode]{width:52px;text-align:right}.fbr small{opacity:.6}.fbb{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 /* v365 burbujas elegidas */
 .tl-group.pg.part>.tb-pbar{opacity:.5}
 .plp.part>.plph>.eye[data-act=projEye]{opacity:.35!important}
@@ -3800,6 +3802,7 @@ function migrate(d){
     d.bandOn={};for(const [dt,h] of Object.entries(d.hoursOn||{}))for(const b of d.bands)(d.bandOn[b.id]??={})[dt]=Math.round(h*bh[b.id]/T*100)/100;}
   d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};
   if(!d.mig366){d.mig366=1;/* reinicio de la timeline: nada elegido, sin burbujas */for(const p of d.projects)delete p.tlSel;d.hideP=[];for(const o of d.objectives){o.sched=false;delete o.tlOn;}}
+  if(!d.focusBlocks){d.focusBlocks={wk:[['06:00',90],['09:45',120],['13:15',60],['14:45',120],['17:45',90],['19:45',30],['20:45',30],['21:15',30]].map(([a,m])=>({s:a,m})),we:[]};}
   if(!d.mig281){d.mig281=1;const kids=id=>d.projects.filter(x=>x.parent===id);const paint=p=>{p.color='#448361';kids(p.id).forEach(paint);};d.projects.filter(p=>/fuego/i.test(p.name)&&/coraz/i.test(p.name)).forEach(paint);}d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   if(!d.mig287){d.mig287=1;if(!d.tasks.some(t=>/cuentas/i.test(t.name||'')&&!t.objective)){const q=mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR);q.id='recur-cuentas-sheets';d.tasks.push(q);}}
@@ -3822,7 +3825,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=371;
+const APPVER=372;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5213,10 +5216,14 @@ function clockMarkup(t){
   const r=timerReading(t);
   return '<div class="clocklabel'+(r.over?' over':'')+'" data-clabel="'+esc(t.id)+'">'+r.label+'</div><div class="clock'+(r.over?' over':'')+'" data-clock="'+esc(t.id)+'">'+r.text+'</div>';
 }
+/* franjas de focus: momentos del día en los que puedes trabajar (lunes a viernes / fin de semana) */
+function focusBlocks(d){const w=new Date(d+'T12:00').getDay(),L=(s.focusBlocks||{})[(w===0||w===6)?'we':'wk'];return L&&L.length?L:null;}
+function focusLeft(d,now=Date.now()){const L=focusBlocks(d);if(!L)return Math.max(0,(dateAt(d,s.dayEnd||'20:00')-now)/60000);let t=0;for(const b of L){const a=dateAt(d,b.s),e=a+b.m*60000;t+=Math.max(0,e-Math.max(a,now))/60000;}return t;}
+function focusEndStr(d){const L=focusBlocks(d);if(!L)return s.dayEnd||'20:00';let m=0;for(const b of L){const [h,mi]=b.s.split(':').map(Number);m=Math.max(m,h*60+mi+b.m);}m=Math.min(m,1439);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 function dayStats(d){
   const todo=queue(d),used=usedOn(d),capm=capacityOn(d),pending=sumMin(todo.filter(x=>!isPushed(x)),minutesLeft),now=Date.now();
   const end=dateAt(d,s.dayEnd||'20:00'),isToday=d===day(now);
-  const avail=isToday?Math.max(0,(end-now)/60000):capm;
+  const avail=isToday?focusLeft(d,now):capm;
   const doneT=todo.filter(t=>t.done&&elapsed(t.id)>0),est=sumMin(doneT),real=sumMin(doneT,t=>elapsed(t.id)/60000);
   const objs=[];
   for(const t of todo){const k=t.objective||'';let g=objs.find(x=>x.k===k);if(!g){g={k,total:0,done:0,min:0,doneMin:0};objs.push(g);}g.total++;g.min+=workedMin(t);if(t.done){g.done++;g.doneMin+=workedMin(t);}}
@@ -5244,7 +5251,7 @@ function execPanel(onlyStats=false){
   let ritmo;
   if(!st.pending)ritmo='<b class="good">Todo lo previsto está hecho.</b>';
   else if(!st.isToday)ritmo='Pendiente '+dur(st.pending)+' de '+dur(st.capm)+' de capacidad.';
-  else ritmo=(st.gap>=st.pending*.25?'<b class="good">Vas bien.</b>':st.gap>=0?'<b class="warnc">Vamos justos de tiempo.</b>':'<b class="badc">No cabe todo hoy.</b>')+' Hasta las '+esc(s.dayEnd||'20:00')+' quedan '+dur(st.avail)+'; lo estimado pendiente es '+dur(st.pending)+(st.gap>=0?' ('+dur(st.gap)+' de margen).':' (faltan '+dur(-st.gap)+').')+(st.gap<0?' Conviene acelerar o mover alguna tarea a otro día.':st.gap<st.pending*.25?' Conviene no parar.':'')+(st.isToday?' Si no paras, terminarías hacia las '+hh(st.finishAt)+'.':'');
+  else ritmo=(st.gap>=st.pending*.25?'<b class="good">Vas bien.</b>':st.gap>=0?'<b class="warnc">Vamos justos de tiempo.</b>':'<b class="badc">No cabe todo hoy.</b>')+' Hasta las '+esc(focusEndStr(day()))+' quedan '+dur(st.avail)+'; lo estimado pendiente es '+dur(st.pending)+(st.gap>=0?' ('+dur(st.gap)+' de margen).':' (faltan '+dur(-st.gap)+').')+(st.gap<0?' Conviene acelerar o mover alguna tarea a otro día.':st.gap<st.pending*.25?' Conviene no parar.':'')+(st.isToday?' Si no paras, terminarías hacia las '+hh(st.finishAt)+'.':'');
   const freeV=st.isToday?st.avail:Math.max(0,st.capm-st.used),pendOver=st.isToday?st.pending>st.avail+.5:st.capm-st.used-st.pending<0,pendTight=!pendOver&&st.isToday&&st.pending>0&&st.gap<st.pending*.25;
   const stats='<section class="xcard"><h3>Tiempo del día</h3><div class="bigstats"><div><small>Trabajado</small><b class="num">'+dur(st.used)+'</b></div><div><small>Estimado restante</small><b class="num" style="'+(pendOver?'color:var(--red)':pendTight?'color:#b57d12':'')+'">'+dur(st.pending)+'</b></div><div><small>'+(st.isToday?'Tiempo restante hoy':'Libre')+'</small><b class="num">'+dur(freeV)+'</b></div></div>'+
     '<div class="capbar'+(pendOver?' over':'')+'"><i style="width:'+usedPct+'%"></i><i style="width:'+pendPct+'%"></i></div>'+
@@ -5482,7 +5489,7 @@ function computePlan(){
   const free=(b,d)=>Math.max(0,(d===today?(capT.get(b)??0):bandCap(b,d)-base(b,d))-(used.get(b+'|'+d)??0));
   const mk=b=>({days:new Map(),over:0,pin:new Map(),segs:[],band:b});
   /* hoy: el tiempo real que queda hasta el fin de la jornada se reparte entre las bandas por prioridad (la de arriba primero) */
-  const clockLeft=Math.max(0,(dateAt(today,s.dayEnd||'20:00')-Date.now())/60000),capT=new Map();
+  const clockLeft=focusLeft(today),capT=new Map();
   {const rk=railRank(),bl=BL().map((x,i)=>{let m=1e9+i;for(const o of s.objectives)if(!objHidden(o)&&bandOf(o)===x.id)m=Math.min(m,rk.get(o.id)??1e9);return {id:x.id,m};}).sort((a,b)=>a.m-b.m);
     let left=clockLeft;for(const {id} of bl){const c=Math.min(Math.max(0,bandCap(id,today)-base(id,today)),left);capT.set(id,c);left-=c;}}
   const fullCap=(b,d)=>d===today?(capT.get(b)??0):bandCap(b,d)-base(b,d);
@@ -6450,13 +6457,20 @@ function settingsHtml(){
   const modeSeg='<div class="seg pjseg"><button data-act="tlBy" data-id="areas" aria-pressed="'+!byProj()+'">Grupos de áreas</button><button data-act="tlBy" data-id="projects" aria-pressed="'+byProj()+'">Proyectos</button></div>';
   const mis=O.filter(i=>Math.abs(BL().reduce((a,x)=>a+(x.hours[i]||0),0)-(s.hours[i]||0))>.01);
   const chk='<div class="bgs'+(mis.length?' bad':'')+'">'+(mis.length?'Los grupos no suman la capacidad en: '+mis.map(i=>L[i]).join(' ')+'. Al editar un grupo la capacidad se ajusta sola.':'Los grupos suman la capacidad diaria.')+'</div>';
-  if(s.tlFree)return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Modo libre: una sola franja con toda la capacidad. Los grupos vuelven al pasar a «Agrupado».</div>'+nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+pi('Registro de completadas y borradas','dlog')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu();
-  return pl('Capacidad diaria en horas')+week+pl('Jornada')+pinput('Termina','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+modeSeg+bands+chk+addp+
+  if(s.tlFree)return pl('Capacidad diaria en horas')+week+fbHtml()+pl('Jornada')+pinput('Termina (sin franjas)','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Modo libre: una sola franja con toda la capacidad. Los grupos vuelven al pasar a «Agrupado».</div>'+nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+pi('Registro de completadas y borradas','dlog')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu();
+  return pl('Capacidad diaria en horas')+week+fbHtml()+pl('Jornada')+pinput('Termina (sin franjas)','dayend','time',s.dayEnd||'20:00')+pl('Timeline')+modeSeg+bands+chk+addp+
     nfMenu()+bkMenu()+pl('Datos')+pi('Exportar copia (JSON)','export')+pi('Registro de completadas y borradas','dlog')+snapMenu()+pi('Importar copia','import')+pi('Empezar de cero','reset','','danger')+cloudMenu()+'<div class="pl" style="text-transform:none;letter-spacing:0">Zona horaria: Europe/Madrid · datos guardados en este navegador</div>';
 }
 function closePop(){popIsSettings=false;pop.classList.remove('open');pop.innerHTML='';popCtx=null;}
 const pi=(label,act,attrs='',cls='')=>'<button class="pi '+cls+'" data-act="'+act+'" '+attrs+'>'+label+'</button>';
 const pl=t=>'<div class="pl">'+t+'</div>';
+const fbHtml=()=>{
+  const g=(k,title)=>{const L=(s.focusBlocks||{})[k]||[],tot=L.reduce((a,b)=>a+b.m,0);
+    return '<div class="fbg"><div class="fbh"><b>'+title+'</b><small>'+(L.length?capTxt(tot):'sin franjas: usa «Termina»')+'</small></div>'+
+      L.map((b,i)=>'<div class="fbr"><input type="time" data-pop-input="fbs|'+k+'|'+i+'" value="'+esc(b.s)+'" aria-label="Inicio"><input data-pop-input="fbm|'+k+'|'+i+'" value="'+Math.round(b.m/60*100)/100+'" inputmode="decimal" aria-label="Horas"><small>h</small><button class="bgx" data-act="fbDel" data-id="'+k+'|'+i+'" title="Quitar franja">✕</button></div>').join('')+
+      '<div class="fbb"><button class="bgc" data-act="fbAdd" data-id="'+k+'">+ Franja</button>'+(k==='we'?'<button class="bgc" data-act="fbCopy">Copiar de lunes a viernes</button>':'')+'</div></div>';};
+  return pl('Franjas de focus')+'<div class="pl" style="text-transform:none;letter-spacing:0;font-weight:400;line-height:1.4;white-space:normal">Los momentos del día en los que puedes trabajar. El tiempo que queda hoy se calcula con ellas.</div>'+g('wk','Lunes a viernes')+g('we','Fin de semana');
+};
 const pinput=(label,key,type,value)=>'<div class="pinput"><label>'+label+'</label><input type="'+type+'" data-pop-input="'+key+'" value="'+esc(value)+'"></div>';
 
 
@@ -7186,6 +7200,9 @@ function onClick(e){
     }
     case 'tlBy':{s.tlBy=id;if(id==='projects')ensurePbands();tlPFold.clear();save();pop.innerHTML=settingsHtml();break;}
     case 'bandAdd':{s.bands.splice(Math.max(0,s.bands.length-1),0,{id:uid(),name:'Grupo '+s.bands.length,areas:[],hours:[0,1,1,1,1,1,0]});syncHours();save();pop.innerHTML=settingsHtml();break;}
+    case 'fbAdd':{const L=((s.focusBlocks??={wk:[],we:[]})[id]??=[]);L.push({s:'09:00',m:60});L.sort((a,b)=>a.s.localeCompare(b.s));save();pop.innerHTML=settingsHtml();break;}
+    case 'fbDel':{const [k,i]=id.split('|');(s.focusBlocks[k]||[]).splice(+i,1);save();pop.innerHTML=settingsHtml();break;}
+    case 'fbCopy':{s.focusBlocks.we=s.focusBlocks.wk.map(b=>({...b}));save();pop.innerHTML=settingsHtml();break;}
     case 'bandDel':{const bd=bandById(id);if(bd.rest)break;if(byProj())s.pbands=s.pbands.filter(x=>x!==bd);else s.bands=s.bands.filter(x=>x!==bd);delete s.bandOn[bd.id];syncHours();save();pop.innerHTML=settingsHtml();break;}
     case 'bandArea':{const bd=bandById(id),a=b.dataset.area;if(bd.rest)break;
       if(bd.areas.includes(a))bd.areas=bd.areas.filter(x=>x!==a);else{s.bands.forEach(x=>x.areas=x.areas.filter(y=>y!==a));bd.areas.push(a);}
@@ -7614,6 +7631,7 @@ document.addEventListener('change',e=>{
     if(!ctx.plan&&b>Date.now()){notify('El registro debe terminar en el pasado.');return;}
     item.start=a;item.end=b;save();
   }
+  else if(key.startsWith('fbs|')||key.startsWith('fbm|')){const [t,k,i]=key.split('|'),b=(s.focusBlocks[k]||[])[+i];if(b){if(t==='fbs'){if(v)b.s=v;}else{const n=capParse(v);if(Number.isFinite(n)&&n>0&&n<=24)b.m=Math.round(n*60);}s.focusBlocks[k].sort((x,y)=>x.s.localeCompare(y.s));save();pop.innerHTML=settingsHtml();}}
   else if(key==='dayend'){if(v)s.dayEnd=v;save();}
   else if(key==='ssstart'||key==='ssend'){
     const o=objective(popCtx?.id);if(!o)return;
