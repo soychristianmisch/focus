@@ -3822,7 +3822,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=369;
+const APPVER=370;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5410,7 +5410,16 @@ function setFree(on){
   if(!on)syncHours();
   tlPFold.clear();tlOpen.clear();save();
 }
-function railRank(){return s.tlFree?freeRank():railRank0();}
+function railRank(){
+  const rk=s.tlFree?freeRank():railRank0();
+  /* lo elegido como bloque (burbuja) es una unidad: sus objetivos van seguidos, en el sitio de su primer objetivo */
+  if(!s.projects.some(p=>p.tlSel))return rk;
+  const list=[...rk.entries()].sort((x,y)=>x[1]-y[1]).map(e=>e[0]),unitOf=new Map(),mem=new Map();
+  for(const id of list){const o=objective(id);if(!o||objHidden(o))continue;const u=tlUnit(o);if(!u)continue;unitOf.set(id,u.id);(mem.get(u.id)??mem.set(u.id,[]).get(u.id)).push(id);}
+  const out=[],done=new Set();
+  for(const id of list){const u=unitOf.get(id);if(!u){out.push(id);continue;}if(done.has(u))continue;done.add(u);out.push(...mem.get(u));}
+  const r2=new Map();out.forEach((id,i)=>r2.set(id,i));return r2;
+}
 function railRank0(){
   const rk=new Map();let n=0;
   const visit=(p,d=0)=>{if(d>12)return;for(const k of kidsOf(p.id))visit(k,d+1);for(const o of s.objectives)if(o.project===p.id&&!rk.has(o.id))rk.set(o.id,n++);};
