@@ -3480,8 +3480,7 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .fco{position:relative}
 
 /* v356 tarjetas de Focus sutiles, pestaña Hoy y nueva tarea */
-.fcard{border-radius:16px;margin:0 0 8px;background:color-mix(in srgb,var(--fc) 7%,var(--card));border:1px solid color-mix(in srgb,var(--fc) 26%,var(--line));overflow:hidden}
-:root[data-theme=dark] .fcard{background:color-mix(in srgb,var(--fc) 9%,#0d0d10);border-color:color-mix(in srgb,var(--fc) 30%,#1c1c20)}
+.fcard{border-radius:16px;margin:0 0 8px;background:color-mix(in srgb,var(--fc) 9%,var(--card));border:1.5px solid color-mix(in srgb,var(--fc) 26%,var(--line));overflow:hidden}
 .fcard .plph:hover,.fcard .plo:hover{background:color-mix(in srgb,var(--fc) 10%,transparent)}
 .fcard .plp{margin-bottom:0}
 .fcard .fccrumb{padding-bottom:10px}
@@ -3844,7 +3843,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=376;
+const APPVER=377;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5909,7 +5908,7 @@ function planRail(){
   const fcList=()=>{const ps=s.projects.filter(p=>p.fc&&!(p.parent&&p.parent!==p.id&&fcAnc(project(p.parent)))),os=s.objectives.filter(o=>o.fc&&live(o)&&!fcAnc(project(o.project)));
     const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
     return all.sort((a,b)=>ix(a)-ix(b));};
-  const fcTone=x=>areaTone((x.sections!==undefined?project(x.project):x)?.area||''),
+  const fcTone=x=>{const q=x.sections!==undefined?project(x.project):x;return q?.color||areaTone(q?.area||'');},
     tree=fcvOn?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
     let roots=s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id));
     if(fcvOn){roots=fcSort(roots.filter(fcHas),'a:'+ar);if(!roots.length)return '';}
