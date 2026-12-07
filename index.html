@@ -3511,6 +3511,19 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
   .task>:nth-child(3){grid-column:3/10}
   .task>:nth-child(10){grid-column:9;grid-row:2;justify-self:center}
 }
+/* v381 cronómetro de trabajo general */
+.tb-gp{flex:none;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:none;color:var(--faint);opacity:.6;cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle;margin-left:4px}
+.tb-gp svg{width:11px;height:11px}
+.tb-gp:hover{opacity:1;color:#2f9e6a;background:color-mix(in srgb,#2f9e6a 16%,transparent)}
+.tb-gp.on{opacity:1;color:#fff;background:#2f9e6a}
+.plph>.eye.genp,.plo>.eye.genp{margin-left:0;width:24px;height:24px;border-radius:6px}
+.plph>.eye.genp svg,.plo>.eye.genp svg{width:12px;height:12px}
+.plph>.eye.genp:not(.on),.plo>.eye.genp:not(.on){opacity:0}
+.plph:hover>.eye.genp:not(.on),.plo:hover>.eye.genp:not(.on){opacity:.55}
+.plph>.eye.genp:not(.on):hover,.plo>.eye.genp:not(.on):hover{opacity:1;color:#2f9e6a}
+.plph>.eye.genp.on,.plo>.eye.genp.on{opacity:1;color:#fff;background:#2f9e6a}
+.plph.run,.plo.run{background:color-mix(in srgb,#2f9e6a 18%,transparent)}
+[data-act=finish][hidden]{display:none!important}
 /* v367 iconos de la barra siempre en la misma columna */
 .plph,.plo{gap:6px;padding-right:6px}
 .plph>.eye,.plo>.eye{width:24px;height:24px;margin:0;flex:none}
@@ -3867,7 +3880,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=380;
+const APPVER=381;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -3941,7 +3954,7 @@ const NOPROJ={id:'',name:'Sin proyecto',area:'',color:'#b4b4ae',icon:'📁',note
 const project=id=>id===DAILY.id?DAILY:id===''?NOPROJ:s.projects.find(p=>p.id===id);
 const objective=id=>id===DAILY.id?DAILY:s.objectives.find(o=>o.id===id);
 const task=id=>s.tasks.find(t=>t.id===id);
-const projectOf=t=>t?.objective?project(objective(t.objective)?.project):DAILY;
+const projectOf=t=>t?.objective?project(objective(t.objective)?.project):((t?.gen&&t.proj&&project(t.proj))||DAILY);
 const onDay=(t,d)=>t.days.includes(d);
 /* fechas automáticas: la timeline las escribe en cada tarea; si el usuario las toca, la tarea pasa a manual (fija) */
 const isAuto=t=>!!t.autoDays&&JSON.stringify(t.days)===JSON.stringify(t.autoDays);
@@ -4009,6 +4022,20 @@ function start(id){
   const e={id:uid(),task:id,start:now,end:null};
   s.entries.push(e);s.running={id,entry:e.id};s.pauseId='';selected=id;suggestion='';save();
 }
+/* trabajo general: cronómetro de un objetivo o proyecto entero (queda como una tarea normal con su nombre) */
+const genTaskOf=(kind,id)=>s.tasks.find(t=>t.gen&&(kind==='obj'?t.objective===id:(!t.objective&&t.proj===id)));
+const genRunning=(kind,id)=>{const t=s.running&&task(s.running.id);return !!(t&&t.gen&&(kind==='obj'?t.objective===id:(!t.objective&&t.proj===id)));};
+function genPlay(kind,id){
+  if(genRunning(kind,id)){pause();return;}
+  let t=genTaskOf(kind,id);
+  if(!t){
+    if(kind==='obj'){const o=objective(id);if(!o)return;t=mkTask(o.name,0,o.id,(o.sections||[])[0]||'');}
+    else{const q=project(id);if(!q)return;t=mkTask(q.name,0,'','');t.proj=q.id;t.nuevo=true;}
+    t.gen=1;s.tasks.push(t);
+  }
+  start(t.id);
+}
+const GP=(k,id)=>{const on=genRunning(k,id);return '<button type="button" class="tb-gp'+(on?' on':'')+'" data-act="genPlay" data-kind="'+k+'" data-id="'+esc(id)+'" title="'+(on?'Pausar el cronómetro':'Cronometrar trabajo general aquí')+'" aria-label="'+(on?'Pausar':'Cronometrar trabajo general')+'">'+(on?ICON.pause:ICON.play)+'</button>';};
 function pause(){
   if(!s.running)return;
   selected=s.running.id;s.pauseId=selected;s.paused=[selected,...s.paused.filter(x=>x!==selected)];closeTimer();save();
@@ -4032,7 +4059,7 @@ function stopTask(id){
 function askTime(id){
   const t=task(id);if(!t||document.getElementById('tq'))return;
   const m=document.createElement('div');m.id='tq';m.className='tq';m.dataset.act='tqBg';m.dataset.id=id;
-  m.innerHTML='<div class="tq-box" role="dialog" aria-modal="true" aria-label="Tiempo de la tarea"><b class="tq-t">Esta tarea no tiene tiempo registrado</b><p>¿Cuánto has usado para completarla? Pongo el tiempo estimado por defecto.</p><div class="tq-row"><input id="tqm" type="number" min="0" step="5" inputmode="numeric" value="'+Math.round(+t.minutes||0)+'" aria-label="Minutos usados"><span>min</span><span class="grow"></span><button type="button" class="tq-l" data-act="tqCancel">Cancelar</button><button type="button" class="btn solid" data-act="tqOk" data-id="'+esc(id)+'">Completar</button></div><p class="tq-n">'+esc(t.name)+'</p></div>';
+  m.innerHTML='<div class="tq-box" role="dialog" aria-modal="true" aria-label="Tiempo de la tarea"><b class="tq-t">Esta tarea no tiene tiempo registrado</b><p>¿Cuánto has usado para completarla? Pongo 0 por defecto: escribe los minutos si quieres sumar tiempo, o Enter para dejarlo en 0.</p><div class="tq-row"><input id="tqm" type="number" min="0" step="5" inputmode="numeric" value="0" aria-label="Minutos usados"><span>min</span><span class="grow"></span><button type="button" class="tq-l" data-act="tqCancel">Cancelar</button><button type="button" class="btn solid" data-act="tqOk" data-id="'+esc(id)+'">Completar</button></div><p class="tq-n">'+esc(t.name)+'</p></div>';
   document.body.appendChild(m);const i=document.getElementById('tqm');i.focus();i.select();
 }
 function closeAsk(){document.getElementById('tq')?.remove();}
@@ -4059,7 +4086,7 @@ function finish(id,skip=false){
   save();notify('Tarea completada');
 }
 function timerReading(t,now=Date.now()){
-  const sec=Math.floor((isRecur(t)?workedMin(t)*60000:elapsed(t.id,now))/1000),over=sec>t.minutes*60;
+  const sec=Math.floor((isRecur(t)?workedMin(t)*60000:elapsed(t.id,now))/1000),over=!t.gen&&sec>t.minutes*60;
   return {over,text:clock(sec*1000),label:over?'Fuera de tiempo':'Tiempo trabajado'};
 }
 
@@ -5252,7 +5279,7 @@ function timerControls(t,running){
   if(t.done)return '<div class="timer-controls"><span class="timer-done">'+ICON.check+' Tarea completada</span></div>';
   const label=running?'Pausar':'Empezar';
   return '<div class="timer-controls"><button type="button" class="play-round'+(running?' is-running':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+label+'" title="'+label+' (Espacio)">'+(running?ICON.pause:ICON.play)+'</button>'+
-    '<button type="button" class="finish-link" data-act="finish" data-id="'+esc(t.id)+'" title="Completar (C)">'+ICON.check+' Completar</button></div>';
+    '<button type="button" class="finish-link" data-act="finish"'+(t.gen?' hidden':'')+' data-id="'+esc(t.id)+'" title="Completar (C)">'+ICON.check+' Completar</button></div>';
 }
 function clockMarkup(t){
   const r=timerReading(t);
@@ -5282,11 +5309,11 @@ function execPanel(onlyStats=false){
   const pzd=!!t&&!running&&!t.done&&s.pauseId===t.id;
   const blue=!!t&&!running&&!pzd&&!t.done;
   const main='<section class="xcard xtask'+(t&&(running||pzd||blue)?' flcard':'')+(blue?' blue':'')+(pzd?' paused':'')+(t&&(running||pzd)&&timerReading(t).over?' over':'')+'" style="--pc:'+color+'"><h3>Tarea actual</h3>'+
-    (t?'<h2 class="xtitle"><button type="button" class="xgo" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea">'+esc(t.name)+'</button></h2><p class="est">'+esc(p.name)+(o?' · '+esc(o.name):'')+' · Estimación: '+dur(t.minutes)+'</p>'+
+    (t?'<h2 class="xtitle"><button type="button" class="xgo" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea">'+esc(t.name)+'</button></h2><p class="est">'+esc(p.name)+(o?' · '+esc(o.name):'')+(t.gen?' · Trabajo general':' · Estimación: '+dur(t.minutes))+'</p>'+
       '<div class="xline">'+(()=>{const r=timerReading(t);return '<span class="xclock'+(r.over?' over':'')+'" data-clock="'+esc(t.id)+'" title="Tiempo trabajado">'+r.text+'</span>';})()+
       (t.done?'<span class="timer-done">'+ICON.check+' Completada</span>':
        '<button type="button" class="fl-b big'+(running?' run':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(running?'Pausar':'Empezar')+'" title="'+(running?'Pausar':'Empezar')+' (Espacio)">'+(running?ICON.pause:ICON.play)+'</button>'+
-       (running||pzd?'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button>':'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar (C)">'+ICON.check+'</button>'))+'</div>':
+       (running||pzd?'<button type="button" class="fl-b big ok" data-act="finish"'+(t.gen?' hidden':'')+' data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button>':'<button type="button" class="fl-b big ok" data-act="finish"'+(t.gen?' hidden':'')+' data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar (C)">'+ICON.check+'</button>'))+'</div>':
       '<p class="empty" style="padding:6px 0">Añade una tarea al día o pulsa ▶ en cualquier tarea.</p>')+
     (suggestion&&task(suggestion)&&suggestion!==t?.id?'<div class="retake">¿Retomar «'+esc(task(suggestion).name)+'»? <button class="btn line" data-act="play" data-id="'+esc(suggestion)+'">Retomar</button> <button class="btn" data-act="dismiss">Ahora no</button></div>':'')+'</section>';
   const hh=m=>new Date(m).toLocaleTimeString('es-ES',{timeZone:ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -5820,7 +5847,7 @@ function timeline(projects,embedded=false,opts={}){
     const path=p?projPath(p):'Día a día';
     const resetB=isInternal(o)?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+o.project+'" title="Hay objetivos colocados a mano. Clic: volver a la cascada normal" aria-label="Volver a la cascada">'+RESET_SVG+'</button>':'';
     const title='<div class="tb-title"'+(o?' draggable="true" data-drag="tlobj" data-id="'+oid+'" data-act="tlToggle" title="'+(open?'Plegar':'Desplegar')+' secciones · arrastra a otro día para fijar el inicio"':'')+' style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'">'+
-      '<div class="rt"><b>'+(depth?DBL():'')+'<span class="tn">'+esc(o?o.name:'Día a día')+'</span>'+(o?'<button type="button" class="tb-open" data-act="pjOpen" data-kind="obj" data-id="'+oid+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>':'')+(o?chv(open):'')+resetB+'</b><div class="rm">'+(o?'<span class="atag sm">'+esc(rootProject(p)?.area||p.area)+'</span>':'')+(o&&s.tlFree?'<span class="atag sm ptg" title="'+esc(path)+'">'+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir el subproyecto «'+esc(p.name)+'»" aria-label="Abrir el subproyecto">'+OPEN_SVG+'</button></span>':'')+'<small>'+(o&&!s.tlFree?esc(path)+' · ':'')+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+(o?.deadline?' · límite '+fdt(o.deadline):'')+'</small>'+warn+since+'</div></div></div>';
+      '<div class="rt"><b>'+(depth?DBL():'')+'<span class="tn">'+esc(o?o.name:'Día a día')+'</span>'+(o?'<button type="button" class="tb-open" data-act="pjOpen" data-kind="obj" data-id="'+oid+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>':'')+(o?chv(open)+GP('obj',oid):'')+resetB+'</b><div class="rm">'+(o?'<span class="atag sm">'+esc(rootProject(p)?.area||p.area)+'</span>':'')+(o&&s.tlFree?'<span class="atag sm ptg" title="'+esc(path)+'">'+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir el subproyecto «'+esc(p.name)+'»" aria-label="Abrir el subproyecto">'+OPEN_SVG+'</button></span>':'')+'<small>'+(o&&!s.tlFree?esc(path)+' · ':'')+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+(o?.deadline?' · límite '+fdt(o.deadline):'')+'</small>'+warn+since+'</div></div></div>';
     return '<div class="tl-group tb-g" data-obj="'+oid+'" style="--pc:'+ac+'">'+title+'<div class="tb-bub'+(o?' clk':'')+'"'+(o?' data-act="tlToggle" data-id="'+oid+'" draggable="true" data-drag="tlmove" data-mk="obj" data-st="'+b.start+'" data-mem="'+oid+'@'+b.start+'" title="'+(open?'Clic: pliega y abre la ventana':'Clic para ver las secciones')+' · arrastra la barra para moverla en el tiempo"':'')+' style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px">'+(o?'<span class="tb-grip" aria-hidden="true"></span>':'')+'<div class="tb-r t">'+blk+'</div>'+srows+'</div></div>';
   };
   const pgroup=(p,rsub,depth,open,thin=false,tag='')=>{
@@ -5831,11 +5858,11 @@ function timeline(projects,embedded=false,opts={}){
     const blk=[...byDay].map(([d,c])=>{const cp=dayCap(band,d),x=xOf(d)+Math.min(c.a,cp)/cp*px,w=Math.max(3,Math.min((c.z-c.a)/cp*px,xOf(d)+px-x)),tx=hf(c.m);
       return '<i class="tb-blk'+(d<today?' past':'')+'" style="left:'+rel(x)+'px;width:'+w+'px" title="'+d+' · '+dur(c.m)+'">'+(tx?'<b'+(w>=34?'':' class="ov"')+'>'+tx+'</b>':'')+'</i>';}).join('');
     if(thin){const kidsT=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
-      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?DBL():'')+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
+      return '<div class="tl-group tb-g pg thin" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-pbar" data-act="tlPFold" data-id="'+p.id+'" draggable="true" data-drag="tlmove" data-mk="proj" data-st="'+st+'" data-mem="'+rsub.filter(r=>r.o).map(r=>r.oid+'@'+r.b.start).join(',')+'" style="margin-left:'+BL+'px;width:'+(BW+27)+'px" title="'+(open?'Plegar':'Desplegar')+' '+esc(p.name)+' · arrastra la barra para mover todo el proyecto"><i class="tb-grip sm" aria-hidden="true"></i><span>'+(depth?DBL():'')+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(tag?'<small class="pp">'+esc(tag)+'</small>':'')+(kidsT?chv(open):'')+GP('proj',p.id)+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a compactar todo en orden, sin huecos" aria-label="Recompactar planificación">'+RESET_SVG+'</button>':'')+'</span></div></div>';}
     const metric=rsub.reduce((a,r)=>a+(done?[...r.cells.values()].reduce((x,c)=>x+c.m,0):sumMin(s.tasks.filter(t=>t.objective===r.oid&&!t.done),minutesLeft)),0),nO=rsub.filter(r=>r.o).length;
     const kids=kidsOf(p.id).length+rsub.filter(r=>r.p.id===p.id).length;
     return '<div class="tl-group tb-g pg" data-proj="'+p.id+'" style="--pc:'+ac+'"><div class="tb-title" data-act="tlPFold" data-id="'+p.id+'" style="margin-left:'+Math.max(0,BL)+'px;--ac:'+ac+'" title="'+(open?'Plegar':'Desplegar')+'">'+
-      '<div class="rt"><b>'+(depth?DBL():'')+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(kids?chv(open):'')+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a colocarlos en su sitio dentro de este subproyecto" aria-label="Volver a colocar">'+RESET_SVG+'</button>':'')+'</b><div class="rm"><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+'</small></div></div></div>'+
+      '<div class="rt"><b>'+(depth?DBL():'')+esc(p.name)+'<button type="button" class="tb-open" data-act="pjOpen" data-kind="proj" data-id="'+p.id+'" title="Abrir en ventana" aria-label="Abrir en ventana">'+OPEN_SVG+'</button>'+(kids?chv(open):'')+GP('proj',p.id)+(!done&&rsub.some(r=>isManual(r.o))?'<button type="button" class="tb-reset" data-act="projCompress" data-id="'+p.id+'" title="Hay objetivos movidos a propósito. Clic: volver a colocarlos en su sitio dentro de este subproyecto" aria-label="Volver a colocar">'+RESET_SVG+'</button>':'')+'</b><div class="rm"><small>'+nO+(nO===1?' objetivo':' objetivos')+' · '+(done?dur(metric)+' trabajados':dur(metric)+' restantes')+'</small></div></div></div>'+
       '<div class="tb-bub pb" style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px"><div class="tb-r t">'+blk+'</div></div></div>';
   };
   const renderBand=(rs,bd)=>{
@@ -5920,12 +5947,13 @@ function planRail(){
   const SUBI=ARR.replace('class="tb-ar"','class="tb-ar sbi"'),OBJI=LVL_ICO.obj.replace('class="bi"','class="tb-ar"');
   const crumbOf=x=>{const chain=[];let q=x.sections!==undefined?project(x.project):((x.parent&&x.parent!==x.id)?project(x.parent):null),n=0;while(q&&n++<12){chain.unshift(q);q=(q.parent&&q.parent!==q.id)?project(q.parent):null;}
     return chain.length?'<div class="fccrumb">'+chain.map(q=>'<button type="button" class="fcpill" style="--c:'+esc(q.color||'#448361')+'" data-act="pjOpen" data-kind="proj" data-id="'+q.id+'" title="Abrir '+esc(q.name)+'"><span>'+esc(q.name)+'</span>'+OPEN_SVG+'</button>').join('')+'</div>':'';};
+  const GPR=(k,id)=>GP(k,id).replace('class="tb-gp','class="eye genp tb-gp');
   const objRow=(o,depth,top)=>{const off=objHidden(o);
-    return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"'+(top?' data-fck="f"':'')+'><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
+    return '<div class="plo'+(off?' hid':'')+(genRunning('obj',o.id)?' run':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"'+(top?' data-fck="f"':'')+'><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+GPR('obj',o.id)+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
   const item=(p,depth,top)=>{
     const under=fcvOn&&fcAnc(p),kids=fcvOn?fcSort(kidsOf(p.id).filter(k=>under||fcHas(k)),'p:'+p.id):kidsOf(p.id),allO=fcvOn?fcSort(s.objectives.filter(o=>o.project===p.id&&live(o)&&(under||o.fc)),'o:'+p.id):s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return tlCovered(p.id)&&!projHidden(p.id)?'on':'off';if(!tlCovered(p.id))return 'off';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
-    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'"'+(top?' data-fck="f"':'')+' style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?(has?pad+16:pad+34):(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
-      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>'+(top?crumbOf(p):'')+
+    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph'+(genRunning('proj',p.id)?' run':'')+'" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'"'+(top?' data-fck="f"':'')+' style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?(has?pad+16:pad+34):(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
+      '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+GPR('proj',p.id)+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>'+(top?crumbOf(p):'')+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
   const dailyArea='<div class="agroup dailyarea"><div class="rhead dly"><span class="ahd">Día a día</span></div><div class="plp dlyp" style="--ac:'+DAILY_TONE+'"><div class="plph" data-act="pjOpen" data-kind="daily" data-id="'+DAILY.id+'" style="padding-left:30px"><i class="pdot"></i><span class="pn">Día a día</span></div></div></div>';
@@ -6348,7 +6376,7 @@ function runbar(t){
   const r=timerReading(t),run=s.running?.id===t.id;
   return '<div class="rb'+(run?'':' paused')+(r.over?' over':'')+'"><button type="button" class="rbn" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea"><span>'+esc(t.name)+'</span></button><b data-hclock>'+r.text+'</b>'+
     '<button type="button" class="rbb" data-act="'+(run?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(run?'Pausar':'Reanudar')+'" title="'+(run?'Pausar':'Reanudar')+'">'+(run?ICON.pause:ICON.play)+'</button>'+
-    '<button type="button" class="rbb ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button></div>';
+    '<button type="button" class="rbb ok" data-act="finish"'+(t.gen?' hidden':'')+' data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button></div>';
 }
 function header(){
   const t=task(s.running?.id),r=t?timerReading(t):null;
@@ -6744,7 +6772,7 @@ function pinTask(t,days){
   if(t.days.length&&!t.imp)t.pin=true;else delete t.pin;
 }
 function autoHoy(t){
-  if(t&&t.proj&&onDay(t,day())){delete t.proj;delete t.nuevo;}
+  if(t&&t.proj&&!t.gen&&onDay(t,day())){delete t.proj;delete t.nuevo;}
   if(t&&t.nuevo&&t.objective&&onDay(t,day()))delete t.nuevo;
   if(!t||t.done||t.objective||t.imp||t.section===RECUR||!onDay(t,day()))return;
   delete t.nuevo;
@@ -6999,6 +7027,7 @@ function onClick(e){
     case 'toggleDone':if(t){if(t.done){t.done=0;{const ob=t.objective&&objective(t.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}save();}else finish(id);}break;
     case 'today':      if(t){const key='t:'+t.id,w=taskWhen(t).k,steps=(w==='past'||(dateClk.k===key&&dateClk.n>=3))?3:2,n=dateClicks(key,w!=='none',steps);
       if(n===0){pinTask(t,[day()]);autoHoy(t);save();}else if(n===1)openTaskCal(t,b);else if(n===2&&steps===3){closePop();pinTask(t,[day()]);autoHoy(t);save();}else{closePop();pinTask(t,[]);unHoy(t);save();}}break;
+    case 'genPlay':genPlay(b.dataset.kind,id);break;
     case 'play':start(id);break;
     case 'pause':pause();break;
     case 'finish':finish(id);break;
@@ -7653,7 +7682,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dvDay&&!document.ge
   if(el.closest('button,summary,a'))return;
   const k=e.key.toLowerCase(),cur=t??current();
   if((k==='p'||k===' ')&&(cur||s.running)){e.preventDefault();if(s.running&&(!t||s.running.id===t.id))pause();else if(cur)start(cur.id);}
-  if(k==='c'&&cur)finish(cur.id);
+  if(k==='c'&&cur&&!cur.gen)finish(cur.id);
 });
 document.addEventListener('input',e=>{
   const ta=e.target.closest?.('textarea[data-note]');
@@ -8327,10 +8356,10 @@ function floatMain(){
   if(o&&p){let x=p;for(let n=0;x&&n<10;n++){chain.unshift(x.name);x=x.parent?project(x.parent):null;}chain.push(o.name);}else chain.push('Día a día');
   const r=timerReading(t),crumb=chain.map(esc).join(' <i>/</i> ');
   return '<section class="xcard xtask'+(running||pzd||blue?' flcard':'')+(blue?' blue':'')+(pzd?' paused':'')+((running||pzd)&&r.over?' over':'')+'" style="--pc:'+(p?.color||'')+'"><h3>Tarea actual</h3>'+
-    '<h2 class="xtitle"><button type="button" class="xgo" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea">'+esc(t.name)+'</button></h2><p class="est">'+esc(p?.name||'')+(o?' · '+esc(o.name):'')+' · Estimación: '+dur(t.minutes)+'</p>'+
+    '<h2 class="xtitle"><button type="button" class="xgo" data-act="goTask" data-id="'+esc(t.id)+'" title="Ir a la tarea">'+esc(t.name)+'</button></h2><p class="est">'+esc(p?.name||'')+(o?' · '+esc(o.name):'')+(t.gen?' · Trabajo general':' · Estimación: '+dur(t.minutes))+'</p>'+
     '<div class="xline"><span class="xclock'+(r.over?' over':'')+'" data-clock="'+esc(t.id)+'" title="Tiempo trabajado">'+r.text+'</span>'+
     (t.done?'<span class="timer-done">'+ICON.check+' Completada</span>':'<button type="button" class="fl-b big'+(running?' run':'')+'" data-act="'+(running?'pause':'play')+'" data-id="'+esc(t.id)+'" aria-label="'+(running?'Pausar':'Empezar')+'" title="'+(running?'Pausar':'Empezar')+'">'+(running?ICON.pause:ICON.play)+'</button>'+
-      (running||pzd?'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button>':'<button type="button" class="fl-b big ok" data-act="finish" data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar">'+ICON.check+'</button>'))+'</div></section>';
+      (running||pzd?'<button type="button" class="fl-b big ok" data-act="finish"'+(t.gen?' hidden':'')+' data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar: para el cronómetro y guarda la tarea">'+ICON.check+'</button>':'<button type="button" class="fl-b big ok" data-act="finish"'+(t.gen?' hidden':'')+' data-id="'+esc(t.id)+'" aria-label="Completar" title="Completar">'+ICON.check+'</button>'))+'</div></section>';
 }
 function floatRow(t){
   const run=s.running?.id===t.id,id=esc(t.id);
