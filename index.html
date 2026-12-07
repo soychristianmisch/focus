@@ -3497,6 +3497,10 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hrec{margin-top:10px;padding:8px 10px 6px;border:1.5px solid color-mix(in srgb,var(--tn) 55%,transparent);border-radius:14px}
 .hday{margin-top:14px;padding:0 4px 4px}
 .hrec .sec,.hday .sec{margin-top:0}
+/* v365 burbujas elegidas */
+.tl-group.pg.part>.tb-pbar{opacity:.5}
+.plp.part>.plph>.eye[data-act=projEye]{opacity:.5!important}
+.plp.part>.plph:hover>.eye[data-act=projEye]{opacity:.85!important}
 /* v363 timeline: horas trabajadas por día */
 .tl-row.hw{height:32px;border-top:1px solid var(--line)}
 .tl-load span.tw{top:0;bottom:0;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
@@ -3790,6 +3794,8 @@ function migrate(d){
     d.bands=[mk('Ministerio','Ministerio',['Ministerio']),mk('Negocios','Negocios',['Negocios']),mk('Otras','Otras cosas',[],true)];
     d.bandOn={};for(const [dt,h] of Object.entries(d.hoursOn||{}))for(const b of d.bands)(d.bandOn[b.id]??={})[dt]=Math.round(h*bh[b.id]/T*100)/100;}
   d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};
+  if(!d.mig364){d.mig364=1;const hp=d.hideP||[],kd=id=>d.projects.filter(x=>x.parent===id&&x.id!==id),ds=(id,sn=new Set())=>{if(sn.has(id))return [];sn.add(id);return [id,...kd(id).flatMap(k=>ds(k.id,sn))];};
+    for(const p of d.projects)if(!(p.parent&&p.parent!==p.id)&&!hp.includes(p.id)){const ids=ds(p.id);if(d.objectives.some(o=>ids.includes(o.project)&&o.status!=='Completado'&&o.sched!==false))p.tlSel=true;}}
   if(!d.mig281){d.mig281=1;const kids=id=>d.projects.filter(x=>x.parent===id);const paint=p=>{p.color='#448361';kids(p.id).forEach(paint);};d.projects.filter(p=>/fuego/i.test(p.name)&&/coraz/i.test(p.name)).forEach(paint);}d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   if(!d.mig287){d.mig287=1;if(!d.tasks.some(t=>/cuentas/i.test(t.name||'')&&!t.objective)){const q=mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR);q.id='recur-cuentas-sheets';d.tasks.push(q);}}
@@ -3812,7 +3818,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=364;
+const APPVER=365;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5758,11 +5764,13 @@ function timeline(projects,embedded=false,opts={}){
     const byP=byProj(),rootId=byP&&bd.project?bd.project:null,pset=new Set();
     for(const r of rs)if(r.p){let x=r.p,n=0;while(x&&n++<12&&projects.some(q=>q.id===x.id)){pset.add(x.id);x=x.parent&&x.parent!==x.id?project(x.parent):null;}}
     const sub=pid=>rs.filter(r=>r.p&&(r.p.id===pid||isDesc(r.p.id,pid))),pIdx=new Map(planOrder().map((o,i)=>[o.id,i])),key=rr=>Math.min(1e9,...rr.map(r=>pIdx.get(r.oid)??1e9));
+    const chosen=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(x.tlSel)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
+    const partial=pid=>{const ids=descIds(pid),L=s.objectives.filter(o=>ids.includes(o.project)&&o.status!=='Completado');return L.some(o=>objHidden(o));};
     const node=(pid,depth)=>{
       const p=project(pid),rsub=sub(pid);if(!p||!rsub.length)return '';
-      const hasSub=kidsOf(pid).some(k=>pset.has(k.id)),rootHide=depth===0&&!p.parent&&!(tlLevel==='sub'&&!hasSub),ownHid=s.hideP.includes(pid),skip=pid===rootId||rootHide||ownHid;
-      /* subproyecto apagado con algo elegido dentro: no se dibuja su contenedor, lo elegido sale suelto */
-      const def=true,shown=ownHid?true:(skip?def:(def!==tlPFold.has(pid))),open=skip||shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
+      const skip=!chosen(pid); /* solo lleva burbuja lo que has elegido (o lo que cuelga de algo elegido); si no, sus objetivos salen sueltos */
+      const shown=skip?true:!tlPFold.has(pid),open=shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
+      if(h&&partial(pid))h=h.replace('tl-group tb-g pg thin"','tl-group tb-g pg thin part"');
       if(open){const d2=skip?depth:depth+1;
         const its=[];
         for(const k of kidsOf(pid))if(pset.has(k.id))its.push([key(sub(k.id)),()=>node(k.id,d2)]);
@@ -7061,14 +7069,18 @@ function onClick(e){
       else{o.sched=false;delete o.tlOn;}
       save();}break;}
     case 'projEye':{
-      const ids=descIds(id),L=s.objectives.filter(o=>ids.includes(o.project)&&o.status!=='Completado'),vis=L.filter(o=>!objHidden(o)).length;
-      if(L.length&&vis===L.length||(!L.length&&!projHidden(id))){/* quitar el subproyecto entero */
-        for(const x of ids)if(!s.hideP.includes(x))s.hideP.push(x);
+      const p0=project(id),ids=descIds(id),L=s.objectives.filter(o=>ids.includes(o.project)&&o.status!=='Completado'),vis=L.filter(o=>!objHidden(o)).length;
+      const on=L.length?vis===L.length:!projHidden(id);
+      const covered=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(x.tlSel)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
+      if(on&&!covered(id)){p0.tlSel=true;} /* visible pero suelto: pasa a ser una burbuja elegida */
+      else if(on){/* quitar el subproyecto entero */
+        for(const x of ids){if(!s.hideP.includes(x))s.hideP.push(x);const q=project(x);if(q)delete q.tlSel;}
         for(const o of L)delete o.tlOn;
       }else{/* mostrarlo entero */
         s.hideP=s.hideP.filter(x=>!ids.includes(x));
         const viaAnc=projHidden(id);
         for(const o of L){o.sched=true;if(viaAnc)o.tlOn=true;else delete o.tlOn;}
+        const par=p0.parent&&p0.parent!==p0.id?p0.parent:null;if(!par||!covered(par))p0.tlSel=true;
       }
       save();break;}
     case 'plLevel':fcvHide=true;plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
