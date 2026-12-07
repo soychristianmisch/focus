@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f1f1d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Focus"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<html lang="es"><head><meta charset="utf-8"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1f1f1d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Focus"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Focus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2982,6 +2982,8 @@ html body.paused .flcard.paused{background:transparent!important}
 .task.swback>*:not(.swdel),.task.swout>*:not(.swdel){transition:transform .17s ease}
 .task.swp .swdel{position:absolute;top:0;bottom:0;z-index:0;background:#d6453d;color:#fff;display:flex;align-items:center;padding:0 16px;font-size:14px;font-weight:700;overflow:hidden;white-space:nowrap;grid-column:auto}
 .task.swp.swgo .swdel{background:#c0322b}
+.task.swp .swdel.swok{background:#2f9e6a}
+.task.swp.swgo .swdel.swok{background:#238253}
 .task.swout{opacity:0;transition:opacity .17s}
 .ptotm{display:none}
 @media(max-width:760px){
@@ -3606,6 +3608,45 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
 .nbox.genbox.on{background:var(--play);border-color:var(--play);color:#fff}
 .pjm-rb:empty{display:none}
 .pjm-rb .rb{height:38px;border-radius:0}
+/* v384 móvil: tipografía, zonas táctiles, contraste y feedback (solo ≤760px) */
+@media(max-width:760px){
+  :root{--mute:#5f5e5a;--faint:#85837e}
+  :root[data-theme=dark]{--mute:#b0afac;--faint:#8d8d8a}
+  html{-webkit-tap-highlight-color:transparent}
+  button,[data-act]{touch-action:manipulation}
+  input,textarea,select{font-size:16px!important}
+  /* texto */
+  .task,.task .tname,.bubble .task,.bubble .tname,.feed .tname,.feed .task{font-size:16px;line-height:22px}
+  .task .tworked,.task .tmin,.task .today,.task .when,.task .wchip{font-size:13px}
+  .task .tworked:focus,.task .tmin:focus,.task .tname:focus{font-size:16px}
+  .chipi,.bhead .chips2 .chipi{font-size:12px}
+  header.top .tabs button{font-size:11px}
+  header.top .tabs button .ti svg{width:24px;height:24px}
+  header.top .tabs button{min-height:48px}
+  .addtxt button,.rsadd{font-size:14px;padding:10px 4px}
+  .sec .sname,.bubble .sec .sname,.bubble .sec .sname *{font-size:15px!important}
+  /* zonas táctiles */
+  .task{grid-template-columns:18px 16px auto auto minmax(0,1fr) 40px 40px 40px 40px;padding:8px 2px 8px 0}
+  .task>:nth-child(1){width:18px;text-align:center}
+  .task>:nth-child(3){grid-column:3/10}
+  .task .check{position:relative}
+  .task .check::after{content:'';position:absolute;inset:-14px -12px -14px -10px}
+  .task .impb,.task .noteb,.task .mvb{width:40px;height:40px}
+  .task .tplay{width:40px!important;height:40px!important}
+  .task .tplay svg{width:15px!important;height:15px!important}
+  .task .impb svg,.task .noteb svg,.task .mvb svg{width:22px;height:22px}
+  .nbox,.iconbtn,.tb-gp{min-width:36px;min-height:36px}
+  .pjm-top .pmx{min-width:44px;min-height:44px}
+  /* feedback al tocar */
+  .task:active{background:var(--hover)}
+  .task>:nth-child(n+4),.task>:nth-child(6){margin-top:0}
+  .task .tname{transform:none}
+  .task{row-gap:2px}
+  button:active,[data-act]:active{opacity:.7}
+  /* que el botón + no tape el final de las listas */
+  .hoytab{padding:4px 6px calc(150px + env(safe-area-inset-bottom,0px))}
+  #main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3893,7 +3934,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=383;
+const APPVER=384;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4097,7 +4138,7 @@ function finish(id,skip=false){
   {const td=day();if(!t.days.includes(td)){t.days=[...t.days,td].sort();(s.order[td]??=[]);if(!s.order[td].includes(t.id))s.order[td].push(t.id);}}
   {const qd=queue(day()),ix=qd.findIndex(x=>x.id===id),nx=qd.slice(ix+1).find(x=>!x.done)??qd.find(x=>!x.done);
   selected=nx?.id??'';suggestion='';}
-  save();notify('Tarea completada');
+  save();notify('Tarea completada',isMob()?()=>{const t2=task(id);if(!t2)return;t2.done=0;{const ob=t2.objective&&objective(t2.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}save();}:null);
 }
 function timerReading(t,now=Date.now()){
   const sec=Math.floor((isRecur(t)?workedMin(t)*60000:elapsed(t.id,now))/1000),over=!t.gen&&sec>t.minutes*60;
@@ -8262,12 +8303,16 @@ document.addEventListener('dragend',endDrag);
     e.preventDefault();sw.dx=dx;
     sw.row.style.setProperty('--sx',dx+'px');
     sw.el.style.cssText=(dx<0?'right:0;justify-content:flex-start;':'left:0;justify-content:flex-end;')+'width:'+Math.abs(dx)+'px';
+    {const ok=dx>0&&!sw.row.classList.contains('done');sw.el.classList.toggle('swok',ok);const sp=sw.el.firstChild;if(sp)sp.textContent=ok?'Completar':'Eliminar';}
     const go=Math.abs(dx)>Math.min(sw.w*.4,150);sw.row.classList.toggle('swgo',go);sw.go=go;
   },{passive:false});
   const end=e=>{
     if(!sw)return;const x=sw;sw=null;if(!x.lock)return;
     block=Date.now();
-    if(x.go&&e.type==='touchend'){
+    if(x.go&&e.type==='touchend'&&x.dx>0&&!x.row.classList.contains('done')&&x.row.querySelector('.check')){
+      x.row.classList.add('swback');x.row.style.setProperty('--sx','0px');
+      setTimeout(()=>{x.row.classList.remove('swback');reset(x.row);finish(x.id);},180);
+    }else if(x.go&&e.type==='touchend'){
       x.row.classList.add('swout');x.row.style.setProperty('--sx',(x.dx<0?-1:1)*x.w+'px');
       setTimeout(()=>{removeTask(x.id);},170);
     }else{x.row.classList.add('swback');x.row.style.setProperty('--sx','0px');setTimeout(()=>{x.row.classList.remove('swback');reset(x.row);},180);}
