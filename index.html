@@ -3783,7 +3783,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=358;
+const APPVER=359;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5035,7 +5035,7 @@ function hoyTabHtml(){
   const dPlain=dd.filter(t=>!t.section||!dsL.includes(t.section));
   const dayBox='<div class="hday"><div class="sec recur ro"><span class="sname">Día a día</span>'+HOYDIA_SVG+'</div>'+grp('',dPlain,'list')+dsL.map(g=>grp(g,dd.filter(t=>t.section===g),'list')).join('')+'<button class="rsadd" data-act="addDaily">＋ Tarea</button></div>';
   const green='<div class="recurcard dc dc-hoy dc-grn">'+recBox+dayBox+'</div>';
-  return '<div class="hoytab">'+inboxCard()+orange+green+'</div>';
+  return '<div class="hoytab">'+orange+inboxCard()+green+'</div>';
 }
 function keyBlock(inboxFirst){
   const L=s.tasks.filter(t=>t.imp&&!t.done);
