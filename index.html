@@ -3597,6 +3597,15 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
 .recurcard.dc-imp .impb,.recurcard.dc-imp .impb.on,.recurcard.dc-imp .task .impb.on{color:#F57C00!important;opacity:1}
 .recurcard.dc-imp .task:not(.running) .tplay:not(.on),.hoytab .recurcard.dc-imp .tplay:not(.on){color:#F57C00!important}
 .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,.hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg,:root[data-theme=dark] .hoytab .recurcard.dc-imp .task:not(.running) .tplay:not(.on) svg{color:#F57C00!important;fill:currentColor!important}
+/* v383 play en cabeceras de proyecto y objetivo; barra de cronómetro dentro del pop-up */
+.nbox.genbox{padding:0;cursor:pointer;background:color-mix(in srgb,#2f9e6a 22%,transparent);border-color:color-mix(in srgb,#2f9e6a 40%,transparent);color:#1f9a60}
+:root[data-theme=dark] .nbox.genbox{color:#5fcf9a}
+.nbox.genbox svg{width:11px;height:11px}
+.pj-props .nbox.genbox svg{width:13px;height:13px}
+.nbox.genbox:hover{background:color-mix(in srgb,#2f9e6a 36%,transparent);border-color:#2f9e6a}
+.nbox.genbox.on{background:var(--play);border-color:var(--play);color:#fff}
+.pjm-rb:empty{display:none}
+.pjm-rb .rb{height:38px;border-radius:0}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -3884,7 +3893,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=382;
+const APPVER=383;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4039,6 +4048,7 @@ function genPlay(kind,id){
   }
   start(t.id);
 }
+const GBOX=(k,id)=>{const on=genRunning(k,id);return '<button type="button" class="nbox genbox'+(on?' on':'')+'" data-act="genPlay" data-kind="'+k+'" data-id="'+esc(id)+'" title="'+(on?'Pausar el cronómetro':'Cronometrar trabajo general aquí')+'" aria-label="'+(on?'Pausar':'Cronometrar trabajo general')+'">'+(on?ICON.pause:ICON.play)+'</button>';};
 const GP=(k,id)=>{const on=genRunning(k,id);return '<button type="button" class="tb-gp'+(on?' on':'')+'" data-act="genPlay" data-kind="'+k+'" data-id="'+esc(id)+'" title="'+(on?'Pausar el cronómetro':'Cronometrar trabajo general aquí')+'" aria-label="'+(on?'Pausar':'Cronometrar trabajo general')+'">'+(on?ICON.pause:ICON.play)+'</button>';};
 function pause(){
   if(!s.running)return;
@@ -4281,7 +4291,7 @@ function bubble(o,today=false,embed=false,cp=false,dayOnly=false,cpAct='cpOpen',
   const gl=daily?'<span class="gl static">'+glyph('sun')+'</span>':stIcon(o,'button','data-act="menu" data-kind="status" data-id="'+o.id+'"');
   const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
   const nh=!daily&&!cp;
-  const nBtns=daily?'':((o.notion?'<a class="nbox" data-notion-edit="'+o.id+'" href="'+esc(o.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="notionEdit" data-id="'+o.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+'<button type="button" class="nbox obx" data-act="objFull" data-id="'+o.id+'" title="Abrir el objetivo en ventana" aria-label="Abrir el objetivo en ventana">'+OPEN_SVG+'</button>');
+  const nBtns=daily?'':((o.notion?'<a class="nbox" data-notion-edit="'+o.id+'" href="'+esc(o.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="notionEdit" data-id="'+o.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+'<button type="button" class="nbox obx" data-act="objFull" data-id="'+o.id+'" title="Abrir el objetivo en ventana" aria-label="Abrir el objetivo en ventana">'+OPEN_SVG+'</button>'+GBOX('obj',o.id));
   const tags='<div class="btags">'+(proj&&!daily?'<button class="atag pick" data-act="menu" data-kind="objproj" data-id="'+o.id+'" title="Cambiar de proyecto">'+esc(proj.name)+chev+'</button><button class="pnote ext" data-act="goProj" data-id="'+proj.id+'" title="Ir al proyecto '+esc(proj.name)+'" aria-label="Ir al proyecto '+esc(proj.name)+'">'+glyph('flag')+'</button>':'')+(cp?propsCp:propsH)+'</div>';
   return '<section class="bubble'+(today?' tb':'')+(cp?' bcp':'')+(embed?' emb':'')+(nh?' nh':'')+'" data-obj="'+esc(o.id)+'" style="--pc:'+ac+';--ac:'+ac+'"><div class="bhead"'+(cp?' data-act="'+cpAct+'" data-id="'+esc(o.id)+'" title="'+(cpAct==='objOpen'?'Clic para desplegar el objetivo':'Abrir este objetivo entero')+'"':(closeBtn?' data-act="objHeadClose" data-id="'+esc(o.id)+'" title="Clic en la cabecera para cerrar el objetivo"':''))+'>'+lines+'<div class="bh-l"><div class="bh-title">'+gl+(daily?'<span class="oname">Día a día</span>':'<div class="ttl">'+editable('obj.name',o.id,o.name,'title="'+esc(o.name)+'"','oname','Objetivo sin nombre')+'</div>')+(daily||nh?'':nBtns)+'</div>'+(nh?'':tags)+'</div>'+
     (nh?'<div class="bh-acts">'+nBtns+menu+'</div><div class="bh-sub">'+tags+barNew(o,pr.pct,pr.bar)+'</div>':'<div class="bh-r">'+prog+'<div class="chips2">'+chips+'</div></div>'+menu)+'</div><div class="bbody">'+body+'</div></section>';
@@ -4407,7 +4417,7 @@ function projPage(p){
    '<header class="pj-head"><div class="pj-line">'+editable('proj.name',p.id,p.name,'','ptitle','Proyecto sin nombre')+
    '<div class="pj-props"><button class="p" data-act="menu" data-kind="area" data-id="'+p.id+'"><i class="adot" style="background:'+areaTone(p.area)+'"></i>'+esc(p.area)+'</button>'+
    (hasN?'<a class="nbox" data-pnotion-edit="'+p.id+'" href="'+esc(p.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="pNotionEdit" data-id="'+p.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+
-   '<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
+   GBOX('proj',p.id)+'<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
    (par?'<nav class="pj-crumb" aria-label="Ruta">'+(()=>{const chain=[];let x=p,n=0;while(x&&n++<10){chain.unshift(x);x=x.parent&&x.parent!==x.id?project(x.parent):null;}return chain.map((c,i)=>i<chain.length-1?'<button type="button" data-act="selectProject" data-id="'+esc(c.id)+'">'+esc(c.name)+'</button><i>›</i>':'<span>'+esc(c.name)+'</span>').join('');})()+'</nav>':'')+
    editable('proj.desc',p.id,p.description,'','pdesc','Añade una descripción breve')+'</header>'+
    '<div class="pj-cols"><div class="pj-left">'+
@@ -5982,7 +5992,7 @@ function openPjm(kind,id){
   closePjm(true);closePop();pjm={kind,id,px:0};settlePeeked(kind,id);
   if(kind==='proj'){const ids=descIds(id);for(const o of s.objectives)if(ids.includes(o.project)&&o.status!=='Completado')pjOpenObj.add(o.id);pjOpenSave();}
   const m=document.createElement('div');m.id='pjm';m.className='pjm';
-  m.innerHTML='<div class="pjm-box" role="dialog" aria-modal="true"><div class="pjm-top"><span class="pjm-k"></span><button type="button" class="pmx pjmx" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pjm-body"></div></div>';
+  m.innerHTML='<div class="pjm-box" role="dialog" aria-modal="true"><div class="pjm-rb"></div><div class="pjm-top"><span class="pjm-k"></span><button type="button" class="pmx pjmx" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pjm-body"></div></div>';
   document.body.appendChild(m);pjmRender();
 }
 let pjmClosedAt=0;
@@ -6007,7 +6017,7 @@ function pjmProj(p){
    '<div class="pj-props"><button class="p" data-act="menu" data-kind="area" data-id="'+p.id+'"><i class="adot" style="background:'+areaTone(p.area)+'"></i>'+esc(p.area)+'</button>'+
    (hasN?'<a class="nbox" data-pnotion-edit="'+p.id+'" href="'+esc(p.notion)+'" target="_blank" rel="noopener noreferrer" title="Abrir en Notion (clic derecho para editar el enlace)" aria-label="Abrir en Notion">N</a>':'<button class="nbox off" data-act="pNotionEdit" data-id="'+p.id+'" title="Vincular a Notion" aria-label="Vincular a Notion">N</button>')+
    (p.parent?'<button type="button" class="nbox cbox'+(peeked.has(p.id)?' on':'')+'" data-act="completeProj" data-id="'+p.id+'" title="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-label="'+(peeked.has(p.id)?'Reactivar subproyecto':'Completar subproyecto')+'" aria-pressed="'+peeked.has(p.id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></button>':'')+
-   '<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
+   GBOX('proj',p.id)+'<button class="iconbtn pjmore" data-act="menu" data-kind="pjmore" data-id="'+p.id+'" aria-label="Más opciones" title="Más opciones">'+ICON.more+'</button></div></div>'+
    (par?'<nav class="pj-crumb" aria-label="Ruta">'+chain.map((c,i)=>i<chain.length-1?'<button type="button" data-act="pjOpen" data-kind="proj" data-id="'+esc(c.id)+'">'+esc(c.name)+'</button><i>›</i>':'<span>'+esc(c.name)+'</span>').join('')+'</nav>':'')+
    editable('proj.desc',p.id,p.description,'','pdesc','Añade una descripción breve')+'</header>';
   const dn=st.objs.filter(o=>o.status==='Completado').sort((a,b)=>objSpan(b).doneAt-objSpan(a).doneAt);
@@ -6062,6 +6072,7 @@ function pjmDaily(){
 }
 function pjmRender(){
   const m=document.getElementById('pjm');if(!m||!pjm)return;
+  {const bt=barTask(),rb=m.querySelector('.pjm-rb');if(rb)rb.innerHTML=bt?runbar(bt):'';}
   if(pjm.kind==='daily'){const body=m.querySelector('.pjm-body'),sy=body.scrollTop;m.querySelector('.pjm-k').textContent='Área';body.innerHTML=pjmDaily();body.scrollTop=sy;return;}
   const p=pjm.kind==='proj'?project(pjm.id):null,o=pjm.kind==='obj'?objective(pjm.id):null;
   if(!p&&!o)return closePjm();
@@ -8423,7 +8434,7 @@ setInterval(()=>{
   }
   const rt=task(s.running?.id);
   if(rt){[document,...(floating&&!floating.closed?[floating.document]:[])].flatMap(dc=>[...dc.querySelectorAll('.tworked[data-id="'+rt.id+'"]')]).forEach(el=>{if(el.ownerDocument.activeElement===el)return;const v=el.classList.contains('cdw')?String(Math.floor(workedMin(rt)+1e-6)):String(shownMin(rt));if(el.textContent!==v)el.textContent=v;el.classList.toggle('zero',workedMin(rt)<1);});}
-  if(rt){const r=timerReading(rt,now),h=$('[data-hclock]');if(h)h.textContent=r.text;$('#runchip')?.classList.toggle('over',r.over);document.querySelectorAll('#runbar .rb,.dvm-rb .rb').forEach(x=>x.classList.toggle('over',r.over));}
+  if(rt){const r=timerReading(rt,now);document.querySelectorAll('[data-hclock]').forEach(h=>{h.textContent=r.text;});$('#runchip')?.classList.toggle('over',r.over);document.querySelectorAll('#runbar .rb,.dvm-rb .rb,.pjm-rb .rb').forEach(x=>x.classList.toggle('over',r.over));}
 },500);
 window.addEventListener('storage',e=>{
   if(e.key!==KEY||!e.newValue)return;
