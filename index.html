@@ -3499,7 +3499,7 @@ section.bubble.nh .bpbar .num{flex:none;font-size:13px;font-weight:650;color:var
 .hrec .sec,.hday .sec{margin-top:0}
 /* v365 burbujas elegidas */
 .tl-group.pg.part>.tb-pbar{opacity:.5}
-.plp.part>.plph>.eye[data-act=projEye]{opacity:.5!important}
+.plp.part>.plph>.eye[data-act=projEye]{opacity:.35!important}
 .plp.part>.plph:hover>.eye[data-act=projEye]{opacity:.85!important}
 /* v363 timeline: horas trabajadas por día */
 .tl-row.hw{height:32px;border-top:1px solid var(--line)}
@@ -3794,8 +3794,7 @@ function migrate(d){
     d.bands=[mk('Ministerio','Ministerio',['Ministerio']),mk('Negocios','Negocios',['Negocios']),mk('Otras','Otras cosas',[],true)];
     d.bandOn={};for(const [dt,h] of Object.entries(d.hoursOn||{}))for(const b of d.bands)(d.bandOn[b.id]??={})[dt]=Math.round(h*bh[b.id]/T*100)/100;}
   d.bandOn??={};d.tlFree??=false;d.freeOrder??=[];d.lay??={};
-  if(!d.mig364){d.mig364=1;const hp=d.hideP||[],kd=id=>d.projects.filter(x=>x.parent===id&&x.id!==id),ds=(id,sn=new Set())=>{if(sn.has(id))return [];sn.add(id);return [id,...kd(id).flatMap(k=>ds(k.id,sn))];};
-    for(const p of d.projects)if(!(p.parent&&p.parent!==p.id)&&!hp.includes(p.id)){const ids=ds(p.id);if(d.objectives.some(o=>ids.includes(o.project)&&o.status!=='Completado'&&o.sched!==false))p.tlSel=true;}}
+  if(!d.mig366){d.mig366=1;/* reinicio de la timeline: nada elegido, sin burbujas */for(const p of d.projects)delete p.tlSel;d.hideP=[];for(const o of d.objectives){o.sched=false;delete o.tlOn;}}
   if(!d.mig281){d.mig281=1;const kids=id=>d.projects.filter(x=>x.parent===id);const paint=p=>{p.color='#448361';kids(p.id).forEach(paint);};d.projects.filter(p=>/fuego/i.test(p.name)&&/coraz/i.test(p.name)).forEach(paint);}d.pbands??=[];d.tlBy??='areas';d.hideP??=[];if(!d.schedAll){d.schedAll=1;d.objectives.forEach(o=>{if(o.status!=='Completado')o.sched=true;});}d.planStart??=shift(day(),1);d.order??={};d.running??=null;d.areaColors??={};d.dayEnd??='20:00';
   if(!d.recurSeed){d.recurSeed=1;if(!d.tasks.some(t=>isRecur(t)&&t.name==='Hacer las cuentas diarias en Sheets'))d.tasks.push(mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR));}
   if(!d.mig287){d.mig287=1;if(!d.tasks.some(t=>/cuentas/i.test(t.name||'')&&!t.objective)){const q=mkTask('Hacer las cuentas diarias en Sheets',10,'',RECUR);q.id='recur-cuentas-sheets';d.tasks.push(q);}}
@@ -3818,7 +3817,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=365;
+const APPVER=366;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4254,6 +4253,7 @@ const pjClosed=new Set();
 const pjOpenObj=new Set((()=>{try{return JSON.parse(lsGet('focus.pjobjopen')||'[]');}catch{return [];}})());
 const pjOpenSave=()=>lsSet('focus.pjobjopen',JSON.stringify([...pjOpenObj]));
 const kidsOf=id=>s.projects.filter(p=>p.parent===id&&p.id!==id);
+const tlCovered=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(x.tlSel)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const descIds=(id,seen=new Set())=>{if(seen.has(id))return [];seen.add(id);const out=[id];for(const k of kidsOf(id))out.push(...descIds(k.id,seen));return out;};
 function projStats(p){
   const ids=descIds(p.id),objs=s.objectives.filter(o=>ids.includes(o.project)),oids=objs.map(o=>o.id);
@@ -5710,7 +5710,6 @@ function timeline(projects,embedded=false,opts={}){
   const tcol=dates.includes(today)?'<i class="tcol" style="left:'+(LEFT+xOf(today))+'px;width:'+px+'px"></i>':'';
   const head='<div class="tl-head"><div class="tl-row hm"><div class="tl-scale" style="--w:'+W+'px">'+m1.join('')+'</div></div>'+
     '<div class="tl-row hd"><div class="tl-scale" style="--w:'+W+'px">'+m2.join('')+'</div></div>'+
-    (px>=36&&!done?'<div class="tl-row hc"><div class="tl-scale" style="--w:'+W+'px">'+mc.join('')+'</div></div>':'')+
     '<div class="tl-row ht"><div class="tl-scale tl-load" style="--w:'+W+'px">'+m3.join('')+'</div></div>'+
     (mw.length?'<div class="tl-row hw"><div class="tl-scale tl-load" style="--w:'+W+'px">'+mw.join('')+'</div></div>':'')+'</div>';
   const dayCap=(b,d)=>bandCap(b,d)||600;
@@ -5760,7 +5759,6 @@ function timeline(projects,embedded=false,opts={}){
       '<div class="tb-bub pb" style="margin-left:'+BL+'px;width:'+BW+'px;--px:'+px+'px"><div class="tb-r t">'+blk+'</div></div></div>';
   };
   const renderBand=(rs,bd)=>{
-    if(s.tlFree)return rs.filter(r=>r.o).map(r=>group(r,0)).join('');
     const byP=byProj(),rootId=byP&&bd.project?bd.project:null,pset=new Set();
     for(const r of rs)if(r.p){let x=r.p,n=0;while(x&&n++<12&&projects.some(q=>q.id===x.id)){pset.add(x.id);x=x.parent&&x.parent!==x.id?project(x.parent):null;}}
     const sub=pid=>rs.filter(r=>r.p&&(r.p.id===pid||isDesc(r.p.id,pid))),pIdx=new Map(planOrder().map((o,i)=>[o.id,i])),key=rr=>Math.min(1e9,...rr.map(r=>pIdx.get(r.oid)??1e9));
@@ -5769,7 +5767,7 @@ function timeline(projects,embedded=false,opts={}){
     const node=(pid,depth)=>{
       const p=project(pid),rsub=sub(pid);if(!p||!rsub.length)return '';
       const skip=!chosen(pid); /* solo lleva burbuja lo que has elegido (o lo que cuelga de algo elegido); si no, sus objetivos salen sueltos */
-      const shown=skip?true:!tlPFold.has(pid),open=shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
+      const def=tlLevel!=='sub',shown=skip?true:(def!==tlPFold.has(pid)),open=shown;let h=skip?'':pgroup(p,rsub,depth,open,true,p.parent?(s.hideP.includes(p.parent)?projPath(project(p.parent)):(rootProject(p)||{}).name):'');
       if(h&&partial(pid))h=h.replace('tl-group tb-g pg thin"','tl-group tb-g pg thin part"');
       if(open){const d2=skip?depth:depth+1;
         const its=[];
@@ -5781,6 +5779,14 @@ function timeline(projects,embedded=false,opts={}){
         h='<div class="tl-pbox" data-proj="'+pid+'" style="--pc:'+ac+'">'+(open?'<i class="tl-pshade" style="left:'+a+'px;width:'+w+'px"></i>':'')+h+'</div>';}
       return h;
     };
+    if(s.tlFree){/* libre: lo elegido es un bloque (se coloca donde está su primer objetivo); lo demás, objetivos sueltos */
+      const top=r=>{let b=null,x=r.p,n=0;while(x&&n++<12){if(x.tlSel)b=x;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return b;};
+      const units=new Set(),its=[];
+      for(const r of rs.filter(r=>r.o)){const t=top(r);
+        if(!t){its.push([pIdx.get(r.oid)??1e9,()=>group(r,0)]);continue;}
+        if(units.has(t.id))continue;units.add(t.id);its.push([key(sub(t.id)),()=>node(t.id,0)]);}
+      its.sort((a,b)=>a[0]-b[0]);return its.map(x=>x[1]()).join('');
+    }
     const roots=s.projects.filter(p=>pset.has(p.id)&&!(p.parent&&p.parent!==p.id&&pset.has(p.parent))).sort((a,b)=>key(sub(a.id))-key(sub(b.id)));
     return roots.map(p=>node(p.id,0)).join('')+(tlLevel==='sub'?'':rs.filter(r=>!r.p).map(r=>group(r,0)).join(''));
   };
@@ -5801,7 +5807,7 @@ function timeline(projects,embedded=false,opts={}){
         dr.map(r=>group(r,0)).join('')+'</section>';}}
   const real=rows.filter(r=>r.o);
   const lblD=d=>fmt({day:'numeric',month:'short'},dateAt(d)).replace('.',''),mkNav=()=>'';
-  const bar2='<div class="tlbar">'+(embedded?'':'<h2>Planificación</h2>')+(opts.scoped?'':'<div class="seg tlfree"><button data-act="tlFree" data-id="0" aria-pressed="'+!s.tlFree+'" title="Franjas por grupo, con sus horas">Agrupado</button><button data-act="tlFree" data-id="1" aria-pressed="'+!!s.tlFree+'" title="Todos los objetivos juntos, en el orden que tú elijas">Libre</button></div>')+'<span class="grow"></span><div class="seg lvl">'+LEVELS.filter(([k])=>!(s.tlFree&&k==='sub')).map(([k,l])=>'<button data-act="tlLevel" data-id="'+k+'" aria-pressed="'+(k===tlLevel||(s.tlFree&&tlLevel==='sub'&&k==='obj'))+'" title="Ver hasta '+l.toLowerCase()+'">'+LVL_ICO[k]+l+'</button>').join('')+'</div>'+'<div class="seg"><button data-act="tlView" data-id="pend" aria-pressed="'+!done+'">'+ICO.pend+'Pendiente</button><button data-act="tlView" data-id="done" aria-pressed="'+done+'">'+ICO.done+'Completado</button></div>'+
+  const bar2='<div class="tlbar">'+(embedded?'':'<h2>Planificación</h2>')+(opts.scoped?'':'<div class="seg tlfree"><button data-act="tlFree" data-id="0" aria-pressed="'+!s.tlFree+'" title="Franjas por grupo, con sus horas">Agrupado</button><button data-act="tlFree" data-id="1" aria-pressed="'+!!s.tlFree+'" title="Todos los objetivos juntos, en el orden que tú elijas">Libre</button></div>')+'<span class="grow"></span><div class="seg lvl">'+LEVELS.map(([k,l])=>'<button data-act="tlLevel" data-id="'+k+'" aria-pressed="'+(k===tlLevel||(s.tlFree&&tlLevel==='sub'&&k==='obj'))+'" title="Ver hasta '+l.toLowerCase()+'">'+LVL_ICO[k]+l+'</button>').join('')+'</div>'+'<div class="seg"><button data-act="tlView" data-id="pend" aria-pressed="'+!done+'">'+ICO.pend+'Pendiente</button><button data-act="tlView" data-id="done" aria-pressed="'+done+'">'+ICO.done+'Completado</button></div>'+
     (opts.scoped?'':'<div class="seg">'+Object.keys(ZOOM).map(z=>'<button data-act="tlZoom" data-id="'+z+'" aria-pressed="'+(z===tlZoom)+'">'+z+'</button>').join('')+'</div>')+mkNav()+'<button class="btn solid" data-act="tlToday">Hoy</button></div>';
   const note=done?'Aquí ves lo que ya has trabajado: cada día con horas aparece marcado y los días sin trabajo quedan en blanco.':s.tlFree?'Modo libre: una sola franja con la capacidad diaria total. Los objetivos se colocan de arriba abajo, en el orden que elijas. Arrastra un objetivo por su título o por su barra: arriba o abajo cambia su prioridad; a otro día fija cuándo empieza. La flecha junto al subproyecto lo abre.':'Cada banda tiene sus horas al día (editables). Las secciones se colocan una detrás de otra y lo que no cabe pasa al día siguiente, a partir del '+fmt({weekday:'long',day:'numeric',month:'long'},dateAt(s.planStart&&s.planStart>day()?s.planStart:day()))+'. Arrastra un objetivo por su título: arriba o abajo cambia su turno; a otro día fija cuándo empieza. Desde Proyectos puedes soltarlo directamente sobre el día.';
   return (embedded?'':'<div class="an tlpage">')+bar2+'<div class="tl'+(done?' isdone':'')+'" id="'+(opts.id||'tl')+'" data-first="'+first+'" data-px="'+px+'"><div class="tl-in" style="--left:'+LEFT+'px;--w:'+W+'px">'+shades.join('')+(nWin?'<i class="tl-dim" style="left:'+(LEFT+xOf(shift(today,nWin)))+'px"></i>':'')+tcol+head+(body+(rows.length?'':'<div class="empty" style="padding:24px">'+(done?'Aún no hay horas trabajadas.':'No queda trabajo pendiente.')+'</div>'))+'</div></div>'+
@@ -5837,7 +5843,7 @@ function planRail(){
   const objRow=(o,depth,top)=>{const off=objHidden(o);
     return '<div class="plo'+(off?' hid':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"'+(top?' data-fck="f"':'')+'><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
   const item=(p,depth,top)=>{
-    const under=fcvOn&&fcAnc(p),kids=fcvOn?fcSort(kidsOf(p.id).filter(k=>under||fcHas(k)),'p:'+p.id):kidsOf(p.id),allO=fcvOn?fcSort(s.objectives.filter(o=>o.project===p.id&&live(o)&&(under||o.fc)),'o:'+p.id):s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return projHidden(p.id)?'off':'on';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
+    const under=fcvOn&&fcAnc(p),kids=fcvOn?fcSort(kidsOf(p.id).filter(k=>under||fcHas(k)),'p:'+p.id):kidsOf(p.id),allO=fcvOn?fcSort(s.objectives.filter(o=>o.project===p.id&&live(o)&&(under||o.fc)),'o:'+p.id):s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return tlCovered(p.id)&&!projHidden(p.id)?'on':'off';if(!tlCovered(p.id))return 'off';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
     return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'"'+(top?' data-fck="f"':'')+' style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?(has?pad+16:pad+34):(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
       '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>'+(top?crumbOf(p):'')+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
@@ -7070,17 +7076,16 @@ function onClick(e){
       save();}break;}
     case 'projEye':{
       const p0=project(id),ids=descIds(id),L=s.objectives.filter(o=>ids.includes(o.project)&&o.status!=='Completado'),vis=L.filter(o=>!objHidden(o)).length;
-      const on=L.length?vis===L.length:!projHidden(id);
       const covered=pid=>{let x=project(pid),n=0;while(x&&n++<12){if(x.tlSel)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
-      if(on&&!covered(id)){p0.tlSel=true;} /* visible pero suelto: pasa a ser una burbuja elegida */
-      else if(on){/* quitar el subproyecto entero */
+      const cov=covered(id),on=cov&&(L.length?vis===L.length:!projHidden(id));
+      if(on){/* quitar el subproyecto entero */
         for(const x of ids){if(!s.hideP.includes(x))s.hideP.push(x);const q=project(x);if(q)delete q.tlSel;}
         for(const o of L)delete o.tlOn;
       }else{/* mostrarlo entero */
         s.hideP=s.hideP.filter(x=>!ids.includes(x));
         const viaAnc=projHidden(id);
         for(const o of L){o.sched=true;if(viaAnc)o.tlOn=true;else delete o.tlOn;}
-        const par=p0.parent&&p0.parent!==p0.id?p0.parent:null;if(!par||!covered(par))p0.tlSel=true;
+        if(!cov)p0.tlSel=true;
       }
       save();break;}
     case 'plLevel':fcvHide=true;plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
