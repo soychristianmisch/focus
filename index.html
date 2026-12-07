@@ -3747,6 +3747,22 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
   .bhead .nbox:not(.genbox){display:none}
   .bhead .ttl{flex:0 1 auto}
 }
+
+/* v390 panel de proyectos en móvil: letra mayor, filas más juntas, puntos a la misma distancia, solo play y timeline */
+@media(max-width:760px){
+  .plph .pn,.plo .pn{font-size:15.5px}
+  .plph,.plo{padding-top:3px!important;padding-bottom:3px!important;gap:10px!important}
+  .plph>.pdot,.plo>.tb-ar{margin-right:0}
+  .plph>.eye.fcb,.plo>.eye.fcb,.plph>.eye.addp,.plo>.eye.addp{display:none!important}
+  .plph>.eye,.plo>.eye{width:30px;height:30px}
+  .plph>.eye.genp,.plo>.eye.genp{width:30px;height:30px}
+  .plph>.eye.genp svg,.plo>.eye.genp svg{width:14px;height:14px}
+  .plph>.eye svg,.plo>.eye svg{width:18px;height:18px}
+  .plph>.eye.genp:not(.on),.plo>.eye.genp:not(.on),.plp.hid>.plph>.eye:not(.fcb),.plo.hid>.eye:not(.fcb),.plp.part>.plph>.eye[data-act=projEye]{opacity:.7!important}
+  .plph>.eye+.eye,.plo>.eye+.eye{margin-left:-6px!important}
+  .plp{margin-bottom:0}
+  .plph .rchev,.plp>.plph .rchev{width:22px;height:26px}
+}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4034,7 +4050,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=389;
+const APPVER=390;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
