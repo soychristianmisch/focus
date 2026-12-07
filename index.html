@@ -3690,14 +3690,15 @@ body.pr-dragging,body.pr-dragging *{cursor:grabbing!important;user-select:none!i
 .pr-dots{bottom:calc(var(--fb) + 64px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){
   .pr{padding-bottom:150px}
-  .pr-bar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:60;justify-content:center;margin:0;pointer-events:none}
-  .pr-seg{pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-  .pr-bar .pr-seg button{padding:8px 16px}
-  .pr-bar .pr-seg button span,.pr-bar .pr-seg button[data-id=inact],.pr-bar .pr-seg button[data-id=resp]{display:none}
-  .pr-bar .pr-seg button svg{width:20px;height:20px}
+  .pr-bar{margin:0 0 10px;flex-wrap:nowrap}
+  .pr-bar .pr-seg{flex-wrap:nowrap;max-width:100%;padding:2px;gap:1px}
+  .pr-bar .pr-seg button{padding:6px 10px;font-size:13px;gap:5px}
+  .pr-bar .pr-seg button span{display:none}
+  .pr-bar .pr-seg button.on span{display:inline}
+  .pr-bar .pr-seg button svg{width:17px;height:17px}
   .pr-dots{bottom:calc(var(--fb) + 54px + env(safe-area-inset-bottom,0px))}
-  .pr-ct b{font-size:16.5px}
-  .pr-ct small{font-size:14.5px}
+  .pr-ct b{font-size:15.5px;line-height:1.2}
+  .pr-ct small{font-size:13.5px;line-height:1.28;margin-top:1px}
   .pr-ct em{font-size:12px}
   .pr-col>header b{font-size:17.5px}
 }
@@ -3762,6 +3763,15 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
   .plph>.eye+.eye,.plo>.eye+.eye{margin-left:-6px!important}
   .plp{margin-bottom:0}
   .plph .rchev,.plp>.plph .rchev{width:22px;height:26px}
+}
+
+/* v391 oración móvil: tablero en vertical (sin desplazamiento horizontal anidado que frenaba el scroll) */
+@media(max-width:760px){
+  .pr-board.kb{display:flex;flex-direction:column;overflow:visible;padding:0 0 16px;gap:12px}
+  .pr-board.kb>.pr-col,.pr-board.kb>.pr-newcol,.pr-board.kb>.pr-newarea{flex:0 0 auto;width:100%;box-sizing:border-box}
+  .pr-board.kb>.pr-col.hid{display:none}
+  .pr-board.kb>.pr-col[data-area]:not(.pr-inbox)>header{touch-action:auto}
+  .pr-card{touch-action:pan-y}
 }
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
@@ -4050,7 +4060,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=390;
+const APPVER=391;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4790,7 +4800,7 @@ function prPlan(){
   return {seen,chunks,k,rem,need,hasAct,actDone,done:chunks.slice(0,k+(actDone?1:0)),due,size,prayed,left,urgDoneIds,urgN:urgIds.length,pct:prayed+due?Math.round(prayed/(prayed+due)*100):0};
 }
 function viewPrayer(){
-  const p=prayer(),st=prStats(),f0=['hoy','urg','todas','inact','resp'].includes(p.filter)?p.filter:'hoy',f=isMob()&&(f0==='inact'||f0==='resp')?'hoy':f0,main=f!=='resp',pl=prPlan();
+  const p=prayer(),st=prStats(),f=['hoy','urg','todas','inact','resp'].includes(p.filter)?p.filter:'hoy',main=f!=='resp',pl=prPlan();
   const seg=[['hoy','Por orar hoy','sun'],['todas','Todas','heart'],['urg','Urgentes','flame'],['inact','Archivadas','archive'],['resp','Progreso','chart']];
   const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
   const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
