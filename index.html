@@ -4151,7 +4151,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=405;
+const APPVER=406;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4262,19 +4262,9 @@ const byProj=()=>s.tlBy==='projects'&&!s.tlFree;
 const BL=()=>s.tlFree?[FB]:byProj()?s.pbands:s.bands;
 const syncHours=()=>{for(let w=0;w<7;w++)s.hours[w]=Math.round(BL().reduce((a,x)=>a+(x.hours[w]||0),0)*100)/100;};
 const capacityOn=d=>((s.hoursOn?.[d]??s.hours[dow(d)])??0)*60;
-/* tiempo trabajado en el día: unión de intervalos (si dos entradas se solapan, ese rato cuenta una vez); se ignoran las de tareas borradas y las abiertas que ya no son el cronómetro activo */
-const usedOn=d=>{
-  const now=Date.now(),[a0,b0]=[dateAt(d,'00:00'),dateAt(shift(d,1),'00:00')],iv=[];
-  for(const e of s.entries){
-    if(e.end==null&&s.running?.entry!==e.id)continue;
-    if(!task(e.task))continue;
-    const a=Math.max(e.start,a0),b=Math.min(e.end??now,b0);if(b>a)iv.push([a,b]);
-  }
-  iv.sort((x,y)=>x[0]-y[0]);let tot=0,cs=-1,ce=-1;
-  for(const [a,b] of iv){if(a>ce){if(ce>cs)tot+=ce-cs;cs=a;ce=b;}else if(b>ce)ce=b;}
-  if(ce>cs)tot+=ce-cs;
-  return tot/60000;
-};
+/* tiempo trabajado en el día: suma de todo lo registrado en tareas que existen (también las no completadas); se ignoran las entradas abiertas que ya no son el cronómetro activo */
+const liveEntry=e=>(e.end!=null||s.running?.entry===e.id)&&!!task(e.task);
+const usedOn=d=>s.entries.reduce((a,e)=>a+(liveEntry(e)?dayMs(e,d)/60000:0),0);
 /* tiempo trabajado en el día */
 const usedBands=d=>usedOn(d); /* todo lo trabajado hoy (también Día a día e Inbox) gasta el día: lo planificado empieza después */
 const barTask=()=>{const t=task(s.running?.id);if(t&&!t.done)return t;const q=task(s.pauseId);return q&&!q.done?q:null;};
@@ -5626,7 +5616,7 @@ function execPanel(onlyStats=false){
     '<div class="mini"><span>Capacidad<b class="num">'+dur(st.capm)+'</b></span><span>Tareas<b class="num">'+st.todo.filter(x=>x.done).length+'/'+st.todo.length+'</b></span></div></section>';
   const lastAct=x=>Math.max(x.done||0,...s.entries.filter(e=>e.task===x.id).map(e=>e.end??Date.now()));
   const doneL=s.tasks.filter(x=>x.done&&day(x.done)===d).sort((x,y)=>lastAct(y)-lastAct(x));
-  const dReal=doneL.reduce((q,x)=>q+workedMin(x),0);
+  const dReal=doneL.reduce((q,x)=>q+s.entries.filter(e=>e.task===x.id&&liveEntry(e)).reduce((r,e)=>r+dayMs(e,d)/60000,0),0);
   const compl='<section class="xcard cdone"><h3>Tareas completadas'+(doneL.length?' · '+doneL.length:'')+'</h3>'+
     (doneL.length?'<div class="cd-sum">Tiempo <b>'+dur(dReal)+'</b></div>'+doneL.map(x=>{
       const pr=projectOf(x),ob=objective(x.objective),real=workedMin(x);
@@ -5926,7 +5916,7 @@ function arrange(){
 function workedMap(){
   const now=Date.now(),out=new Map();
   for(const e of s.entries){
-    const t=task(e.task);if(!t)continue;
+    const t=task(e.task);if(!t||!liveEntry(e))continue;
     const a=day(e.start),b=day(e.end??now);
     for(let d=a,n=0;d<=b&&n<400;d=shift(d,1),n++){
       const x=dayMs(e,d,now)/60000;if(x<=0)continue;
