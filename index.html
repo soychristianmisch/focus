@@ -3847,6 +3847,7 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .fcp .fceye.on:not(:hover){opacity:.85}
 .tb-gp:not(.on){background:color-mix(in srgb,var(--faint) 16%,transparent)}
 .tb-gp:not(.on):hover{background:color-mix(in srgb,#2f9e6a 16%,transparent)}
+.fcp .nm{min-width:0}.fcp .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.fcp .nm .tb-gp{opacity:1;margin-left:2px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4134,7 +4135,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=401;
+const APPVER=402;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -6229,7 +6230,7 @@ function planRail(){
     const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
     return all.sort((a,b)=>ix(a)-ix(b));};
   const fcRow=(o,on)=>{const pr=project(o.project),ts=s.tasks.filter(t=>t.objective===o.id),dn=ts.filter(t=>t.done).length,pct=ts.length?Math.round(dn/ts.length*100):0,mn=ts.reduce((q,t)=>q+(+t.minutes||0),0);
-      return '<div class="oprog fcp'+(pct===100?' full':'')+(on?'':' off')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'"'+(on?' draggable="true" data-drag="fcp"':'')+' data-id="'+o.id+'" data-act="pjOpen" data-kind="obj">'+(on?'<i class="rgrip" aria-hidden="true"></i>':'')+'<div class="op1"><span class="nm"><i class="pdot"></i>'+esc(o.name)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num"><span>'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</span><button type="button" class="eye fceye'+(on?' on':'')+'" data-act="objEye" data-id="'+o.id+'" title="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'" aria-label="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'">'+BARS_ON+'</button></div></div>';};
+      return '<div class="oprog fcp'+(pct===100?' full':'')+(on?'':' off')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'"'+(on?' draggable="true" data-drag="fcp"':'')+' data-id="'+o.id+'" data-act="pjOpen" data-kind="obj">'+(on?'<i class="rgrip" aria-hidden="true"></i>':'')+'<div class="op1"><span class="nm"><i class="pdot"></i><span class="nmt">'+esc(o.name)+'</span>'+GP('obj',o.id)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num"><span>'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</span><button type="button" class="eye fceye'+(on?' on':'')+'" data-act="objEye" data-id="'+o.id+'" title="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'" aria-label="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'">'+BARS_ON+'</button></div></div>';};
   const fcPanel=()=>{const L=planOrder().filter(live),Off=s.objectives.filter(o=>live(o)&&objHidden(o));
     return (L.length?'<div class="fcp-list">'+L.map(o=>fcRow(o,true)).join('')+'</div>':'<p class="fcempty">Aún no hay objetivos en la timeline.</p>')+
       (Off.length?'<button type="button" class="fcoff" data-act="fcOff" aria-expanded="'+fcOffOpen+'">'+(fcOffOpen?'Ocultar':'Ver')+' los '+Off.length+' que no están en la timeline</button>'+(fcOffOpen?'<div class="fcp-list">'+Off.map(o=>fcRow(o,false)).join('')+'</div>':''):'');};
