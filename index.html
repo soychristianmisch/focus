@@ -3807,6 +3807,15 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pr-vbar i{display:block;width:100%;border-radius:99px;background:linear-gradient(to top,var(--pray),color-mix(in srgb,var(--pray) 60%,#fff));transition:height .5s cubic-bezier(.2,.8,.2,1)}
 @media (max-width:760px){.pr-vbar{height:40px}}
 .prs-end h2{font-size:26px}
+
+#prs.prs-all{background:radial-gradient(120% 90% at 50% 0%,#1fae5a,#0d6b34);}
+.prs-bigck{width:104px;height:104px;border-radius:50%;background:#fff;color:#16a34a;display:grid;place-items:center;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.prs-bigck svg{width:60px;height:60px}
+#prs.prs-all .prs-end p{color:#e6ffee}
+.pr-cnt-ck{width:22px;height:22px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;margin-bottom:3px}
+.pr-cnt-ck svg{width:13px;height:13px}
+.pr-cnt:has(.pr-cnt-ck) b{color:#16a34a}
+#prs.prs-all .prs-go{background:#fff!important;color:#0d6b34!important}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4094,7 +4103,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=394;
+const APPVER=395;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4859,7 +4868,7 @@ function viewPrayer(){
   if(act)items.push(pl.rem>0?'<button type="button" class="pr-dot act" data-act="prSess" data-id="'+nd+'" title="Tanda '+(nd+1)+' en curso · '+pl.rem+' de '+pl.size+'" aria-label="Tanda en curso"></button>':'<span class="pr-dot act" title="Tanda '+(nd+1)+' en curso"></span>');
   const room=Math.max(0,maxp-items.length);
   const dots='<div class="pr-dots" aria-label="Tandas de hoy"><div class="pr-vbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pl.pct+'" title="'+pl.pct+'% de hoy"><i style="height:'+pl.pct+'%"></i></div>'+items.slice(-maxp).join('')+
-    Array.from({length:Math.min(pl.left,room)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>room?'<span class="pr-more">+'+(pl.left-room)+'</span>':'')+'<div class="pr-cnt" title="Motivos orados hoy"><b>'+pl.prayed+'</b><span>de '+(pl.prayed+pl.due)+'</span></div></div>';
+    Array.from({length:Math.min(pl.left,room)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>room?'<span class="pr-more">+'+(pl.left-room)+'</span>':'')+'<div class="pr-cnt" title="Motivos orados hoy">'+(pl.prayed&&!pl.due?'<i class="pr-cnt-ck">'+ICON.check+'</i>':'')+'<b>'+pl.prayed+'</b><span>de '+(pl.prayed+pl.due)+'</span></div></div>';
   return '<div class="pr pr-main"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l,ic])=>'<button type="button" data-act="prFilter" data-id="'+k+'" aria-label="'+l+'" title="'+l+'"'+(f===k?' class="on"':'')+'>'+prSvg(ic,15)+'<span>'+l+'</span></button>').join('')+'</div></div>'+
     (f==='resp'?prProgressHtml():'')+
     (dots+'<div class="pr-per" title="Motivos de oración por tanda"><button type="button" data-act="prPer" data-id="1" aria-label="Más motivos">▲</button><b>'+pl.size+'</b><button type="button" data-act="prPer" data-id="-1" aria-label="Menos motivos">▼</button></div>'+
@@ -5180,13 +5189,16 @@ function prAreaModal(id){
 }
 function prPlay(rp){
   const p=prayer(),mob=true;let pl0=prPlan(),q=rp?rp.filter(i=>p.cards.some(c=>c.id===i&&c.status==='active')):prPick(mob?Math.max(pl0.due,pl0.size):(pl0.need||pl0.size),pl0.urgDoneIds),i=0,prayed=0,base=rp||mob?0:pl0.rem+pl0.urgDoneIds.length,ended=false,list=[];
+  if(!rp){const st0=prStats();q=q.filter(id=>{const c=p.cards.find(x=>x.id===id);return c&&prDue(c,st0.get(id));});}
   if(!q.length){notify('No hay tarjetas activas en un área. Clasifica alguna desde la Bandeja.');return;}
   const el=document.createElement('div');el.id='prs';document.body.appendChild(el);
   const finish=()=>{el.remove();document.removeEventListener('keydown',kd,true);save();render();};
   const paint=()=>{
-    if(i>=q.length||ended){const pe=prPlan();el.innerHTML='<div class="prs-in"><div class="prs-end"><h2>Has orado por '+prayed+(prayed===1?' motivo':' motivos')+'</h2><p>'+(pe.due?'Te quedan '+pe.due+(pe.due===1?' motivo':' motivos')+' de oración para hoy':'No te queda ningún motivo de oración para hoy')+'</p><div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div>'+(mob?'':'<button type="button" class="prs-link" data-k="more">Hacer otra tanda</button>')+'</div></div>';return;}
+    if(i>=q.length||ended){const pe=prPlan(),all=pe.due===0,PH=['¡Enhorabuena!','¡Lo estás haciendo genial!','¡Bien hecho!','¡Qué buen ritmo!','¡Sigue así!','¡Gran trabajo!'],ph=PH[Math.floor(Math.random()*PH.length)];
+    el.classList.toggle('prs-all',all);
+    el.innerHTML='<div class="prs-in"><div class="prs-end">'+(all?'<div class="prs-bigck">'+ICON.check+'</div><h2>Has terminado todos tus motivos de oración del día</h2><p>Has orado por '+prayed+(prayed===1?' motivo':' motivos')+' en esta sesión</p>':'<div class="prs-trophy">🎉</div><h2>'+ph+'</h2><p>Has orado por '+prayed+(prayed===1?' motivo':' motivos')+'<br>Te quedan '+pe.due+(pe.due===1?' motivo':' motivos')+' de oración para hoy</p>')+'<div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div></div></div>';if(prayed)prConfetti();return;}
     const c=p.cards.find(x=>x.id===q[i]),a=p.areas.find(x=>x.id===c.area);
-    el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(base+i+1)+' / '+(base+q.length)+'</span><div class="prs-bar"><i style="width:'+Math.round((base+i)/(base+q.length)*100)+'%"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Salir del modo oración">✕ Salir</button></div>'+
+    el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(base+i+1)+' / '+(base+q.length)+'</span><div class="prs-bar"><i style="width:'+Math.round((base+i)/(base+q.length)*100)+'%"></i></div><button type="button" class="prs-x" data-k="end" aria-label="Salir del modo oración">✕ Salir</button></div>'+
       '<div class="prs-card">'+(c.imgs?.length?'<div class="prs-hero">'+c.imgs.map(u=>'<img src="'+u+'" alt="">').join('')+'</div>':'')+'<span class="prs-area">'+esc(a?.name||'')+'</span><h2>'+esc(c.title)+'</h2>'+(c.detail?'<p class="prs-d">'+esc(c.detail)+'</p>':'')+
       '<button type="button" class="prs-ans" data-k="ansq" title="Marcar como respondida" aria-label="Marcar como respondida">'+ICON.check+'</button>'+
       '<button type="button" class="btn pr-play big prs-go" data-k="ok">He orado</button></div>'+(mob?'<button type="button" class="prs-x prs-fin" data-k="end">Terminar</button>':'')+'</div>';
@@ -5199,7 +5211,7 @@ function prPlay(rp){
     else if(k==='ansq'&&c)prConfirm('¿Esta oración ya ha sido respondida?',()=>{c.status='answered';c.answeredAt=Date.now();save();next();});
     else if(k==='more'){rp=null;save();pl0=prPlan();q=prPick(pl0.need||pl0.size,pl0.urgDoneIds);i=0;prayed=0;base=pl0.rem+pl0.urgDoneIds.length;if(!q.length)return finish();paint();}
     else if(k==='close')finish();};
-  const kd=e=>{if(document.getElementById('prm')||document.getElementById('prc'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish();}else if(i<q.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('ok');}else if(i>=q.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();if(view!=='Oración')view='Oración';finish();}else if(e.key==='ArrowRight'){e.preventDefault();act('skip');}};
+  const kd=e=>{if(document.getElementById('prm')||document.getElementById('prc'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(i<q.length&&!ended)act('end');else finish();}else if(i<q.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act('ok');}else if(i>=q.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();if(view!=='Oración')view='Oración';finish();}else if(e.key==='ArrowRight'){e.preventDefault();act('skip');}};
   document.addEventListener('keydown',kd,true);
   el.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k)act(k);});
   paint();
