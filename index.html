@@ -3834,6 +3834,17 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .qci.on svg{fill:none!important;stroke:#d44c47!important}
 .qcl.kb{background:var(--bg3)}
 .bigstats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.fcvbtn.on{color:#fff;border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.14)}
+:root[data-theme=light] .fcvbtn.on{color:var(--ink);border-color:var(--ink);background:var(--bg3)}
+.fcp .op2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fcp .fceye{opacity:0;width:22px;height:22px}.fcp:hover .fceye{opacity:.6}.fcp .fceye.on:hover,.fcp .fceye:hover{opacity:1;color:var(--ink)}
+.fcp.off{opacity:.6}.fcp.off .optrack i{background:var(--faint)}
+.fcoff{all:unset;cursor:pointer;display:block;margin:12px 6px 4px;font-size:12.5px;color:var(--faint)}.fcoff:hover{color:var(--ink)}
+.plp:not(.hid)>.plph>.eye[data-act=projEye],.plp.part>.plph>.eye[data-act=projEye]{opacity:.2}
+.plp:not(.hid)>.plph:hover>.eye[data-act=projEye],.plp.part>.plph:hover>.eye[data-act=projEye]{opacity:.6}
+.tb-gp:not(.on){background:color-mix(in srgb,var(--faint) 16%,transparent)}
+.tb-gp:not(.on):hover{background:color-mix(in srgb,#2f9e6a 16%,transparent)}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4121,8 +4132,11 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=398;
-let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
+const APPVER=400;
+let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
+/* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
+let gateQ=null,hiddenAt=0;
+function flushGate(){cloud.fresh=true;const g=gateQ;gateQ=null;if(!g)return;if((s.running?.id||'')===g.run){g.fn();}else{notify('El cronómetro había cambiado en otro dispositivo: no he aplicado tu pulsación.');}}
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
   catch{persist=false;return migrate(seed());}
@@ -4253,6 +4267,7 @@ function closeTimer(now=Date.now()){
   s.running=null;
 }
 function start(id){
+  if(cloud.fresh===false){gateQ={run:s.running?.id||'',fn:()=>start(id)};notify('Sincronizando con tus otros dispositivos…');return;}
   const t=task(id);if(!t||s.running?.id===id)return;
   if(t.done)t.done=0;
   const now=Date.now();
@@ -4280,6 +4295,7 @@ const GBOX=(k,id)=>{const on=genRunning(k,id);return '<button type="button" clas
 const GP=(k,id)=>{const on=genRunning(k,id);return '<button type="button" class="tb-gp'+(on?' on':'')+'" data-act="genPlay" data-kind="'+k+'" data-id="'+esc(id)+'" title="'+(on?'Pausar el cronómetro':'Cronometrar trabajo general aquí')+'" aria-label="'+(on?'Pausar':'Cronometrar trabajo general')+'">'+(on?ICON.pause:ICON.play)+'</button>';};
 function pause(){
   if(!s.running)return;
+  if(cloud.fresh===false){gateQ={run:s.running?.id||'',fn:()=>pause()};notify('Sincronizando con tus otros dispositivos…');return;}
   selected=s.running.id;s.pauseId=selected;s.paused=[selected,...s.paused.filter(x=>x!==selected)];closeTimer();save();
 }
 /* si no queda ninguna tarea abierta, el proyecto pasa a Completado y sube al principio de esa lista */
@@ -4316,6 +4332,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();tqConfirm(q.dataset.id);}
 });
 function finish(id,skip=false){
+  if(cloud.fresh===false){gateQ={run:s.running?.id||'',fn:()=>finish(id,skip)};notify('Sincronizando con tus otros dispositivos…');return;}
   const t=task(id);if(!t||t.done)return;
   if(!skip&&s.running?.id!==id&&(isRecur(t)?workedMin(t):elapsed(id)/60000)<0.01){askTime(id);return;}
   if(s.running?.id===id)closeTimer();
@@ -6180,7 +6197,7 @@ function planItem(o,plan){
     '<div class="rt"><b>'+esc(o.name)+'</b><div class="rm"><span class="atag sm">'+esc(area)+'</span><small>'+esc(p?projPath(p):'')+'</small></div>'+
     (when?'<div class="rbw"><small class="num pwhen">'+when+'</small></div>':'')+'</div></div>';
 }
-let fcvOn=lsGet('focus.fcv')==='1';
+let fcvOn=lsGet('focus.fcv')==='1',fcOffOpen=false;
 const FC_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/></svg>';
 const fcAnc=p=>{let x=p,n=0;while(x&&n++<12){if(x.fc)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const fcHas=p=>descIds(p.id).some(id=>{const q=project(id);return q&&(q.fc||s.objectives.some(o=>o.project===id&&o.fc&&o.status!=='Completado'));});
@@ -6209,9 +6226,11 @@ function planRail(){
   const fcList=()=>{const ps=s.projects.filter(p=>p.fc&&!(p.parent&&p.parent!==p.id&&fcAnc(project(p.parent)))),os=s.objectives.filter(o=>o.fc&&live(o)&&!fcAnc(project(o.project)));
     const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
     return all.sort((a,b)=>ix(a)-ix(b));};
-  const fcPanel=()=>{const L=planOrder().filter(live);if(!L.length)return '<p class="fcempty">Aún no hay objetivos en la timeline.</p>';
-    return '<div class="fcp-list">'+L.map(o=>{const pr=project(o.project),ts=s.tasks.filter(t=>t.objective===o.id),dn=ts.filter(t=>t.done).length,pct=ts.length?Math.round(dn/ts.length*100):0,mn=ts.reduce((q,t)=>q+(+t.minutes||0),0);
-      return '<div class="oprog fcp'+(pct===100?' full':'')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'" draggable="true" data-drag="fcp" data-id="'+o.id+'" data-act="pjOpen" data-kind="obj"><i class="rgrip" aria-hidden="true"></i><div class="op1"><span class="nm"><i class="pdot"></i>'+esc(o.name)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num">'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</div></div>';}).join('')+'</div>';};
+  const fcRow=(o,on)=>{const pr=project(o.project),ts=s.tasks.filter(t=>t.objective===o.id),dn=ts.filter(t=>t.done).length,pct=ts.length?Math.round(dn/ts.length*100):0,mn=ts.reduce((q,t)=>q+(+t.minutes||0),0);
+      return '<div class="oprog fcp'+(pct===100?' full':'')+(on?'':' off')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'"'+(on?' draggable="true" data-drag="fcp"':'')+' data-id="'+o.id+'" data-act="pjOpen" data-kind="obj">'+(on?'<i class="rgrip" aria-hidden="true"></i>':'')+'<div class="op1"><span class="nm"><i class="pdot"></i>'+esc(o.name)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num"><span>'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</span><button type="button" class="eye fceye'+(on?' on':'')+'" data-act="objEye" data-id="'+o.id+'" title="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'" aria-label="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'">'+BARS_ON+'</button></div></div>';};
+  const fcPanel=()=>{const L=planOrder().filter(live),Off=s.objectives.filter(o=>live(o)&&objHidden(o));
+    return (L.length?'<div class="fcp-list">'+L.map(o=>fcRow(o,true)).join('')+'</div>':'<p class="fcempty">Aún no hay objetivos en la timeline.</p>')+
+      (Off.length?'<button type="button" class="fcoff" data-act="fcOff" aria-expanded="'+fcOffOpen+'">'+(fcOffOpen?'Ocultar':'Ver')+' los '+Off.length+' que no están en la timeline</button>'+(fcOffOpen?'<div class="fcp-list">'+Off.map(o=>fcRow(o,false)).join('')+'</div>':''):'');};
   const fcTone=x=>{const q=x.sections!==undefined?project(x.project):x;return q?.color||areaTone(q?.area||'');},
     tree=fcvOn?fcPanel():(false?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
     let roots=s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id));
@@ -7465,6 +7484,7 @@ function onClick(e){
     case 'tlFree':{setFree(id==='1');closePop();render();break;}
     case 'tlLevel':tlLevel=id;lsSet('focus.tllevel2',id);tlPFold.clear();tlOpen.clear();closePop();render();break;
     case 'tlPFold':{if(e.target.closest('input,button:not(.tb-title)'))break;tlPFold.has(id)?tlPFold.delete(id):tlPFold.add(id);render();break;}
+    case 'fcOff':fcOffOpen=!fcOffOpen;render();break;
     case 'objEye':{const o=objective(id);if(o){
       if(objHidden(o)){o.sched=true;if(projHidden(o.project))o.tlOn=true;else delete o.tlOn;freeAppend([o.id]);}
       else if(projHidden(o.project))delete o.tlOn;
@@ -9111,7 +9131,8 @@ function merge3(b,l,r,pref='local'){
     const bb=isObj(b)?b:{},out={};
     for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
       const inL=k in l,inR=k in r,inB=k in bb;
-      if(inL&&inR){out[k]=merge3(bb[k],l[k],r[k],pref);continue;}
+      if(inL&&inR){if(k==='end'&&typeof l[k]==='number'&&typeof r[k]==='number'&&l[k]!==r[k]){out[k]=Math.min(l[k],r[k]);continue;} /* una parada ya registrada no se alarga desde otro dispositivo con datos viejos */
+        out[k]=merge3(bb[k],l[k],r[k],pref);continue;}
       if(inL){if(inB&&jeq(l[k],bb[k]))continue;out[k]=l[k];continue;}
       if(inB&&jeq(r[k],bb[k]))continue;out[k]=r[k];
     }
@@ -9141,6 +9162,20 @@ function merge3(b,l,r,pref='local'){
     return [...out.values()];
   }
   return pref==='remote'?r:l;   /* ambos cambiaron lo mismo: gana este dispositivo (o el servidor si no sé qué es lo último) */
+}
+/* tras fusionar: el cronómetro activo siempre apunta a una entrada abierta, y solo hay una abierta */
+function fixTimers(m){
+  try{
+    if(!m||!Array.isArray(m.entries))return m;
+    const open=m.entries.filter(e=>e&&e.end==null);
+    if(m.running&&!open.some(e=>e.id===m.running.entry))m.running=null;
+    if(open.length){
+      let keep=m.running&&open.find(e=>e.id===m.running.entry);
+      if(!keep){keep=open.reduce((a,b)=>b.start>a.start?b:a);m.running={id:keep.task,entry:keep.id};if(m.pauseId===keep.task)m.pauseId='';}
+      for(const e of open)if(e!==keep)e.end=Math.max(e.start+1,Math.min(keep.start,Date.now()));
+    }
+  }catch{}
+  return m;
 }
 /* anillo de copias: antes de reemplazar el estado local por el del servidor guardo el local si es distinto */
 function snapLocal(why){
@@ -9241,7 +9276,7 @@ async function push(now=false){
           if(!g0.ok)throw new Error(g0.status);
           const r0=await g0.json();
           if(r0.length){snapLocal('sin punto de partida');const remote=migrate(r0[0].data),rs=JSON.stringify(remote);
-            s=migrate(merge3(undefined,JSON.parse(JSON.stringify(s)),JSON.parse(rs),'remote'));cloud.remoteTs=r0[0].updated_at;lsSet(SYNC_KEY,r0[0].updated_at);setBase(JSON.parse(rs));
+            s=migrate(fixTimers(merge3(undefined,JSON.parse(JSON.stringify(s)),JSON.parse(rs),'remote')));cloud.remoteTs=r0[0].updated_at;lsSet(SYNC_KEY,r0[0].updated_at);setBase(JSON.parse(rs));
             try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}merged=true;cloud.ver=(cloud.ver||0)+1;
           }
         }
@@ -9261,7 +9296,7 @@ async function push(now=false){
             const rr=await g.json();
             if(rr.length&&(rr[0].data?.appVer||0)>APPVER){outdatedApp();cloud.busy=false;return;}
             if(rr.length){
-              snapLocal('antes de fusionar con otro dispositivo');const remote=migrate(rr[0].data),remoteStr=JSON.stringify(remote),bs=getBase(),res=merge3(bs,JSON.parse(sent),JSON.parse(remoteStr),bs?'local':'remote');
+              snapLocal('antes de fusionar con otro dispositivo');const remote=migrate(rr[0].data),remoteStr=JSON.stringify(remote),bs=getBase(),res=fixTimers(merge3(bs,JSON.parse(sent),JSON.parse(remoteStr),bs?'local':'remote'));
               s=migrate(res);doneAudit('fusión con otro dispositivo');cloud.remoteTs=rr[0].updated_at;lsSet(SYNC_KEY,rr[0].updated_at);setBase(JSON.parse(remoteStr));
               try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
               merged=true;cloud.ver=(cloud.ver||0)+1;continue;
@@ -9337,7 +9372,12 @@ async function cloudInit(){
     if(lsGet(DIRTY_KEY)&&cloud.remoteTs){cloud.dirty=true;cloud.ready=true;await push(true);}else{lsSet(DIRTY_KEY,null);await pull(true);cloud.ready=true;if(cloud.wantPush&&cloud.dirty){cloud.wantPush=false;push();}}}
   else{cloud.ready=true;if(lsGet(OFF_KEY)!=='1')loginUI();}
   setInterval(()=>{if(cloud.session&&!cloud.busy&&document.visibilityState==='visible')cloud.dirty?push(true):pull();},45000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloud.session&&!cloud.busy){checkUpdate().then(()=>{if(!cloud.outdated)cloud.dirty?push(true):pull();});}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}
+    if(document.visibilityState==='visible'&&cloud.session){
+      const stale=hiddenAt&&Date.now()-hiddenAt>20000;if(stale){cloud.fresh=false;setTimeout(()=>{if(!cloud.fresh)flushGate();},4000);}
+      const go=()=>checkUpdate().then(()=>{if(!cloud.outdated)return cloud.dirty?push(true):pull(!cloud.dirty&&stale);}).catch(()=>{}).then(()=>{if(stale)flushGate();});
+      if(!cloud.busy)go();else if(stale){const w=setInterval(()=>{if(!cloud.busy){clearInterval(w);go();}},300);}
+    }});
   setInterval(()=>{if(document.visibilityState==='visible')checkUpdate().then(o=>{if(o&&!cloud.dirty&&idleFor(600000))reloadFresh();});},300000);
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&cloud.session&&cloud.dirty&&!cloud.busy)setTimeout(()=>push(true),250);});
   document.addEventListener('focusout',()=>{setTimeout(()=>{if(cloud.session&&cloud.dirty&&!cloud.busy&&!typing())push(true);},300);});
