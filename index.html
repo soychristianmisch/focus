@@ -3802,6 +3802,11 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
   .hoytab .rsadd{margin-left:0;padding-left:3px}
   .hoytab .addtxt button{padding-left:3px}
 }
+
+.pr-vbar{width:4px;height:48px;border-radius:99px;background:color-mix(in srgb,var(--pray) 18%,var(--line));overflow:hidden;display:flex;align-items:flex-end;flex:none;margin:2px 0 4px}
+.pr-vbar i{display:block;width:100%;border-radius:99px;background:linear-gradient(to top,var(--pray),color-mix(in srgb,var(--pray) 60%,#fff));transition:height .5s cubic-bezier(.2,.8,.2,1)}
+@media (max-width:760px){.pr-vbar{height:40px}}
+.prs-end h2{font-size:26px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4089,7 +4094,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=393;
+const APPVER=394;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -4853,7 +4858,7 @@ function viewPrayer(){
   pl.done.forEach((c,n)=>items.push('<button type="button" class="pr-dot ok" data-act="prSess" data-id="'+n+'" title="Tanda '+(n+1)+' · '+c.length+' '+(c.length===1?'motivo':'motivos')+'" aria-label="Tanda hecha">'+ICON.check+'</button>'));
   if(act)items.push(pl.rem>0?'<button type="button" class="pr-dot act" data-act="prSess" data-id="'+nd+'" title="Tanda '+(nd+1)+' en curso · '+pl.rem+' de '+pl.size+'" aria-label="Tanda en curso"></button>':'<span class="pr-dot act" title="Tanda '+(nd+1)+' en curso"></span>');
   const room=Math.max(0,maxp-items.length);
-  const dots='<div class="pr-dots" aria-label="Tandas de hoy">'+items.slice(-maxp).join('')+
+  const dots='<div class="pr-dots" aria-label="Tandas de hoy"><div class="pr-vbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pl.pct+'" title="'+pl.pct+'% de hoy"><i style="height:'+pl.pct+'%"></i></div>'+items.slice(-maxp).join('')+
     Array.from({length:Math.min(pl.left,room)},()=>'<span class="pr-dot" title="Tanda pendiente"></span>').join('')+(pl.left>room?'<span class="pr-more">+'+(pl.left-room)+'</span>':'')+'<div class="pr-cnt" title="Motivos orados hoy"><b>'+pl.prayed+'</b><span>de '+(pl.prayed+pl.due)+'</span></div></div>';
   return '<div class="pr pr-main"><div class="pr-bar"><div class="pr-seg" role="group" aria-label="Sección">'+seg.map(([k,l,ic])=>'<button type="button" data-act="prFilter" data-id="'+k+'" aria-label="'+l+'" title="'+l+'"'+(f===k?' class="on"':'')+'>'+prSvg(ic,15)+'<span>'+l+'</span></button>').join('')+'</div></div>'+
     (f==='resp'?prProgressHtml():'')+
@@ -5179,7 +5184,7 @@ function prPlay(rp){
   const el=document.createElement('div');el.id='prs';document.body.appendChild(el);
   const finish=()=>{el.remove();document.removeEventListener('keydown',kd,true);save();render();};
   const paint=()=>{
-    if(i>=q.length||ended){el.innerHTML='<div class="prs-in"><div class="prs-end"><div class="prs-trophy">🎉</div><h2>¡Enhorabuena!</h2>'+(mob?'<p>Has orado por '+prayed+(prayed===1?' motivo':' motivos')+(prPlan().due?' · te quedan '+prPlan().due:' · no te queda ninguno por hoy')+'.</p><ul class="prs-list">'+list.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'<p>'+(rp?'Has repetido la tanda':'Has completado la tanda')+(prayed?' · '+prayed+(prayed===1?' motivo':' motivos'):'')+'.</p>')+'<div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div>'+(mob?'':'<button type="button" class="prs-link" data-k="more">Hacer otra tanda</button>')+'</div></div>';if(prayed)prConfetti();return;}
+    if(i>=q.length||ended){const pe=prPlan();el.innerHTML='<div class="prs-in"><div class="prs-end"><h2>Has orado por '+prayed+(prayed===1?' motivo':' motivos')+'</h2><p>'+(pe.due?'Te quedan '+pe.due+(pe.due===1?' motivo':' motivos')+' de oración para hoy':'No te queda ningún motivo de oración para hoy')+'</p><div class="prs-btns"><button type="button" class="btn pr-play big prs-go" data-k="close">Volver a las oraciones</button></div>'+(mob?'':'<button type="button" class="prs-link" data-k="more">Hacer otra tanda</button>')+'</div></div>';return;}
     const c=p.cards.find(x=>x.id===q[i]),a=p.areas.find(x=>x.id===c.area);
     el.innerHTML='<div class="prs-in" style="--ac:'+esc(a?.color||'#888')+'"><div class="prs-top"><span>'+(base+i+1)+' / '+(base+q.length)+'</span><div class="prs-bar"><i style="width:'+Math.round((base+i)/(base+q.length)*100)+'%"></i></div><button type="button" class="prs-x" data-k="close" aria-label="Salir del modo oración">✕ Salir</button></div>'+
       '<div class="prs-card">'+(c.imgs?.length?'<div class="prs-hero">'+c.imgs.map(u=>'<img src="'+u+'" alt="">').join('')+'</div>':'')+'<span class="prs-area">'+esc(a?.name||'')+'</span><h2>'+esc(c.title)+'</h2>'+(c.detail?'<p class="prs-d">'+esc(c.detail)+'</p>':'')+
@@ -5188,7 +5193,7 @@ function prPlay(rp){
   };
   const next=()=>{i++;paint();};
   const act=k=>{const c=p.cards.find(x=>x.id===q[i]);
-    if(k==='ok'&&c){p.log.push({id:uid(),card:c.id,t:Date.now(),...(c.urgent&&!rp?{tn:pl0.k}:{})});prayed++;list.push(c.title);next();}
+    if(k==='ok'&&c){p.log.push({id:uid(),card:c.id,t:Date.now(),...(c.urgent&&!rp?{tn:pl0.k}:{})});prayed++;list.push(c.title);save(false);next();}
     else if(k==='end'){if(!prayed)finish();else{ended=true;paint();}}
     else if(k==='skip')next();
     else if(k==='ansq'&&c)prConfirm('¿Esta oración ya ha sido respondida?',()=>{c.status='answered';c.answeredAt=Date.now();save();next();});
