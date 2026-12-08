@@ -4161,7 +4161,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=410;
+const APPVER=411;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -6940,7 +6940,7 @@ function commitEdit(el,info){
     {const t0=task(id),ob=t0&&t0.objective&&objective(t0.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}
   }
   if(info.cancel){el.textContent=el._orig;return;}
-  if(v===orig&&!(info.enter&&kind==='task.name'&&chainId===id)&&!(info.enter&&kind==='sec.name'&&v))return;
+  if(v===orig&&!(info.enter&&(kind==='task.name'||kind==='task.min')&&chainId===id)&&!(info.enter&&kind==='sec.name'&&v))return;
   let bad=false;
   switch(kind){
     case 'task.name':{const t=task(id);if(!t)return;if(!v)bad=true;else t.name=v;break;}
@@ -6965,7 +6965,7 @@ function commitEdit(el,info){
     case 'inbox.text':{const i=s.inbox.find(x=>x.id===id);if(!v)bad=true;else if(i)i.text=v;break;}
   }
   if(bad){el.textContent=el._orig;soon();return;}
-  if(info.enter&&kind==='task.name'&&chainId===id){
+  if(info.enter&&(kind==='task.name'||kind==='task.min')&&chainId===id){
     const t=task(id);
     save(false);
     addTask(t.objective,t.section,t.id,!!info.inToday,'',!!t.imp);
@@ -7674,7 +7674,7 @@ document.addEventListener('focusout',e=>{
   const el=e.target.closest?.('[data-edit]');if(!el)return;
   if(rendering)return;
   const info={winBlur:!document.hasFocus(),enter:!!el._enter,cancel:!!el._cancel,inToday:!!el.closest('[data-mode="today"]')};el._enter=el._cancel=false;
-  if(!info.enter&&chainId&&el.dataset.id===chainId)chainId='';
+  if(!info.enter&&chainId&&el.dataset.id===chainId&&e.relatedTarget?.closest?.('[data-edit]')?.dataset.id!==chainId)chainId='';
   commitEdit(el,info);
   setTimeout(()=>{if(pendingRender&&!document.activeElement?.closest?.('[data-edit]')){pendingRender=false;render();}},10);
 });
@@ -7962,7 +7962,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dvDay&&!document.ge
       let nx='';
       if(ed.dataset.edit==='task.min'&&parseMin(ed.textContent.replace(/\s+/g,' ').trim())!=null){
         const L=[...document.querySelectorAll('.task:not(.done) .tmin[data-edit="task.min"]')].filter(x=>x.offsetParent!==null),i=L.indexOf(ed);
-        if(i>=0&&L[i+1])nx=L[i+1].dataset.id;
+        if(i>=0&&L[i+1]&&chainId!==ed.dataset.id)nx=L[i+1].dataset.id;
       }
       ed.blur();
       if(nx)setTimeout(()=>{const n=[...document.querySelectorAll('.tmin[data-edit="task.min"]')].find(x=>x.dataset.id===nx&&x.offsetParent!==null);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'});}},40);
