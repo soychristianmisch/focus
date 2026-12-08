@@ -3873,6 +3873,7 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .fcg .fcp{margin-left:14px;padding-top:6px!important;padding-bottom:6px!important}
 .fcq{font-style:normal;font-weight:700;color:var(--pc);opacity:.9;line-height:1;font-size:16px;flex:none;width:9px;text-align:center}
 .fcp .op1 .num{white-space:nowrap;flex:none}.fcp .nm{flex:1 1 auto}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cardhead .t{margin:0}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4160,7 +4161,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=408;
+const APPVER=409;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4227,7 +4228,7 @@ let wSolo=null,wLast=null,fHoy=false,fBy='area',hoyFeed=true;
 let wHoy=true,wArea='Todas',wObj='',wProj='',wStat='Todos';
 let view='Trabajo', selectedDate=day(), calWeek=false, openArea='Global', openProj='', openObj='', projTab='Nota maestra';
 const typing=()=>{const e=document.activeElement;return !!e&&(e.isContentEditable||/^(INPUT|TEXTAREA)$/.test(e.tagName)||!!e.closest?.('[data-edit]'));};
-let picked='', selected='', suggestion='', floating=null, tlZoom='Días', anRange=14, focusAfter=null, chainId='', pendingRender=false;
+let picked='', selected='', suggestion='', floating=null, tlZoom='Días', anRange=14, anObj='tot', focusAfter=null, chainId='', pendingRender=false;
 const mOpen=new Set(),hoyOpen=new Set(),collapsed=new Set(), doneOpen=new Set(), fresh=new Set();
 let doneSK='';
 let tlScroll=null;
@@ -4256,7 +4257,8 @@ const elapsed=(id,now=Date.now())=>s.entries.filter(e=>e.task===id).reduce((a,e)
 const bounds=new Map();
 const dayMs=(e,d,now=Date.now())=>{
   if(!bounds.has(d)){if(bounds.size>200)bounds.clear();bounds.set(d,[dateAt(d,'00:00'),dateAt(shift(d,1),'00:00')]);}
-  const [a,b]=bounds.get(d);return Math.max(0,Math.min(e.end??now,b)-Math.max(e.start,a));
+  if(e.end==null&&s.running?.entry!==e.id)return 0; /* abierta pero ya no es el cronómetro: no cuenta */
+  const [a,b]=bounds.get(d);return Math.max(0,Math.min(e.end??now,b,now)-Math.max(e.start,a));
 };
 function minutesLeft(t){
   if(t.done)return 0;
@@ -6615,7 +6617,7 @@ function viewAnalytics(){
   const objRows=s.objectives.map(o=>{
     const ts=s.tasks.filter(t=>t.objective===o.id),worked=sumMin(ts,t=>elapsed(t.id)/60000),left=sumMin(ts,minutesLeft),tot=worked+left||1,pr=progressOf(o);
     return {o,worked,left,tot,pct:pr.pct,p:project(o.project)};
-  }).sort((a,b)=>b.worked+b.left-(a.worked+a.left));
+  }).sort((a,b)=>anObj==='worked'?(b.worked-a.worked)||(b.tot-a.tot):b.worked+b.left-(a.worked+a.left));
   const maxT=Math.max(1,...objRows.map(r=>r.tot));
   const objChart='<div class="hbh"><span>Objetivo</span><span>Duración total · lo trabajado en color intenso</span><span>Avance</span></div>'+objRows.map(r=>{
     const ts=s.tasks.filter(t=>t.objective===r.o.id),dn=ts.filter(t=>t.done).length,pth=r.p?projPath(r.p):'';
@@ -6667,7 +6669,7 @@ function viewAnalytics(){
   return '<div class="an"><div class="anhead"><h1>Analítica</h1><div class="seg">'+[7,14,30].map(n=>'<button data-act="anRange" data-id="'+n+'" aria-pressed="'+(n===anRange)+'">'+n+' días</button>').join('')+'</div></div>'+kpis+
     '<div class="angrid"><div class="card c8"><h3 class="t">Tiempo trabajado por día</h3><p class="d">Horas registradas, repartidas por proyecto, frente a tu capacidad diaria.</p>'+svg+legend+'</div>'+
     '<div class="card c4"><h3 class="t">Reparto por proyecto</h3><p class="d">Dónde ha ido el tiempo en el periodo.</p>'+(parts.length?'<div class="donutwrap">'+donut+donutList+'</div>':'<p class="empty">Aún no hay tiempo registrado. Pulsa play en una tarea.</p>')+'</div>'+
-    '<div class="card c12"><h3 class="t">Avance por objetivo</h3><p class="d">Tiempo trabajado en cada objetivo. A la derecha, el porcentaje de tareas completadas.</p>'+objChart+'</div>'+
+    '<div class="card c12"><div class="cardhead"><h3 class="t">Avance por objetivo</h3><div class="seg"><button data-act="anObj" data-id="tot" aria-pressed="'+(anObj==='tot')+'">Duración total</button><button data-act="anObj" data-id="worked" aria-pressed="'+(anObj==='worked')+'">Tiempo trabajado</button></div></div><p class="d">'+(anObj==='worked'?'Ordenados por el tiempo trabajado en cada uno.':'Ordenados por su duración total (trabajado + lo que falta).')+' A la derecha, el porcentaje de tareas completadas.</p>'+objChart+'</div>'+
     
     '<div class="card c6"><h3 class="t">Constancia</h3><p class="d">Tiempo trabajado cada día durante 12 semanas.</p>'+hm+'</div>'+
     '<div class="card c6"><h3 class="t">Tareas completadas por día</h3><p class="d">Cuántas tareas has cerrado en el periodo.</p>'+cs+'</div>'+
@@ -7543,6 +7545,7 @@ function onClick(e){
     case 'tlToday':{const tl=b.closest('#pjm')?$('#tlq'):$('#tl');if(tl)tl.scrollTo({left:tlTarget(tl,tl.classList.contains('isdone')),behavior:'smooth'});break;}
     case 'clearWindow':{const o=objective(id);closePop();if(o){delete o.window;save();}break;}
     case 'anRange':anRange=+id;render();break;
+    case 'anObj':anObj=id==='worked'?'worked':'tot';render();break;
     case 'capture':addInbox();break;
     case 'qcOpen':if(view==='Oración'){if(!document.getElementById('prm'))prCardModal(null,'');}else openQuick();break;
     case 'inbPick':menuFor('inbdest',id,b);break;
