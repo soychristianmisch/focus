@@ -4161,7 +4161,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=411;
+const APPVER=412;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4727,10 +4727,8 @@ function objPage(o){
   return '<div class="pjpage objpage" style="--pc:'+pc+';--ac:'+pc+'"><header class="pj-head"><button type="button" class="pjback" data-act="pjObjBack" title="Volver al proyecto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>'+esc(p?.name||'Proyecto')+'</button></header>'+
     '<div class="pj-cols"><div class="pj-left"><section class="pj-sec"><h2>Objetivo</h2><div class="pj-obj" data-fold="'+esc(o.id)+'">'+noOpen(bubble(o))+'</div></section></div>'+
     '<div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
-      card('Estado',esc(o.status||''),sp.doneAt&&o.status==='Completado'?'completado el '+fm(sp.doneAt):'')+
       card('Trabajado en total',dur(sp.worked),'estimado '+dur(sp.est))+
-      card('Tareas',sp.done+' / '+sp.ts.length,left>=1?'pendiente '+dur(left):'completadas')+
-      card('Periodo',sp.first?fm(sp.first):'—',sp.doneAt?'hasta '+fm(sp.doneAt):'')+'</div>'+
+      card('Tareas',sp.done+' / '+sp.ts.length,left>=1?'pendiente '+dur(left):'completadas')+'</div>'+
       '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart({per,tm:dayTaskMap([o.id])})+'</div></section></div></div></div>';
 }
 function pjSearch(q){
@@ -6354,10 +6352,8 @@ function pjmObj(o){
     '<div class="pj-cols"><div class="pj-left"><section class="pj-sec"><h2>Objetivo</h2><div class="pj-obj" data-fold="'+esc(o.id)+'">'+noOpen(noBack(bubble(o,false,true)))+'</div></section>'+
     '<section class="pj-sec"><h2>Línea de tiempo</h2>'+(p?tlScoped([p],o.id):'')+'</section></div>'+
     '<div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
-      card('Estado',esc(o.status||''),sp.doneAt&&o.status==='Completado'?'completado el '+fm(sp.doneAt):'')+
       card('Trabajado en total',dur(sp.worked),'estimado '+dur(sp.est))+
-      card('Tareas',sp.done+' / '+sp.ts.length,left>=1?'pendiente '+dur(left):'completadas')+
-      card('Periodo',sp.first?fm(sp.first):'—',sp.doneAt?'hasta '+fm(sp.doneAt):'')+'</div>'+
+      card('Tareas',sp.done+' / '+sp.ts.length,left>=1?'pendiente '+dur(left):'completadas')+'</div>'+
       '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart({per,tm:dayTaskMap([o.id])})+'</div>'+pjDoneCard(sp.ts)+'</section></div></div></div>';
 }
 function pjDoneCard(ts){
