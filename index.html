@@ -3816,6 +3816,19 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pr-cnt-ck svg{width:13px;height:13px}
 .pr-cnt:has(.pr-cnt-ck) b{color:#16a34a}
 #prs.prs-all .prs-go{background:#fff!important;color:#0d6b34!important}
+
+.fcp-list{padding:6px 4px 0}
+.fcp{position:relative;padding:10px 4px 10px 16px!important;cursor:pointer;border-radius:10px}
+.fcp:hover{background:color-mix(in srgb,var(--pc) 8%,transparent)}
+.fcp .rgrip{left:0;opacity:0}.fcp:hover .rgrip{opacity:.5}
+.fcp .op1{align-items:center}.fcp .nm{display:flex;align-items:center;gap:8px}.fcp .nm .pdot{width:9px;height:9px;border-radius:50%;background:var(--pc);flex:none;display:block}
+.fcp.drop-before:before,.fcp.drop-after:after{left:0;right:0;background:var(--accent);height:3px}
+.fcp.dragging{opacity:.4}
+@media(min-width:901px){.prail .fcwrap{min-height:calc(100vh - 80px)}}
+
+.pr-card{position:relative}
+.pr-card.pr-tb:before,.pr-card.pr-ta:after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:3px;background:var(--accent);pointer-events:none;z-index:3}
+.pr-card.pr-tb:before{top:-7px}.pr-card.pr-ta:after{bottom:-7px}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4103,7 +4116,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=395;
+const APPVER=397;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5018,9 +5031,16 @@ function prSessModal(n){
 if(!window._prDnd){window._prDnd=1;
   let dragId=null;
   document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.pr-card');if(!c)return;dragId=c.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId);}catch(_){}c.classList.add('drag');if(!document.getElementById('prpd')){const d=document.createElement('div');d.id='prpd';d.className='pr-col pr-dropfix';d.dataset.area='__pause';d.textContent='Soltar aquí para archivar';document.body.appendChild(d);}});
-  document.addEventListener('dragend',e=>{dragId=null;document.querySelectorAll('.pr-card.drag,.pr-col.over').forEach(x=>x.classList.remove('drag','over'));document.getElementById('prpd')?.remove();});
-  document.addEventListener('dragover',e=>{const col=e.target.closest?.('.pr-col');if(!col||!dragId)return;e.preventDefault();document.querySelectorAll('.pr-col.over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over');});
-  document.addEventListener('drop',e=>{const col=e.target.closest?.('.pr-col');document.getElementById('prpd')?.remove();if(!col||!dragId)return;e.preventDefault();const c=prayer().cards.find(x=>x.id===dragId);dragId=null;if(!c)return;const a=col.dataset.area||'';if(a==='__pause'){c.status='paused';}else{c.status='active';delete c.answeredAt;c.area=a;}save();render();});
+  document.addEventListener('dragend',e=>{dragId=null;tgt=null;clrT();document.querySelectorAll('.pr-card.drag,.pr-col.over').forEach(x=>x.classList.remove('drag','over'));document.getElementById('prpd')?.remove();});
+  const clrT=()=>document.querySelectorAll('.pr-card.pr-tb,.pr-card.pr-ta').forEach(x=>x.classList.remove('pr-tb','pr-ta'));
+  let tgt=null;
+  document.addEventListener('dragover',e=>{const col=e.target.closest?.('.pr-col');if(!col||!dragId)return;e.preventDefault();document.querySelectorAll('.pr-col.over').forEach(x=>x!==col&&x.classList.remove('over'));col.classList.add('over');
+    clrT();tgt=null;const cd=e.target.closest('.pr-card');
+    if(cd&&cd.dataset.id!==dragId&&!col.classList.contains('pr-dropfix')){const r=cd.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;cd.classList.add(after?'pr-ta':'pr-tb');tgt={id:cd.dataset.id,after};}});
+  document.addEventListener('drop',e=>{const col=e.target.closest?.('.pr-col');document.getElementById('prpd')?.remove();if(!col||!dragId)return;e.preventDefault();const P=prayer(),c=P.cards.find(x=>x.id===dragId),tg=tgt;dragId=null;tgt=null;clrT();if(!c)return;const a=col.dataset.area||'',ref=tg&&P.cards.find(x=>x.id===tg.id);
+    if(a==='__pause'){c.status='paused';}
+    else if(ref&&ref!==c){c.status=ref.status;if(ref.status==='active')delete c.answeredAt;c.area=ref.area;const i=P.cards.indexOf(c);P.cards.splice(i,1);let j=P.cards.indexOf(ref);P.cards.splice(tg.after?j+1:j,0,c);}
+    else{c.status='active';delete c.answeredAt;c.area=a;}save();render();});
   document.addEventListener('keydown',e=>{if(e.target.id==='prna'){if(e.key==='Enter'){e.preventDefault();prAreaQuick();}else if(e.key==='Escape'){e.target.value='';e.target.blur();}return;}});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='prq'){const v=e.target.value.trim();if(!v)return;prayer().cards.push({id:uid(),title:v,area:'',freq:'daily',prio:2,status:'active',created:Date.now()});save();render();setTimeout(()=>document.getElementById('prq')?.focus(),30);}});
 }
@@ -6156,7 +6176,7 @@ function planItem(o,plan){
     '<div class="rt"><b>'+esc(o.name)+'</b><div class="rm"><span class="atag sm">'+esc(area)+'</span><small>'+esc(p?projPath(p):'')+'</small></div>'+
     (when?'<div class="rbw"><small class="num pwhen">'+when+'</small></div>':'')+'</div></div>';
 }
-let fcvOn=lsGet('focus.fcv')==='1',fcvHide=true;
+let fcvOn=lsGet('focus.fcv')==='1';
 const FC_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/></svg>';
 const fcAnc=p=>{let x=p,n=0;while(x&&n++<12){if(x.fc)return true;x=x.parent&&x.parent!==x.id?project(x.parent):null;}return false;};
 const fcHas=p=>descIds(p.id).some(id=>{const q=project(id);return q&&(q.fc||s.objectives.some(o=>o.project===id&&o.fc&&o.status!=='Completado'));});
@@ -6167,7 +6187,7 @@ function planRail(){
   const areas=[...s.areas];for(const p of s.projects)if(!areas.includes(p.area))areas.push(p.area);
   const live=o=>o.status!=='Completado';
   const cnt=id=>kidsOf(id).reduce((q,k)=>q+cnt(k.id),0)+s.objectives.filter(o=>o.project===id&&live(o)).length;
-  const FCB=(kind,x)=>'<button type="button" class="eye fcb'+(x.fc?' on':'')+'" data-act="fcMark" data-kind="'+kind+'" data-id="'+x.id+'" title="'+(x.fc?'Quitar de Focus':'Marcar para la vista Focus')+'" aria-label="Marcar para la vista Focus" aria-pressed="'+!!x.fc+'">'+FC_SVG+'</button>';
+  const FCB=()=>'';
   const PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
   const SUBI=ARR.replace('class="tb-ar"','class="tb-ar sbi"'),OBJI=LVL_ICO.obj.replace('class="bi"','class="tb-ar"');
   const crumbOf=x=>{const chain=[];let q=x.sections!==undefined?project(x.project):((x.parent&&x.parent!==x.id)?project(x.parent):null),n=0;while(q&&n++<12){chain.unshift(q);q=(q.parent&&q.parent!==q.id)?project(q.parent):null;}
@@ -6185,14 +6205,17 @@ function planRail(){
   const fcList=()=>{const ps=s.projects.filter(p=>p.fc&&!(p.parent&&p.parent!==p.id&&fcAnc(project(p.parent)))),os=s.objectives.filter(o=>o.fc&&live(o)&&!fcAnc(project(o.project)));
     const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
     return all.sort((a,b)=>ix(a)-ix(b));};
+  const fcPanel=()=>{const L=planOrder().filter(live);if(!L.length)return '<p class="fcempty">Aún no hay objetivos en la timeline.</p>';
+    return '<div class="fcp-list">'+L.map(o=>{const pr=project(o.project),ts=s.tasks.filter(t=>t.objective===o.id),dn=ts.filter(t=>t.done).length,pct=ts.length?Math.round(dn/ts.length*100):0,mn=ts.reduce((q,t)=>q+(+t.minutes||0),0);
+      return '<div class="oprog fcp'+(pct===100?' full':'')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'" draggable="true" data-drag="fcp" data-id="'+o.id+'" data-act="pjOpen" data-kind="obj"><i class="rgrip" aria-hidden="true"></i><div class="op1"><span class="nm"><i class="pdot"></i>'+esc(o.name)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num">'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</div></div>';}).join('')+'</div>';};
   const fcTone=x=>{const q=x.sections!==undefined?project(x.project):x;return q?.color||areaTone(q?.area||'');},
-    tree=fcvOn?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
+    tree=fcvOn?fcPanel():(false?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
     let roots=s.projects.filter(p=>p.area===ar&&!(p.parent&&project(p.parent)&&p.parent!==p.id));
     if(fcvOn){roots=fcSort(roots.filter(fcHas),'a:'+ar);if(!roots.length)return '';}
     return '<div class="agroup" data-area="'+esc(ar)+'"><div class="rhead" style="--ac:'+areaTone(ar)+'"><i class="rgrip" draggable="true" data-drag="garea" data-id="'+esc(ar)+'" title="Mover área" aria-hidden="true"></i><span class="ahd">'+esc(ar)+'</span><span class="rhb"><button class="addmini" data-act="addProject" data-id="'+esc(ar)+'" title="Nuevo proyecto en '+esc(ar)+'" aria-label="Nuevo proyecto">＋</button><button class="addmini" data-act="menu" data-kind="areaedit" data-id="'+esc(ar)+'" title="Editar área" aria-label="Editar área">'+ICON.more+'</button></span></div>'+
       (roots.length?roots.map(p=>item(p,0)).join(''):'<p class="pempty">Sin proyectos</p>')+'</div>';
-  }).join('');
-  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+'<div class="fcwrap"><div class="pjsearch"><div class="pjrow"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><button type="button" class="fcvbtn'+(fcvOn?' on':'')+'" data-act="fcvToggle" aria-pressed="'+fcvOn+'" title="'+(fcvOn?'Volver a ver todo':'Ver solo lo marcado para Focus')+'" aria-label="Vista Focus">'+FC_SVG+'</button></div><div id="pjres">'+pjSearch(pjQ)+'</div>'+plSeg()+'</div>'+tree+(fcvOn&&!tree?'<p class="fcempty">Nada marcado todavía. Pasa el ratón sobre un proyecto, subproyecto u objetivo y pulsa el icono de los dos círculos.</p>':'')+(fcvOn?'':'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button>')+'</div></aside>';
+  }).join(''));
+  return '<aside class="gside plrail prail'+(pjQ.trim()?' searching':'')+'" data-scroll>'+hoyCalHtml(hoyDate||day(),view!=='Trabajo')+'<div class="fcwrap"><div class="pjsearch"><div class="pjrow"><input id="pjsearch" type="search" placeholder="Buscar en proyectos y objetivos…" value="'+esc(pjQ)+'" autocomplete="off" aria-label="Buscar"><button type="button" class="fcvbtn'+(fcvOn?' on':'')+'" data-act="fcvToggle" aria-pressed="'+fcvOn+'" title="'+(fcvOn?'Volver a los proyectos':'Ver el avance por objetivo')+'" aria-label="Vista Focus">'+FC_SVG+'</button></div><div id="pjres">'+pjSearch(pjQ)+'</div>'+(fcvOn?'':plSeg())+'</div>'+tree+(false?'<p class="fcempty">Nada marcado todavía. Pasa el ratón sobre un proyecto, subproyecto u objetivo y pulsa el icono de los dos círculos.</p>':'')+(fcvOn?'':'<button class="addrow newarea" data-act="addArea">＋ Nueva área</button>')+'</div></aside>';
 }
 function viewPlan(){return '<div class="plan2"><div class="plmain">'+timeline(s.projects,true)+'</div></div>';}
 
@@ -6678,6 +6701,7 @@ function render0(){
   {const sk=[view,wStat,wHoy,wSolo].join('|');if(sk!==doneSK){doneSK=sk;doneOpen.clear();}}
   document.querySelectorAll('.rte[data-rte]').forEach(r=>{if(!r.isConnected)return;const k=r.dataset.rte;if(k.startsWith('day:')){const h=cleanHtml(r.innerHTML);s.dayNotes=s.dayNotes||{};if(h.replace(/<[^>]*>/g,'').trim()||/<(img|iframe|hr)/.test(h))s.dayNotes[k.slice(4)]=h;else delete s.dayNotes[k.slice(4)];return;}const p=project(k);if(p)p.notesHtml=cleanHtml(r.innerHTML);});
   const cs=$('#calscroll')?.scrollTop, ts=$('#tl'), tlpos=ts?[ts.scrollLeft,ts.scrollTop]:null, colScroll=$$('[data-scroll]').map(c=>c.scrollTop), pageScroll=window.scrollY;
+  var prBs={l:0,c:{}};{const b=$('.pr-board');if(b){prBs.l=b.scrollLeft;$$('.pr-col').forEach(c=>{const w=c.querySelector('.pr-cards');if(w&&w.scrollTop)prBs.c[c.dataset.area]=w.scrollTop;});}}
   if(tipEl&&!tipEl.hidden)tipHide();
   if(view==='Proyectos'&&!matchMedia('(max-width:900px)').matches)view='Planificación';
   $('#top').innerHTML=header();
@@ -6686,13 +6710,13 @@ function render0(){
   if(view==='Proyectos')html='<div class="app3 only">'+planRail()+'</div>';
   else if(view==='Trabajo'||view==='Planificación'||view==='Analítica'||view==='Oración')html='<div class="app3">'+planRail()+'<div class="gmain"'+(view==='Oración'?' data-scroll':'')+'>'+html+'</div></div>';
   $('#main').innerHTML=html;document.body.classList.toggle('prv',view==='Oración');{const fb=document.getElementById('fab');if(fb){const o=view==='Oración';fb.title=o?'Nueva oración (Cmd+Mayús+O)':'Nuevo';fb.setAttribute('aria-label',o?'Nueva oración':'Nuevo: apuntar una idea o tarea');}}if(view==='Oración'){prApplyFilter(false,'todas');prMasonry();prApplyFilter(false);} /* la disposición en columnas se calcula siempre con todo visible: así los filtros solo pliegan y nada cambia de sitio */
+  if(view==='Oración'){const b=$('.pr-board');if(b&&prBs.l)b.scrollLeft=prBs.l;$$('.pr-col').forEach(c=>{const v=prBs.c[c.dataset.area];if(v){const w=c.querySelector('.pr-cards');if(w)w.scrollTop=v;}});}
   const cal=$('#calscroll');
   if(cal){
     if(cs!=null)cal.scrollTop=cs;
     else{const now=Date.now(),mins=selectedDate===day(now)?(+hour(now).slice(0,2)*60+ +hour(now).slice(3)):11*60;cal.scrollTop=Math.max(0,mins/60*80-cal.clientHeight/2);}
   }
   $$('[data-scroll]').forEach((c,i)=>{if(colScroll[i])c.scrollTop=colScroll[i];});
-  if(fcvHide&&!matchMedia('(max-width:900px)').matches){const w=$('.gside .pjsearch'),a=w&&w.closest('.gside');if(a){a.scrollTop+=w.getBoundingClientRect().top-a.getBoundingClientRect().top-12;fcvHide=false;}}
   const tl=$('#tl');
   if(tl){
     if(tlScroll==='anim'){tlAnim(tl,tlMode==='done',tlpos?tlpos[0]:undefined);tlScroll=null;}
@@ -7139,7 +7163,7 @@ function onClick(e){
     case 'prMo':prMo=Math.min(0,prMo+(+id));render();break;
     case 'prMove':{const P=prayer(),c=P.cards.find(x=>x.id===id);if(!c)break;prMenu(b,P.areas.map(a=>({v:a.id,label:a.name,color:a.color})),v=>{c.area=v;save();render();});break;}
     case 'prResume':{const c=prayer().cards.find(x=>x.id===id);if(c){c.status='active';delete c.answeredAt;save();}break;}
-    case 'view':view=id;fcvHide=true;if(id==='Planificación')tlScroll='today';render();window.scrollTo(0,0);break;
+    case 'view':view=id;if(id==='Planificación')tlScroll='today';render();window.scrollTo(0,0);break;
     case 'selectArea':openArea=id;openProj='';openObj='';render();window.scrollTo(0,0);break;
     case 'selectObj':openObj=id;openProj='';render();break;
     case 'selectProject':{{const nq=normQ(pjQ).trim();if(nq)for(const o of s.objectives)if(o.project===id&&o.status!=='Completado'&&s.tasks.some(t=>t.objective===o.id&&!t.done&&(normQ(t.name).includes(nq)||normQ(t.note).includes(nq))))pjOpenObj.add(o.id);}openProj=id;openObj='';pjObj='';projTab='Nota maestra';render();{const m=$('.pjmain');if(m)m.scrollTop=0;window.scrollTo(0,0);}pjHLScroll();break;}
@@ -7456,7 +7480,7 @@ function onClick(e){
         if(!cov)p0.tlSel=true;freeAppend(newly);
       }
       save();break;}
-    case 'plLevel':fcvHide=true;plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
+    case 'plLevel':plLvl=id;plShowObj=id==='obj';lsSet('focus.pllvl',id);plFold.clear();plFoldSave();render();break;
     case 'pjLevel':pjShowObj=id==='obj';lsSet('focus.pjshowobj',pjShowObj?'1':'0');pjFold.clear();pjFoldSave();render();break;
     case 'tlToday':{const tl=b.closest('#pjm')?$('#tlq'):$('#tl');if(tl)tl.scrollTo({left:tlTarget(tl,tl.classList.contains('isdone')),behavior:'smooth'});break;}
     case 'clearWindow':{const o=objective(id);closePop();if(o){delete o.window;save();}break;}
@@ -7466,7 +7490,7 @@ function onClick(e){
     case 'inbPick':menuFor('inbdest',id,b);break;
     case 'pjOpen':openPjm(b.dataset.kind,id);break;
     case 'pjmKid':{if(!pjm)break;(pjm.kids??=new Set());pjm.kids.has(id)?pjm.kids.delete(id):pjm.kids.add(id);pjmRender();break;}
-    case 'fcvToggle':{fcvOn=!fcvOn;fcvHide=true;lsSet('focus.fcv',fcvOn?'1':'0');render();break;}
+    case 'fcvToggle':{fcvOn=!fcvOn;lsSet('focus.fcv',fcvOn?'1':'0');render();break;}
     case 'fcMark':{const x=b.dataset.kind==='obj'?objective(id):project(id);if(x){if(x.fc)delete x.fc;else x.fc=true;save();}break;}
     case 'plAdd':{if(b.dataset.kind==='obj'){const o=objective(id);if(o)plNewObj(o.project,o.id);}else menuFor('pladd',id,b);break;}
     case 'plNewProj':closePop();plNewProj(id);break;
@@ -8022,9 +8046,9 @@ function flipTl(fn){
 function clearDrop(){document.getElementById('tlguide')?.remove();$$('.drop-before,.drop-after,.drop-in,.drop-cal,.sec-target,.dropping').forEach(n=>{n.classList.remove('drop-before','drop-after','drop-in','drop-cal','sec-target','dropping');delete n.dataset.dir;});lastDrop=null;}
 document.addEventListener('dragstart',e=>{
   const h=e.target.closest?.('[data-drag]');if(!h)return;
-  drag={src:h.closest('.tl-group,.plo,.plph,.pobj,.prow,.ritem,.agroup,.bubble')||h,kind:h.dataset.drag,id:h.dataset.id,obj:h.dataset.obj,x0:e.clientX,st:h.dataset.st,mem:h.dataset.mem,mk:h.dataset.mk};
+  drag={src:h.closest('.tl-group,.plo,.plph,.pobj,.prow,.ritem,.agroup,.bubble,.fcp')||h,kind:h.dataset.drag,id:h.dataset.id,obj:h.dataset.obj,x0:e.clientX,st:h.dataset.st,mem:h.dataset.mem,mk:h.dataset.mk};
   e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag.id);
-  const row=h.closest('.task,.sec,.fhead,.fgwrap,.bubble,.plph,.plo,.prow,.pitem,.block,.ritem,.tlcard,.tb-title')||h;
+  const row=h.closest('.task,.sec,.fhead,.fgwrap,.bubble,.plph,.plo,.prow,.pitem,.block,.ritem,.tlcard,.tb-title,.fcp')||h;
   try{e.dataTransfer.setDragImage(row,12,12);}catch{}
   setTimeout(()=>row.classList.add('dragging'),0);document.body.classList.add('dnd');
 });
@@ -8092,6 +8116,7 @@ function dropInfo(e){
     if(drag.src&&drag.src.dataset&&drag.src.dataset.fck!=='f')return null;
     const a=half(row);return {type:'fcmove',el:row,after:a,cls:a?'drop-after':'drop-before'};
   }
+  if(k==='fcp'){const it=el.closest('.fcp');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'fcp',el:it,after:a,cls:a?'drop-after':'drop-before'};}return null;}
   if(k==='garea'){const g=el.closest('.agroup');if(g&&g.dataset.area!==drag.id){const a=half(g);return {type:'garea',el:g,after:a,cls:a?'drop-after':'drop-before'};}return null;}
   if(k==='pitem'){const tl=el.closest('#tl');if(tl){const px=+tl.dataset.px,rect=tl.getBoundingClientRect(),d=shift(tl.dataset.first,Math.max(0,Math.floor((e.clientX-rect.left+tl.scrollLeft)/px)));return {type:'tldate',el:tl,date:d,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};}const it=el.closest('[data-drag=pitem]');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'pitem',el:it,after:a,cls:a?'drop-after':'drop-before'};}const ph=el.closest('.plph[data-drag=pproj]');if(ph)return {type:'pitemproj',el:ph,pid:ph.dataset.id,cls:'drop-in'};const z=el.closest('.pzone');if(z)return {type:'pzone',el:z,cls:'dropping'};}
   if(k==='ritem'){const it=el.closest('.ritem');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'ritem',el:it,after:a,cls:a?'drop-after':'drop-before'};}}
@@ -8327,6 +8352,7 @@ document.addEventListener('drop',e=>{
         if(withT.length){settleOrder('proj',dp.id);dropNatural(os);}save();});
       if(!os.length)noticeModal('«'+dp.name+'» no aparece en la planificación',kidsOf(dp.id).length?'Este subproyecto no tiene objetivos propios, solo los de los subproyectos que contiene. Arrastra a la timeline los subproyectos que quieras ver, o crea un objetivo aquí para verlo en conjunto.':'Te falta crear un objetivo y una tarea dentro de este proyecto. Sin ellos no hay nada que colocar en la línea de tiempo.');
       else if(!withT.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta añadir una tarea pendiente a sus objetivos. Sin tareas no hay tiempo que colocar en la línea de tiempo.');}return;}
+  if(i.type==='fcp'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref)flipTl(()=>{if(s.tlFree){mvFree(o,ref,i.after);}else keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
   if(i.type==='tlobj'){const o=objective(dr.id),ref=objective(i.el.dataset.obj);if(o&&ref)flipTl(()=>{if(s.tlFree){mvFree(o,ref,i.after);}else keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
   if(i.type==='pitem'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){o.sched=!!ref.sched;if(o.project!==ref.project){o.project=ref.project;clearPin(o);}mv(s.objectives,o,ref,i.after);save();}return;}
   if(i.type==='pitemproj'){const o=objective(dr.id),pj=project(i.pid);if(o&&pj){
