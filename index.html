@@ -3829,6 +3829,11 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pr-card{position:relative}
 .pr-card.pr-tb:before,.pr-card.pr-ta:after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:3px;background:var(--accent);pointer-events:none;z-index:3}
 .pr-card.pr-tb:before{top:-7px}.pr-card.pr-ta:after{bottom:-7px}
+
+.qci.on{background:color-mix(in srgb,#d44c47 16%,transparent)!important;border-color:#d44c47!important;color:#d44c47}
+.qci.on svg{fill:none!important;stroke:#d44c47!important}
+.qcl.kb{background:var(--bg3)}
+.bigstats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4116,7 +4121,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=397;
+const APPVER=398;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:''};
 function load(){
   try{const raw=localStorage.getItem(KEY);return migrate(raw?JSON.parse(raw):seed());}
@@ -5567,10 +5572,9 @@ function execPanel(onlyStats=false){
   else if(!st.isToday)ritmo='Pendiente '+dur(st.pending)+' de '+dur(st.capm)+' de capacidad.';
   else ritmo=(st.gap>=st.pending*.25?'<b class="good">Vas bien.</b>':st.gap>=0?'<b class="warnc">Vamos justos de tiempo.</b>':'<b class="badc">No cabe todo hoy.</b>')+' Hasta las '+esc(focusEndStr(day()))+' quedan '+dur(st.avail)+'; lo estimado pendiente es '+dur(st.pending)+(st.gap>=0?' ('+dur(st.gap)+' de margen).':' (faltan '+dur(-st.gap)+').')+(st.gap<0?' Conviene acelerar o mover alguna tarea a otro día.':st.gap<st.pending*.25?' Conviene no parar.':'')+(st.isToday?' Si no paras, terminarías hacia las '+hh(st.finishAt)+'.':'');
   const freeV=st.isToday?st.avail:Math.max(0,st.capm-st.used),pendOver=st.isToday?st.pending>st.avail+.5:st.capm-st.used-st.pending<0,pendTight=!pendOver&&st.isToday&&st.pending>0&&st.gap<st.pending*.25;
-  const stats='<section class="xcard"><h3>Tiempo del día</h3><div class="bigstats"><div><small>Trabajado</small><b class="num">'+dur(st.used)+'</b></div><div><small>Estimado restante</small><b class="num" style="'+(pendOver?'color:var(--red)':pendTight?'color:#b57d12':'')+'">'+dur(st.pending)+'</b></div><div><small>'+(st.isToday?'Tiempo restante hoy':'Libre')+'</small><b class="num">'+dur(freeV)+'</b></div></div>'+
-    '<div class="capbar'+(pendOver?' over':'')+'"><i style="width:'+usedPct+'%"></i><i style="width:'+pendPct+'%"></i></div>'+
-    '<p class="ritmo">'+ritmo+'</p>'+
-    '<div class="mini"><span>Capacidad<b class="num">'+dur(st.capm)+'</b></span><span>Tareas<b class="num">'+st.todo.filter(x=>x.done).length+'/'+st.todo.length+'</b></span>'+(st.ratio!=null?'<span>Ritmo real<b class="num">'+Math.round(st.ratio)+' %</b><small>de lo estimado</small></span>':'')+'</div></section>';
+  const stats='<section class="xcard"><h3>Tiempo del día</h3><div class="bigstats two"><div><small>Trabajado</small><b class="num">'+dur(st.used)+'</b></div><div><small>'+(st.isToday?'Tiempo restante hoy':'Libre')+'</small><b class="num">'+dur(freeV)+'</b></div></div>'+
+    '<div class="capbar"><i style="width:'+usedPct+'%"></i></div>'+
+    '<div class="mini"><span>Capacidad<b class="num">'+dur(st.capm)+'</b></span><span>Tareas<b class="num">'+st.todo.filter(x=>x.done).length+'/'+st.todo.length+'</b></span></div></section>';
   const lastAct=x=>Math.max(x.done||0,...s.entries.filter(e=>e.task===x.id).map(e=>e.end??Date.now()));
   const doneL=s.tasks.filter(x=>x.done&&day(x.done)===d).sort((x,y)=>lastAct(y)-lastAct(x));
   const dReal=doneL.reduce((q,x)=>q+workedMin(x),0);
@@ -7785,7 +7789,7 @@ function qcLabel(){
 function qcListHtml(flt='',po=qcPO){
   const nq=normQ(flt).trim();
   const hit=x=>!nq||normQ(x).includes(nq);
-  const row=(lvl,html,attr,on,hd)=>'<button type="button" class="qcl'+(on?' on':'')+(hd?' hd':'')+'" style="--l:'+lvl+'"'+(hd?' tabindex="-1"':' data-act="qcPick" '+attr)+'>'+html+'</button>';
+  const row=(lvl,html,attr,on,hd,xc)=>'<button type="button" class="qcl'+(on?' on':'')+(hd?' hd':'')+(xc?' rc':'')+'" style="--l:'+lvl+'"'+(hd?' tabindex="-1"':' data-act="qcPick" '+attr)+'>'+html+'</button>';
   const projHas=p=>hit(p.name)||(!po&&s.objectives.some(o=>o.project===p.id&&o.status!=='Completado'&&hit(o.name)))||s.projects.some(c=>c.parent===p.id&&c.id!==p.id&&projHas(c));
   const proj=(p,lvl)=>{
     if(!projHas(p))return '';
@@ -7798,7 +7802,7 @@ function qcListHtml(flt='',po=qcPO){
   let h=!nq||hit('Inbox')?row(0,'<i class="adot" style="background:#b4b4ae"></i><span>Inbox</span><em>Por defecto</em>','data-dest="inbox"',!qcTarget&&!qcProj&&!qcDaily):'';
   if(!nq||hit('Día a día'))h+=row(0,'<i class="adot" style="background:'+DAILY.color+'"></i><span>Día a día</span>','data-dest="daily"',qcDaily);
   {const rc=recentProjects().filter(q=>hit(q.name));
-    if(rc.length)h+='<div class="qca">Recientes</div>'+rc.map(q=>{const par=q.parent&&q.parent!==q.id?project(q.parent):null;return row(0,'<i class="adot" style="background:'+q.color+'"></i><span>'+esc(q.name)+'</span>'+(par?'<small>'+esc(par.name)+'</small>':''),'data-proj="'+esc(q.id)+'"',!qcTarget&&qcProj===q.id);}).join('')+RECENT_SEP;}
+    if(rc.length)h+='<div class="qca">Recientes</div>'+rc.map(q=>{const par=q.parent&&q.parent!==q.id?project(q.parent):null;return row(0,'<i class="adot" style="background:'+q.color+'"></i><span>'+esc(q.name)+'</span>'+(par?'<small>'+esc(par.name)+'</small>':''),'data-proj="'+esc(q.id)+'"',!qcTarget&&qcProj===q.id,false,true);}).join('')+RECENT_SEP;}
   for(const a of s.areas){
     const body=rootProjects().filter(p=>p.area===a).map(p=>proj(p,0)).join('');if(!body)continue;
     h+='<div class="qca">'+esc(a)+'</div>'+body;
@@ -7821,7 +7825,7 @@ function openQuick(){
   qcTarget='';qcProj='';qcImp=false;qcDaily=false;
   const m=document.createElement('div');m.id='qc';m.className='qc';m.dataset.act='qcBg';
   m.innerHTML='<div class="qc-box" role="dialog" aria-modal="true" aria-label="Nuevo"><textarea id="qcin" rows="4" placeholder="Escribe o dicta lo que quieras apuntar…" aria-label="Nueva idea"></textarea>'+
-    '<div class="qc-row qc-main"><div class="qc-left"><div class="qc-btns"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><button type="button" class="qct" id="qct" data-act="qcTgt" title="Elegir destino (o escribe / en el texto)">'+qcLabel()+'</button><button type="button" class="qci" id="qci" data-act="qcImp" aria-pressed="false" title="Marcar como importante (⌘I)">'+IMP_SVG+'<span>Importante</span></button></div>'+
+    '<div class="qc-row qc-main"><div class="qc-left"><div class="qc-btns"><button class="iconbtn mic" id="qmic" type="button" data-act="qcMic" aria-label="Dictar" title="Dictar">'+ICON.mic+'</button><button type="button" class="qct" id="qct" data-act="qcTgt" title="Elegir destino (o escribe / en el texto)">'+qcLabel()+'</button><button type="button" class="qci" id="qci" data-act="qcImp" aria-pressed="false" title="Marcar como importante (⌘I)">'+ALERT_SVG.replace(' class="rcic"','')+'<span>Importante</span></button></div>'+
     '<p class="qc-h">⌘⇧N abre · ⌘⌥⇧N abre y dicta · / elige proyecto · ⌘I importante · Enter guarda · Mayús+Enter añade línea · Esc cierra</p></div>'+
     '<button class="btn solid qcsave" type="button" data-act="qcSave">Guardar</button></div>'+
     '<div class="qc-list-anchor"></div><div class="qcl-list" id="qcl" hidden></div></div>';
@@ -7870,7 +7874,11 @@ document.addEventListener('keydown',e=>{
    if(mod&&!e.shiftKey&&!e.altKey&&e.code==='KeyI'){e.preventDefault();qcImp=!qcImp;qcRefresh();return;}}
   if(e.target.id==='qcs'){
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();qcShowList(false);}
-    else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();document.querySelector('#qcr .qcl:not(.hd)')?.click();}
+    else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const L=[...document.querySelectorAll('#qcr .qcl:not(.hd)')];if(!L.length)return;let i=L.findIndex(x=>x.classList.contains('kb'));
+      if(i<0)i=e.key==='ArrowDown'?(L.findIndex(x=>x.classList.contains('rc'))>=0?L.findIndex(x=>x.classList.contains('rc')):0):L.length-1;
+      else i=Math.max(0,Math.min(L.length-1,i+(e.key==='ArrowDown'?1:-1)));
+      L.forEach(x=>x.classList.remove('kb'));L[i].classList.add('kb');L[i].scrollIntoView({block:'nearest'});}
+    else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();(document.querySelector('#qcr .qcl.kb')||document.querySelector('#qcr .qcl:not(.hd)'))?.click();}
     return;
   }
   if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('qcl')?.hidden){qcShowList(false);return;}closeQuick();}
