@@ -3862,6 +3862,8 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pr-tin:focus{background:var(--bg3);border-radius:6px}
 .pr-tck{position:relative;width:20px;height:20px;display:grid;place-items:center;color:#16a34a}.pr-tck svg{width:18px;height:18px}
 .pr-cnt-ck{display:none}
+.pcn-foot .btn.pr-play{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center;display:inline-flex;align-items:center;flex:none}
+@media (max-width:760px){.pcn-foot .btn.pr-play{padding:0 26px}}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4149,7 +4151,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=403;
+const APPVER=404;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4902,8 +4904,7 @@ function viewPrayer(){
   const aname=c=>p.areas.find(a=>a.id===c.area)?.name||'Bandeja';
   const card=c=>{const x=st.get(c.id),dn=x.today>0,due=prDue(c,x),ans=c.status==='answered',pa=c.status==='paused';
     const fl=pa?'inact':c.status==='active'?'todas'+(due?' hoy':'')+(c.urgent?' urg':''):'';
-    return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+(pa?' pa':'')+'" data-fl="'+fl+'"'+(main?' draggable="true"':'')+' data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+(c.urgent?'<span class="pr-urg" title="Urgente">'+prSvg('flame',13)+'</span>':'')+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(pa?esc(aname(c))+' · ':c.area&&!ans?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(ans?'respondida el '+fmt({day:'numeric',month:'short',year:'numeric'},c.answeredAt||Date.now()).replace(/\./g,''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+(c.imgs?.length?' · '+prSvg('img',11):'')+(c.area&&c.status==='active'?'<button type="button" class="pr-mvi" data-act="prMove" data-id="'+esc(c.id)+'" title="Mover a otra área" aria-label="Mover a otra área">'+MOVE_SVG+'</button>':'')+'</em></div>'+
-      (!c.area&&c.status==='active'?'<button type="button" class="pr-mv" data-act="prMove" data-id="'+esc(c.id)+'" title="Cambiar de área" aria-label="Cambiar de área">'+prSvg('move',16)+'</button>':'')+
+    return '<article class="pr-card'+(dn?' hoy':'')+(due?' due':'')+(pa?' pa':'')+'" data-fl="'+fl+'"'+(main?' draggable="true"':'')+' data-act="prEdit" data-id="'+esc(c.id)+'"><div class="pr-ct"><b>'+(c.urgent?'<span class="pr-urg" title="Urgente">'+prSvg('flame',13)+'</span>':'')+esc(c.title)+'</b>'+(c.detail?'<small>'+esc(c.detail)+'</small>':'')+'<em>'+(pa?esc(aname(c))+' · ':c.area&&!ans?esc(PR_FREQ[c.freq||'daily'][0])+' · ':'')+(ans?'respondida el '+fmt({day:'numeric',month:'short',year:'numeric'},c.answeredAt||Date.now()).replace(/\./g,''):prAgo(x.last))+' · '+x.n+(x.n===1?' vez':' veces')+(c.imgs?.length?' · '+prSvg('img',11):'')+(c.status==='active'?'<button type="button" class="pr-mvi" data-act="prMove" data-id="'+esc(c.id)+'" title="Mover a otra área" aria-label="Mover a otra área">'+MOVE_SVG+'</button>':'')+'</em></div>'+
       (c.status==='active'?'<button type="button" class="pr-tap'+(dn?' on':'')+'" data-act="prTap" data-id="'+esc(c.id)+'" title="'+(dn?'Orado hoy (pulsa para desmarcar)':'Marcar como orado')+'" aria-label="Marcar como orado">'+ICON.check+'</button>':'<button type="button" class="pr-resume" data-act="prResume" data-id="'+esc(c.id)+'" title="'+(ans?'Volver a oraciones activas':'Volver a su sitio')+'">'+(ans?'Reabrir':'Desarchivar')+'</button>')+'</article>';};
   const want=c=>f==='resp'?c.status==='answered':(c.status==='active'||c.status==='paused');
   const inb=p.cards.filter(c=>!c.area&&want(c));
