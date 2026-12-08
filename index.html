@@ -3864,6 +3864,15 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pr-cnt-ck{display:none}
 .pcn-foot .btn.pr-play{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center;display:inline-flex;align-items:center;flex:none}
 @media (max-width:760px){.pcn-foot .btn.pr-play{padding:0 26px}}
+
+.fcg{margin:0 0 14px}
+.fcgh{display:flex;align-items:center;gap:8px;padding:6px 4px 2px 16px;cursor:pointer;font-weight:650;font-size:14.5px;color:var(--ink);min-width:0}
+.fcgh .pdot{width:9px;height:9px;border-radius:50%;background:var(--pc);flex:none;display:block}
+.fcgh .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fcgh .tb-gp{opacity:1;flex:none}
+.fcg .fcp{margin-left:14px;padding-top:6px!important;padding-bottom:6px!important}
+.fcq{font-style:normal;font-weight:700;color:var(--pc);opacity:.9;line-height:1;font-size:16px;flex:none;width:9px;text-align:center}
+.fcp .op1 .num{white-space:nowrap;flex:none}.fcp .nm{flex:1 1 auto}
 </style></head>
 <body><div id="runbar"></div><header class="top" id="top"></header><main id="main"></main><div id="pop"></div><div id="notice" role="status"></div>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -4151,7 +4160,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=406;
+const APPVER=407;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -6249,9 +6258,10 @@ function planRail(){
     const all=[...ps,...os],ord=s.fcOrder?.list||[],ix=x=>{const i=ord.indexOf(x.id);return i<0?1e6+all.indexOf(x):i;};
     return all.sort((a,b)=>ix(a)-ix(b));};
   const fcRow=(o,on)=>{const pr=project(o.project),ts=s.tasks.filter(t=>t.objective===o.id),dn=ts.filter(t=>t.done).length,pct=ts.length?Math.round(dn/ts.length*100):0,mn=ts.reduce((q,t)=>q+(+t.minutes||0),0);
-      return '<div class="oprog fcp'+(pct===100?' full':'')+(on?'':' off')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'"'+(on?' draggable="true" data-drag="fcp"':'')+' data-id="'+o.id+'" data-act="pjOpen" data-kind="obj">'+(on?'<i class="rgrip" aria-hidden="true"></i>':'')+'<div class="op1"><span class="nm"><i class="pdot"></i><span class="nmt">'+esc(o.name)+'</span>'+GP('obj',o.id)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num"><span>'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</span><button type="button" class="eye fceye'+(on?' on':'')+'" data-act="objEye" data-id="'+o.id+'" title="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'" aria-label="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'">'+BARS_ON+'</button></div></div>';};
+      return '<div class="oprog fcp'+(pct===100?' full':'')+(on?'':' off')+'" style="--pc:'+esc(pr?.color||'#b4b4ae')+'"'+(on?' draggable="true" data-drag="fcp"':'')+' data-id="'+o.id+'" data-act="pjOpen" data-kind="obj">'+(on?'<i class="rgrip" aria-hidden="true"></i>':'')+'<div class="op1"><span class="nm"><i class="fcq" aria-hidden="true">»</i><span class="nmt">'+esc(o.name)+'</span>'+GP('obj',o.id)+'</span><b class="num">'+(pct===100?'✓ ':'')+pct+' %</b></div><div class="optrack"><i style="width:'+pct+'%"></i></div><div class="op2 num"><span>'+dn+'/'+ts.length+(ts.length===1?' tarea':' tareas')+(mn>=1?' · est. '+dur(mn):'')+'</span><button type="button" class="eye fceye'+(on?' on':'')+'" data-act="objEye" data-id="'+o.id+'" title="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'" aria-label="'+(on?'Quitar de la timeline':'Mostrar en la timeline')+'">'+BARS_ON+'</button></div></div>';};
   const fcPanel=()=>{const L=planOrder().filter(live),Off=s.objectives.filter(o=>live(o)&&objHidden(o));
-    return (L.length?'<div class="fcp-list">'+L.map(o=>fcRow(o,true)).join('')+'</div>':'<p class="fcempty">Aún no hay objetivos en la timeline.</p>')+
+    return (L.length?'<div class="fcp-list">'+(()=>{const G=new Map();for(const o of L){if(!G.has(o.project))G.set(o.project,[]);G.get(o.project).push(o);}
+      return [...G].map(([pid,os])=>{const q=project(pid);return '<div class="fcg" style="--pc:'+esc(q?.color||'#b4b4ae')+'"><div class="fcgh" data-act="pjOpen" data-kind="proj" data-id="'+esc(pid)+'"><i class="pdot"></i><span class="nmt">'+esc(q?.name||'Sin proyecto')+'</span>'+(q?GP('proj',pid):'')+'</div>'+os.map(o=>fcRow(o,true)).join('')+'</div>';}).join('');})()+'</div>':'<p class="fcempty">Aún no hay objetivos en la timeline.</p>')+
       (Off.length?'<button type="button" class="fcoff" data-act="fcOff" aria-expanded="'+fcOffOpen+'">'+(fcOffOpen?'Ocultar':'Ver')+' los '+Off.length+' que no están en la timeline</button>'+(fcOffOpen?'<div class="fcp-list">'+Off.map(o=>fcRow(o,false)).join('')+'</div>':''):'');};
   const fcTone=x=>{const q=x.sections!==undefined?project(x.project):x;return q?.color||areaTone(q?.area||'');},
     tree=fcvOn?fcPanel():(false?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
