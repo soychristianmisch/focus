@@ -4161,7 +4161,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=409;
+const APPVER=410;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -5602,7 +5602,7 @@ function execPanel(onlyStats=false){
   const t=current(),p=projectOf(t),o=objective(t?.objective),running=!!t&&s.running?.id===t.id,d=selectedDate;
   const st=dayStats(d),color=t?p.color:PALETTE[0];
   const byProj=new Map();
-  for(const e of s.entries){const m=dayMs(e,d)/60000;if(!m)continue;const pr=projectOf(task(e.task));if(pr)byProj.set(pr,(byProj.get(pr)??0)+m);}
+  for(const e of s.entries){if(!liveEntry(e))continue;const m=dayMs(e,d)/60000;if(!m)continue;const pr=projectOf(task(e.task));if(pr)byProj.set(pr,(byProj.get(pr)??0)+m);}
   const maxP=Math.max(1,...byProj.values());
   const paused=s.paused.map(task).filter(x=>x&&!x.done&&x.id!==t?.id);
   const usedPct=Math.min(100,st.capm?st.used/st.capm*100:0),pendPct=Math.min(100-usedPct,st.capm?st.pending/st.capm*100:0);
@@ -6578,6 +6578,7 @@ function viewAnalytics(){
   const tkm=new Map(),tk=(k,t,m)=>{if(!t)return;let x=tkm.get(k);if(!x)tkm.set(k,x=new Map());x.set(t.id,(x.get(t.id)??0)+m);};
   for(const d of days)byDay.set(d,new Map());
   for(const e of s.entries){
+    if(!liveEntry(e))continue;
     const pr=projectOf(task(e.task));if(!pr)continue;
     for(const d of days){const m=dayMs(e,d)/60000;if(m>0){const mp=byDay.get(d);mp.set(pr.id,(mp.get(pr.id)??0)+m);totalP.set(pr.id,(totalP.get(pr.id)??0)+m);const t0=task(e.task);tk(d+'|'+pr.id,t0,m);tk('*|'+pr.id,t0,m);}}
   }
@@ -6767,7 +6768,7 @@ function render0(){
   {const bt=barTask();$('#runbar').innerHTML=bt?runbar(bt):'';document.body.classList.toggle('hasrb',!!bt);}
   let html=view==='Proyectos'?'':{Trabajo:viewDay3,Hoy:viewHoy,'Planificación':viewPlan,'Analítica':viewAnalytics,'Oración':viewPrayer,Inbox:viewInbox}[view]();
   if(view==='Proyectos')html='<div class="app3 only">'+planRail()+'</div>';
-  else if(view==='Trabajo'||view==='Planificación'||view==='Analítica'||view==='Oración')html='<div class="app3">'+planRail()+'<div class="gmain"'+(view==='Oración'?' data-scroll':'')+'>'+html+'</div></div>';
+  else if(view==='Trabajo'||view==='Planificación'||view==='Analítica'||view==='Oración')html='<div class="app3">'+planRail()+'<div class="gmain"'+(view==='Oración'||view==='Analítica'?' data-scroll':'')+'>'+html+'</div></div>';
   $('#main').innerHTML=html;document.body.classList.toggle('prv',view==='Oración');{const fb=document.getElementById('fab');if(fb){const o=view==='Oración';fb.title=o?'Nueva oración (Cmd+Mayús+O)':'Nuevo';fb.setAttribute('aria-label',o?'Nueva oración':'Nuevo: apuntar una idea o tarea');}}if(view==='Oración'){prApplyFilter(false,'todas');prMasonry();prApplyFilter(false);} /* la disposición en columnas se calcula siempre con todo visible: así los filtros solo pliegan y nada cambia de sitio */
   if(view==='Oración'){const b=$('.pr-board');if(b&&prBs.l)b.scrollLeft=prBs.l;$$('.pr-col').forEach(c=>{const v=prBs.c[c.dataset.area];if(v){const w=c.querySelector('.pr-cards');if(w)w.scrollTop=v;}});}
   const cal=$('#calscroll');
