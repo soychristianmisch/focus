@@ -3841,8 +3841,10 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .fcp .fceye{opacity:0;width:22px;height:22px}.fcp:hover .fceye{opacity:.6}.fcp .fceye.on:hover,.fcp .fceye:hover{opacity:1;color:var(--ink)}
 .fcp.off{opacity:.6}.fcp.off .optrack i{background:var(--faint)}
 .fcoff{all:unset;cursor:pointer;display:block;margin:12px 6px 4px;font-size:12.5px;color:var(--faint)}.fcoff:hover{color:var(--ink)}
-.plp:not(.hid)>.plph>.eye[data-act=projEye],.plp.part>.plph>.eye[data-act=projEye]{opacity:.2}
-.plp:not(.hid)>.plph:hover>.eye[data-act=projEye],.plp.part>.plph:hover>.eye[data-act=projEye]{opacity:.6}
+.plp.dtl>.plph>.eye[data-act=projEye]:not(.fcb):not(.x){opacity:.25}
+.plp.dtl>.plph:hover>.eye[data-act=projEye]:not(.fcb):not(.x){opacity:.65}
+.fcp .fceye.on{opacity:1;color:var(--ink)}
+.fcp .fceye.on:not(:hover){opacity:.85}
 .tb-gp:not(.on){background:color-mix(in srgb,var(--faint) 16%,transparent)}
 .tb-gp:not(.on):hover{background:color-mix(in srgb,#2f9e6a 16%,transparent)}
 </style></head>
@@ -4132,7 +4134,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=400;
+const APPVER=401;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -6218,7 +6220,7 @@ function planRail(){
     return '<div class="plo'+(off?' hid':'')+(genRunning('obj',o.id)?' run':'')+'" style="padding-left:'+(30+depth*16)+'px" draggable="true" data-act="pjOpen" data-kind="obj" data-drag="pitem" data-id="'+o.id+'"'+(top?' data-fck="f"':'')+'><i class="rgrip" style="left:'+(depth*16+18)+'px" aria-hidden="true"></i>'+OBJI+'<span class="pn">'+esc(o.name)+'</span>'+GPR('obj',o.id)+FCB('obj',o)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="obj" data-id="'+o.id+'" title="Nuevo objetivo debajo" aria-label="Nuevo objetivo">'+PLUS+'</button><button type="button" class="eye" data-act="objEye" data-id="'+o.id+'" title="'+(off?'Mostrar este objetivo en la timeline':'Quitar este objetivo de la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>';};
   const item=(p,depth,top)=>{
     const under=fcvOn&&fcAnc(p),kids=fcvOn?fcSort(kidsOf(p.id).filter(k=>under||fcHas(k)),'p:'+p.id):kidsOf(p.id),allO=fcvOn?fcSort(s.objectives.filter(o=>o.project===p.id&&live(o)&&(under||o.fc)),'o:'+p.id):s.objectives.filter(o=>o.project===p.id&&live(o)),flip=plFold.has(p.id),pr0=plLvl==='proj',objsShown=pr0?flip:plShowObj!==flip,kidsShown=pr0?flip:!(plShowObj&&flip),subK=plLvl==='sub'&&kids.length>0,objs=(objsShown&&!subK)?allO:[],has=kids.length||allO.length,folded=subK?flip:(pr0?!flip:(plShowObj?flip:(allO.length>0&&!flip))),vis=(()=>{const L=s.objectives.filter(o=>descIds(p.id).includes(o.project)&&live(o));if(!L.length)return tlCovered(p.id)&&!projHidden(p.id)?'on':'off';if(!tlCovered(p.id))return 'off';const v=L.filter(o=>!objHidden(o)).length;return v===L.length?'on':(v===0?'off':'part');})(),hid=vis==='off',pad=depth*16;
-    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph'+(genRunning('proj',p.id)?' run':'')+'" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'"'+(top?' data-fck="f"':'')+' style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?(has?pad+16:pad+34):(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
+    return '<div class="plp'+(hid?' hid':'')+(vis==='part'?' part':'')+(s.objectives.some(o=>o.project===p.id&&live(o)&&!objHidden(o))?' dtl':'')+'" data-proj="'+p.id+'" style="--ac:'+p.color+'"><div class="plph'+(genRunning('proj',p.id)?' run':'')+'" draggable="true" data-act="pjOpen" data-kind="proj" data-drag="pproj" data-id="'+p.id+'"'+(top?' data-fck="f"':'')+' style="padding-left:'+(depth?pad+46:30+pad)+'px"><i class="rgrip" style="left:'+(depth?(has?pad+16:pad+34):(has?pad:pad+18))+'px" aria-hidden="true"></i>'+(has?'<button type="button" class="rchev'+(folded?' shut':'')+'" style="left:'+(depth?pad+28:pad+12)+'px" data-act="plFold" data-id="'+p.id+'" aria-label="Plegar o desplegar">'+CHV_SVG+'</button>':'')+
       '<i class="pdot"></i><span class="pn">'+esc(p.name)+'</span>'+GPR('proj',p.id)+FCB('proj',p)+'<button type="button" class="eye addp" data-act="plAdd" data-kind="proj" data-id="'+p.id+'" title="Añadir proyecto, subproyecto u objetivo" aria-label="Añadir">'+PLUS+'</button><button type="button" class="eye" data-act="projEye" data-id="'+p.id+'" title="'+(vis==='on'?'Quitar el subproyecto entero de la timeline':vis==='part'?'Ahora solo se ven algunos objetivos. Clic: mostrarlos todos':'Mostrar el subproyecto entero en la timeline')+'" aria-label="Mostrar u ocultar en la timeline">'+BARS_ON+'</button></div>'+(top?crumbOf(p):'')+
       ((subK?!flip:kidsShown)?kids.map(k=>item(k,depth+1)).join(''):'')+objs.map(o=>objRow(o,depth+1)).join('')+'</div>';
   };
