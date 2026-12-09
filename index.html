@@ -4166,7 +4166,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=413;
+const APPVER=414;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -5849,8 +5849,8 @@ function freezePast(){
 /* reparto por bandas: cada banda tiene sus horas al día; las secciones se colocan en sucesión y lo que no cabe pasa al día siguiente */
 /* lo marcado para hoy (o atrasado) sin importancia ni en curso se puede empujar a mañana si ya no cabe; lo de días futuros no se toca */
 const laterBlock=o=>!!(o&&((o.startOn&&o.startOn>day())||(o.unit&&s.objectives.some(x=>x.unit===o.unit&&x.startOn&&x.startOn>day())))); /* objetivo/bloque movido a un día posterior */
-const pushable=t=>{
-  if(t.imp||t.pin||!t.objective||t.done||!t.days.length||s.running?.id===t.id||s.pauseId===t.id)return false;
+const pushable=(t,inPlan)=>{
+  if(t.imp||t.pin||!t.objective||t.done||!t.days.length||(!inPlan&&(s.running?.id===t.id||s.pauseId===t.id)))return false;
   if(t.days.every(d=>d<=day()))return true;
   return t.days.some(d=>d<=day())&&laterBlock(objective(t.objective)); /* lo suyo ya no empieza hoy: se replanifica desde su nuevo día */
 };
@@ -5878,7 +5878,7 @@ function computePlan(){
       if(!fd.length&&t.days.length&&(t.pin||!oid))fd=[today]; /* atrasado: pasa a hoy */
       if(t.imp){put(r,b,today,t.section,m,true,true);continue;} /* importantes: siempre hoy, sin comer tiempo de las bandas */
       if(!oid){if(fd.length)fd.forEach(d=>put(r,b,d,t.section,m/fd.length,true,true));continue;} /* Día a día: aparte, sin capacidad */
-      if(fd.length&&!isAuto(t)&&(t.pin||!pushable(t)))fd.forEach(d=>put(r,b,d,t.section,m/fd.length,true));
+      if(fd.length&&!isAuto(t)&&(t.pin||!pushable(t,true)))fd.forEach(d=>put(r,b,d,t.section,m/fd.length,true));
     }
   }
   const cur=new Map();
@@ -5886,7 +5886,7 @@ function computePlan(){
     const o=objective(oid),r=res.get(oid),b=r.band,pool=new Map();
     for(const t of s.tasks.filter(t=>t.objective===oid&&!t.done)){
       if(t.imp||!oid||t.pin)continue;
-      if(t.days.some(d=>d>=today)&&!isAuto(t)&&!pushable(t))continue;
+      if(t.days.some(d=>d>=today)&&!isAuto(t)&&!pushable(t,true))continue;
       const m=minutesLeft(t);if(m>.5)pool.set(t.section,[...(pool.get(t.section)||[]),{m,t}]);
     }
     const ck=b+'|'+(o?(o.unit||(o.startOn?o.id:'free')):'free');
