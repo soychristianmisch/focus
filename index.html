@@ -4166,7 +4166,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=414;
+const APPVER=415;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -5857,13 +5857,15 @@ const pushable=(t,inPlan)=>{
 function computePlan(){
   const today=day(),from0=s.planStart&&s.planStart>today?s.planStart:today,res=new Map(),used=new Map(),usedT=usedBands(today);
   const base=(b,d)=>d===today?usedT*(bandCap(b,d)/(bandSum(d)||1)):0;
-  const free=(b,d)=>Math.max(0,(d===today?(capT.get(b)??0):bandCap(b,d)-base(b,d))-(used.get(b+'|'+d)??0));
+  /* hoy: lo que queda del día es un solo fondo que se gasta por orden de prioridad (en cascada), sin importar la franja; los demás días siguen por franja */
+  const poolT=()=>{let c=0;for(const v of capT.values())c+=v;return c;},usedTd=()=>{let u=0;for(const id of new Set([...BL().map(x=>x.id),restBand().id]))u+=used.get(id+'|'+today)??0;return u;};
+  const free=(b,d)=>d===today?Math.max(0,poolT()-usedTd()):Math.max(0,bandCap(b,d)-base(b,d)-(used.get(b+'|'+d)??0));
   const mk=b=>({days:new Map(),over:0,pin:new Map(),segs:[],band:b});
   /* hoy: el tiempo real que queda hasta el fin de la jornada se reparte entre las bandas por prioridad (la de arriba primero) */
   const clockLeft=focusLeft(today),capT=new Map();
   {const rk=railRank(),bl=BL().map((x,i)=>{let m=1e9+i;for(const o of s.objectives)if(!objHidden(o)&&bandOf(o)===x.id)m=Math.min(m,rk.get(o.id)??1e9);return {id:x.id,m};}).sort((a,b)=>a.m-b.m);
     let left=clockLeft;for(const {id} of bl){const c=Math.min(Math.max(0,bandCap(id,today)-base(id,today)),left);capT.set(id,c);left-=c;}}
-  const fullCap=(b,d)=>d===today?(capT.get(b)??0):bandCap(b,d)-base(b,d);
+  const fullCap=(b,d)=>d===today?poolT():bandCap(b,d)-base(b,d);
   const put=(r,b,d,sec,m,pinned,nocap)=>{
     if(m<=0)return;const k=b+'|'+d,u=used.get(k)??0,off=base(b,d)+u;if(!nocap)used.set(k,u+m);
     if(pinned)r.pin.set(d,(r.pin.get(d)??0)+m);
