@@ -3865,7 +3865,12 @@ section.bubble.nh .bh-title .ttl{flex:0 1 auto}
 .pcn-foot .btn.pr-play{min-height:48px;padding:0 34px;font-size:16px;font-weight:650;border-radius:12px;justify-content:center;display:inline-flex;align-items:center;flex:none}
 @media (max-width:760px){.pcn-foot .btn.pr-play{padding:0 26px}}
 
-.fcg{margin:0 0 14px}
+.fcg{margin:0 0 14px;position:relative}
+.fcg.drop-before:before,.fcg.drop-after:after{content:'';position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--accent)}
+.fcg.drop-before:before{top:-8px}.fcg.drop-after:after{bottom:-8px}
+.fcg.dragging{opacity:.4}
+.fcgh{position:relative}.fcgh .rgrip{left:0;opacity:0;cursor:grab}.fcgh:hover .rgrip{opacity:.5}
+
 .fcgh{display:flex;align-items:center;gap:8px;padding:6px 4px 2px 16px;cursor:pointer;font-weight:650;font-size:14.5px;color:var(--ink);min-width:0}
 .fcgh .pdot{width:9px;height:9px;border-radius:50%;background:var(--pc);flex:none;display:block}
 .fcgh .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -4161,7 +4166,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=412;
+const APPVER=413;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4377,8 +4382,8 @@ function finish(id,skip=false){
   save();notify('Tarea completada',isMob()?()=>{const t2=task(id);if(!t2)return;t2.done=0;{const ob=t2.objective&&objective(t2.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}save();}:null);
 }
 function timerReading(t,now=Date.now()){
-  const sec=Math.floor((isRecur(t)?workedMin(t)*60000:elapsed(t.id,now))/1000),over=!t.gen&&sec>t.minutes*60;
-  return {over,text:clock(sec*1000),label:over?'Fuera de tiempo':'Tiempo trabajado'};
+  const sec=Math.floor((isRecur(t)?workedMin(t)*60000:elapsed(t.id,now))/1000),over=false;
+  return {over,text:clock(sec*1000),label:'Tiempo trabajado'};
 }
 
 /* ---------- iconos SVG ---------- */
@@ -6263,7 +6268,7 @@ function planRail(){
   const fcPanel=()=>{const L=planOrder().filter(live),Off=s.objectives.filter(o=>live(o)&&objHidden(o)),E=fcEmpty();
     return (L.length||E.length?'<div class="fcp-list">'+(()=>{const G=new Map();for(const o of L){if(!G.has(o.project))G.set(o.project,[]);G.get(o.project).push(o);}
       E.forEach(q=>{if(!G.has(q.id))G.set(q.id,[]);});
-      return [...G].map(([pid,os])=>{const q=project(pid);return '<div class="fcg" style="--pc:'+esc(q?.color||'#b4b4ae')+'"><div class="fcgh" data-act="pjOpen" data-kind="proj" data-id="'+esc(pid)+'"><i class="pdot"></i><span class="nmt">'+esc(q?.name||'Sin proyecto')+'</span>'+(q?GP('proj',pid):'')+'</div>'+os.map(o=>fcRow(o,true)).join('')+'</div>';}).join('');})()+'</div>':'<p class="fcempty">Aún no hay objetivos en la timeline.</p>')+
+      return [...G].map(([pid,os])=>{const q=project(pid);return '<div class="fcg" data-pid="'+esc(pid)+'" style="--pc:'+esc(q?.color||'#b4b4ae')+'"><div class="fcgh" data-act="pjOpen" data-kind="proj" data-id="'+esc(pid)+'">'+(os.length?'<i class="rgrip" data-drag="fcg" data-id="'+esc(pid)+'" draggable="true" aria-hidden="true"></i>':'')+'<i class="pdot"></i><span class="nmt">'+esc(q?.name||'Sin proyecto')+'</span>'+(q?GP('proj',pid):'')+'</div>'+os.map(o=>fcRow(o,true)).join('')+'</div>';}).join('');})()+'</div>':'<p class="fcempty">Aún no hay objetivos en la timeline.</p>')+
       (Off.length?'<button type="button" class="fcoff" data-act="fcOff" aria-expanded="'+fcOffOpen+'">'+(fcOffOpen?'Ocultar':'Ver')+' los '+Off.length+' que no están en la timeline</button>'+(fcOffOpen?'<div class="fcp-list">'+Off.map(o=>fcRow(o,false)).join('')+'</div>':''):'');};
   const fcTone=x=>{const q=x.sections!==undefined?project(x.project):x;return q?.color||areaTone(q?.area||'');},
     tree=fcvOn?fcPanel():(false?fcList().map(x=>'<div class="fcard" style="--fc:'+esc(fcTone(x))+'">'+(x.sections!==undefined?'<div class="fco">'+objRow(x,0,true)+crumbOf(x)+'</div>':item(x,0,true))+'</div>').join(''):areas.map(ar=>{
@@ -8108,9 +8113,9 @@ function flipTl(fn){
 function clearDrop(){document.getElementById('tlguide')?.remove();$$('.drop-before,.drop-after,.drop-in,.drop-cal,.sec-target,.dropping').forEach(n=>{n.classList.remove('drop-before','drop-after','drop-in','drop-cal','sec-target','dropping');delete n.dataset.dir;});lastDrop=null;}
 document.addEventListener('dragstart',e=>{
   const h=e.target.closest?.('[data-drag]');if(!h)return;
-  drag={src:h.closest('.tl-group,.plo,.plph,.pobj,.prow,.ritem,.agroup,.bubble,.fcp')||h,kind:h.dataset.drag,id:h.dataset.id,obj:h.dataset.obj,x0:e.clientX,st:h.dataset.st,mem:h.dataset.mem,mk:h.dataset.mk};
+  drag={src:h.closest('.tl-group,.plo,.plph,.pobj,.prow,.ritem,.agroup,.bubble,.fcg,.fcp')||h,kind:h.dataset.drag,id:h.dataset.id,obj:h.dataset.obj,x0:e.clientX,st:h.dataset.st,mem:h.dataset.mem,mk:h.dataset.mk};
   e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag.id);
-  const row=h.closest('.task,.sec,.fhead,.fgwrap,.bubble,.plph,.plo,.prow,.pitem,.block,.ritem,.tlcard,.tb-title,.fcp')||h;
+  const row=h.closest('.task,.sec,.fhead,.fgwrap,.bubble,.plph,.plo,.prow,.pitem,.block,.ritem,.tlcard,.tb-title,.fcg,.fcp')||h;
   try{e.dataTransfer.setDragImage(row,12,12);}catch{}
   setTimeout(()=>row.classList.add('dragging'),0);document.body.classList.add('dnd');
 });
@@ -8178,6 +8183,7 @@ function dropInfo(e){
     if(drag.src&&drag.src.dataset&&drag.src.dataset.fck!=='f')return null;
     const a=half(row);return {type:'fcmove',el:row,after:a,cls:a?'drop-after':'drop-before'};
   }
+  if(k==='fcg'){const g=el.closest('.fcg');if(g&&g.dataset.pid!==drag.id){const a=half(g);return {type:'fcg',el:g,after:a,cls:a?'drop-after':'drop-before'};}return null;}
   if(k==='fcp'){const it=el.closest('.fcp');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'fcp',el:it,after:a,cls:a?'drop-after':'drop-before'};}return null;}
   if(k==='garea'){const g=el.closest('.agroup');if(g&&g.dataset.area!==drag.id){const a=half(g);return {type:'garea',el:g,after:a,cls:a?'drop-after':'drop-before'};}return null;}
   if(k==='pitem'){const tl=el.closest('#tl');if(tl){const px=+tl.dataset.px,rect=tl.getBoundingClientRect(),d=shift(tl.dataset.first,Math.max(0,Math.floor((e.clientX-rect.left+tl.scrollLeft)/px)));return {type:'tldate',el:tl,date:d,cls:'dropping',guide:{left:diffDays(tl.dataset.first,d)*px,w:px,d}};}const it=el.closest('[data-drag=pitem]');if(it&&it.dataset.id!==drag.id){const a=half(it);return {type:'pitem',el:it,after:a,cls:a?'drop-after':'drop-before'};}const ph=el.closest('.plph[data-drag=pproj]');if(ph)return {type:'pitemproj',el:ph,pid:ph.dataset.id,cls:'drop-in'};const z=el.closest('.pzone');if(z)return {type:'pzone',el:z,cls:'dropping'};}
@@ -8414,6 +8420,14 @@ document.addEventListener('drop',e=>{
         if(withT.length){settleOrder('proj',dp.id);dropNatural(os);}save();});
       if(!os.length)noticeModal('«'+dp.name+'» no aparece en la planificación',kidsOf(dp.id).length?'Este subproyecto no tiene objetivos propios, solo los de los subproyectos que contiene. Arrastra a la timeline los subproyectos que quieras ver, o crea un objetivo aquí para verlo en conjunto.':'Te falta crear un objetivo y una tarea dentro de este proyecto. Sin ellos no hay nada que colocar en la línea de tiempo.');
       else if(!withT.length)noticeModal('«'+dp.name+'» no aparece en la planificación','Te falta añadir una tarea pendiente a sus objetivos. Sin tareas no hay tiempo que colocar en la línea de tiempo.');}return;}
+  if(i.type==='fcg'){const mine=planOrder().filter(o=>o.status!=='Completado'&&o.project===dr.id),theirs=planOrder().filter(o=>o.status!=='Completado'&&o.project===i.el.dataset.pid);
+    {const dp=project(dr.id),rp=project(i.el.dataset.pid);if(!s.tlFree&&dp&&rp&&dp!==rp){flipTl(()=>{keepSlots(()=>moveProjUnit(dp,rp,i.after));save();});return;}}
+    if(mine.length&&theirs.length)flipTl(()=>{
+      const mvO=(o,ref,after)=>{if(s.tlFree)mvFree(o,ref,after);else keepSlots(()=>mv(s.objectives,o,ref,after));};
+      let ref=i.after?theirs[theirs.length-1]:theirs[0];
+      if(i.after){for(const o of mine){mvO(o,ref,true);ref=o;}}else{for(const o of mine)mvO(o,ref,false);}
+      save();});
+    return;}
   if(i.type==='fcp'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref)flipTl(()=>{if(s.tlFree){mvFree(o,ref,i.after);}else keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
   if(i.type==='tlobj'){const o=objective(dr.id),ref=objective(i.el.dataset.obj);if(o&&ref)flipTl(()=>{if(s.tlFree){mvFree(o,ref,i.after);}else keepSlots(()=>mv(s.objectives,o,ref,i.after));save();});return;}
   if(i.type==='pitem'){const o=objective(dr.id),ref=objective(i.el.dataset.id);if(o&&ref){o.sched=!!ref.sched;if(o.project!==ref.project){o.project=ref.project;clearPin(o);}mv(s.objectives,o,ref,i.after);save();}return;}
