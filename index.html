@@ -4179,7 +4179,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=417;
+const APPVER=418;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4230,12 +4230,21 @@ function doneAudit(src){
     dPrev=cur;
   }catch{}
 }
+/* escritura con cupo: si el navegador (iPhone ≈5 MB) se llena, libero primero las copias de seguridad locales y luego el punto de fusión; el estado actual manda */
+function lsPut(k,v){
+  const tryW=()=>{try{localStorage.setItem(k,v);return true;}catch{return false;}};
+  if(tryW())return true;
+  try{const ring=JSON.parse(localStorage.getItem('focus.snaps')||'[]');for(const o of ring)localStorage.removeItem('focus.snap.'+o.t);localStorage.removeItem('focus.snaps');}catch{}
+  if(tryW())return true;
+  try{localStorage.removeItem('focus.base');SYNC_BASE=null;}catch{}
+  return tryW();
+}
 function save(refresh=true){
   doneAudit('aquí');
   if(sweepQ.size){const q=[...sweepQ];sweepQ.clear();for(const x of q)sweepCompleted(x);}
   normalizeSections(s);
-  try{localStorage.setItem(KEY,JSON.stringify(s));persist=true;}
-  catch{persist=false;notify('El navegador no pudo guardar. Exporta una copia desde Ajustes.');}
+  persist=lsPut(KEY,JSON.stringify(s));
+  if(!persist)notify('El navegador no pudo guardar. Exporta una copia desde Ajustes.');
   if(typeof cloudSaved==='function')cloudSaved();
   if(refresh)render();
   if(!syncBusy)schedSync();
@@ -9247,8 +9256,8 @@ function snapLocal(why){
     const ring=JSON.parse(localStorage.getItem('focus.snaps')||'[]');
     if(ring.length&&ring[0].k===cur.length+':'+cur.slice(-40))return;
     ring.unshift({t:Date.now(),why,k:cur.length+':'+cur.slice(-40)});
-    localStorage.setItem('focus.snap.'+ring[0].t,cur);
-    while(ring.length>6){const o=ring.pop();localStorage.removeItem('focus.snap.'+o.t);}
+    if(cur.length>600000&&ring.length>1){while(ring.length>1){const o=ring.pop();localStorage.removeItem('focus.snap.'+o.t);}}localStorage.setItem('focus.snap.'+ring[0].t,cur);
+    while(ring.length>3){const o=ring.pop();localStorage.removeItem('focus.snap.'+o.t);}
     localStorage.setItem('focus.snaps',JSON.stringify(ring));
   }catch{}
 }
