@@ -4179,7 +4179,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=420;
+const APPVER=421;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4338,10 +4338,23 @@ function start(id){
   s.entries.push(e);s.running={id,entry:e.id};s.pauseId='';selected=id;suggestion='';save();
 }
 /* trabajo general: cronómetro de un objetivo o proyecto entero (queda como una tarea normal con su nombre) */
-const genTaskOf=(kind,id)=>s.tasks.find(t=>t.gen&&(kind==='obj'?t.objective===id:(!t.objective&&t.proj===id)));
+const genTaskOf=(kind,id)=>s.tasks.find(t=>t.gen&&!t.done&&(kind==='obj'?t.objective===id:(!t.objective&&t.proj===id)));
 const genRunning=(kind,id)=>{const t=s.running&&task(s.running.id);return !!(t&&t.gen&&(kind==='obj'?t.objective===id:(!t.objective&&t.proj===id)));};
+/* las tareas de trabajo general (play de proyecto u objetivo) duran un día: al cambiar de día la anterior se da por completada en su último día de trabajo y la siguiente pulsación crea una nueva desde cero */
+function rollGen(){
+  let ch=false;
+  for(const t of s.tasks){
+    if(!t.gen||t.done||s.running?.id===t.id)continue;
+    let last=0;for(const e of s.entries)if(e.task===t.id&&e.end!=null&&e.end>last)last=e.end;
+    if(!last||day(last)>=day())continue;
+    t.done=last;const dl=day(last);if(!t.days.includes(dl))t.days=[...t.days,dl].sort();
+    if(s.pauseId===t.id)s.pauseId='';s.paused=s.paused.filter(x=>x!==t.id);ch=true;
+  }
+  if(ch)save();
+}
 function genPlay(kind,id){
   if(genRunning(kind,id)){pause();return;}
+  rollGen();
   let t=genTaskOf(kind,id);
   if(!t){
     if(kind==='obj'){const o=objective(id);if(!o)return;t=mkTask(o.name,0,o.id,(o.sections||[])[0]||'');}
@@ -4409,7 +4422,8 @@ function finish(id,skip=false){
   save();notify('Tarea completada',isMob()?()=>{const t2=task(id);if(!t2)return;t2.done=0;{const ob=t2.objective&&objective(t2.objective);if(ob&&ob.status==='Completado')ob.status='Hoy';}save();}:null);
 }
 function timerReading(t,now=Date.now()){
-  const sec=Math.floor((isRecur(t)?workedMin(t)*60000:elapsed(t.id,now))/1000),over=false;
+  const td=day(now),ms=isRecur(t)?workedMin(t)*60000:s.entries.reduce((a,e)=>a+(e.task===t.id?dayMs(e,td,now):0),0); /* el reloj de la tarea actual enseña lo de hoy; lo de días anteriores ya quedó registrado en su día */
+  const sec=Math.floor(ms/1000),over=false;
   return {over,text:clock(sec*1000),label:'Tiempo trabajado'};
 }
 
@@ -9053,6 +9067,7 @@ document.addEventListener('contextmenu',e=>{const pn=e.target.closest?.('a.nbox[
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.id==='onin'){e.preventDefault();document.querySelector('[data-act=saveONotion]:not([data-clear]),[data-act=savePNotion]:not([data-clear])')?.click();}});
 
 setInterval(()=>{if(typing())return;if(rollRecurring()){save();render();}},60000);
+setInterval(()=>{if(typing()||cloud.fresh===false)return;rollGen();},60000);setTimeout(()=>{if(cloud.fresh!==false)rollGen();},5000);
 
 
 /* ---------- nube (Supabase) ---------- */
