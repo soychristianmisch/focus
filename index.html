@@ -4179,7 +4179,7 @@ function migrate(d){
   return d;
 }
 let persist=true;
-const APPVER=422;
+const APPVER=423;
 let cloud={state:'local',session:null,dirty:false,timer:null,busy:false,remoteTs:'',fresh:true};
 /* al volver a la app tras un rato, lo primero es sincronizar: no se actúa sobre el cronómetro con datos viejos */
 let gateQ=null,hiddenAt=0;
@@ -4774,7 +4774,7 @@ function objPage(o){
     '<div class="pj-cols"><div class="pj-left"><section class="pj-sec"><h2>Objetivo</h2><div class="pj-obj" data-fold="'+esc(o.id)+'">'+noOpen(bubble(o))+'</div></section></div>'+
     '<div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
       card('Trabajado en total',dur(sp.worked),'estimado '+dur(sp.est))+
-      card('Tareas',sp.done+' / '+sp.ts.length,left>=1?'pendiente '+dur(left):'completadas')+'</div>'+
+      card('Tiempo restante estimado',left>=1?dur(left):'0 min',sp.done+' de '+sp.ts.length+' tareas completadas')+'</div>'+
       '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart({per,tm:dayTaskMap([o.id])})+'</div></section></div></div></div>';
 }
 function pjSearch(q){
@@ -6401,7 +6401,7 @@ function pjmObj(o){
     '<section class="pj-sec"><h2>Línea de tiempo</h2>'+(p?tlScoped([p],o.id):'')+'</section></div>'+
     '<div class="pj-right"><section class="pj-sec"><h2>Resumen</h2><div class="pj-stats">'+
       card('Trabajado en total',dur(sp.worked),'estimado '+dur(sp.est))+
-      card('Tareas',sp.done+' / '+sp.ts.length,left>=1?'pendiente '+dur(left):'completadas')+'</div>'+
+      card('Tiempo restante estimado',left>=1?dur(left):'0 min',sp.done+' de '+sp.ts.length+' tareas completadas')+'</div>'+
       '<div class="pj-card"><h3>Tiempo trabajado · 30 días</h3>'+pjChart({per,tm:dayTaskMap([o.id])})+'</div>'+pjDoneCard(sp.ts)+'</section></div></div></div>';
 }
 function pjDoneCard(ts){
